@@ -412,9 +412,9 @@ with st.expander("📖 Pedoman ringkas (lima tag, urutan keputusan, batas span)"
                 "sertakan pembuka (must, able to, experience in); pisahkan tindakan "
                 "dari teknologi; tanda baca di luar span. Pendidikan/pengalaman/"
                 "sertifikasi/syarat bahasa → bukan tag (penanda OS, has_5tag=TIDAK).")
-    st.markdown("**Kata kerja yang berbagi satu objek = satu span** (Adendum 1, aturan "
-                "6.11): \"creating, compiling, and debugging programs\" adalah satu span "
-                "SKILL_HARD.")
+    st.markdown("**Kata kerja yang berbagi satu objek yang sama adalah satu span** "
+                "(Adendum 1, aturan 6.11): \"creating, compiling, and debugging programs\" "
+                "adalah satu span SKILL_HARD.")
 
 st.subheader(f"Kalimat {i + 1} / {len(sample)}")
 st.caption(f"{rec['country_iso']} · {rec['site']} · bahasa {rec['posting_language']} "
