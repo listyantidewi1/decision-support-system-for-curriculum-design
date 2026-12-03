@@ -445,8 +445,9 @@ sc2.text_input("Catatan kalimat (mis. OUT_OF_SCHEMA: pendidikan/pengalaman/serti
 # Consistency prompts: the app no longer rewrites has_5tag, so any contradiction
 # is shown to the annotator to resolve themselves (their answer is the datum).
 if has5 is None:
-    st.warning("has_5tag belum dijawab. Jawaban Anda sendiri yang dicatat — "
-               "kolom ini tidak lagi diisi otomatis oleh sistem.")
+    # The second sentence of this prompt (that the system no longer fills the field) was
+    # removed at the researcher's request, 2026-12-03: not relevant to annotators.
+    st.warning("has_5tag belum dijawab.")
 elif has5 == "YA" and not cur.get("spans"):
     st.caption("has_5tag=YA berarti kalimat memuat ≥1 tag — tandai span-nya di bawah.")
 elif has5 == "TIDAK" and cur.get("spans"):
