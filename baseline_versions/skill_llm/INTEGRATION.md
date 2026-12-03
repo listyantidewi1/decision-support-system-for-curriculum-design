@@ -154,7 +154,7 @@ mid-run preserves partial progress in `/kaggle/working/skill_llm_extractions.jso
 | `extractors/skill_llm_offline.py` | Local loader; reads the pre-computed JSONL and serves it as Layer 1 |
 | `scripts/export_sentences_for_skill_llm.py` | Helper: jobs_sentences.csv → Kaggle-ready JSONL |
 | `baseline_versions/skill_llm/kaggle/run_inference_on_kaggle.py` | Kaggle-side script; runs the trained LoRA on each sentence |
-| `baseline_versions/skill_llm/skill_llm/lora_adapter/` | Trained LoRA weights (kept local, not committed; ~105 MB) |
+| `baseline_versions/skill_llm/lora_adapter/` | Trained LoRA weights (kept local, not committed; ~105 MB; moved here from a doubled folder on 2026-11-22) |
 | `pipeline.py` (modified) | Routes Layer 1 to `extract_with_skill_llm_offline` when `EXTRACTION_MODE = "skill_llm_offline"` |
 | `results/skill_llm_extractions.jsonl` | The pre-computed extractions file the pipeline reads at runtime |
 

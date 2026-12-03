@@ -1,5 +1,8 @@
 # INTEGRATION + VERIFICATION REPORT — split layer, post-repair-sprint
 
+> Posting ids redacted on 2026-11-22 (`u-[id]`): the repository is public and no posting identifier may appear in a document (CLAUDE.md §6). The figures are unchanged.
+
+
 All commands below were run with `d:\Projects\skill-extraction\.venv-ml\Scripts\python.exe` (absolute path, never `run.ps1`), cwd `d:\Projects\skill-extraction`. **No git commit was made.** No secrets, keys or personal details were written anywhere. No network, no new dependencies.
 
 ---
@@ -162,9 +165,9 @@ AFTER   REBUILT map (exact over full cleaned text):   0 / 13430 pairs in DIFFERE
 
 adversary-class cross-group list: 142 pairs, now co-grouped 142, still straddling 0
   of those, invisible at 2,500 chars (truncated J < 0.30): 126; truncated to exactly 0.0: 42
-  u-4e564dfcf7df2563 / u-addb057dcdb16fc6: full_J 0.7374, truncated 0.2814 -> SAME group
-  u-06bd527a264a3749 / u-0cbab9a792c7f2c6: full_J 0.4873, truncated 0.0496 -> SAME group
-  u-219cc1d69f377e54 / u-a31167f29b81ecae: full_J 0.4862, truncated 0.4862 -> SAME group  (the pure LSH-recall miss)
+  u-[id] / u-[id]: full_J 0.7374, truncated 0.2814 -> SAME group
+  u-[id] / u-[id]: full_J 0.4873, truncated 0.0496 -> SAME group
+  u-[id] / u-[id]: full_J 0.4862, truncated 0.4862 -> SAME group  (the pure LSH-recall miss)
 ```
 
 ### F02 — the gold-empty-sentence denominator

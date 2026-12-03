@@ -1726,6 +1726,13 @@ credit); round 3: 7 agents, about 910,000 tokens, 17.5 minutes.
   69th; 191 candidates have no weight (too few dated postings) and come last in
   their status. Since 2026-11-21 the public dashboard offers both orders
   ("Prioritas" or "Jumlah lowongan terbanyak") and shows the weight.
+  **Correction (found later the same day, EXP-036):** the competency chain
+  calls the time analysis without the future-domain prior
+  (`competency/pipeline.py`, `T.analyse(items, months, temporal_cfg)`), so
+  every competency gets the default prior 0.5 and its 25% part is the same for
+  all. The order is in fact two thirds the current share and one third the
+  trend; the WEF future weight of proposal §3.3.4 does not yet reach the
+  competencies. The dashboard caption said otherwise and was corrected.
 - **High demand held back by the okupasi rule** (seen in the demand order): 46
   "eksploratif" competencies have 100 postings or more; 32 of them are blocked
   by `okupasi_unmapped` (no occupation mapped), e.g. "Perform debugging",
@@ -1881,6 +1888,2728 @@ rule statement builder on verb lists, not of extraction, and is still open.
 
 ---
 
+## EXP-036 — Robustness of the competency list: country groups, settings, and whether the priority weight predicts demand
+
+- **Date / status:** 2026-11-21 · REHEARSAL. The method of the plan's
+  robustness step (Workstream G: "temporal/country holdout, ablations") run on
+  the engineering run `e0_pool_all_v9`, to be run again on the real corpus with
+  the configuration chosen on the gold standard. No paid call.
+- **Why:** the researcher chose this free work on 2026-11-21, while noting
+  "we are kind of building a version1 while waiting for the real corpus".
+- **Tool:** `competency/robustness.py`: the core of the plan's stability pack
+  (top-K overlap, rank agreement between runs) for the five-tag chain; the old
+  `scripts/build_stability_ablation_pack.py` reads only the v2 chain and is
+  left as it is. Shares of postings, not counts, so runs over corpora of
+  different sizes compare. Version 1 (tests 4/4) was reviewed the same day by
+  two independent reviewers (Claude subagents, workflow `wf_f515b11e-b68`;
+  their reviews are summarised under "Review" below); version 2 (tests 6/6)
+  carries their corrections, and the numbers below are version 2's unless
+  marked otherwise.
+- **How competencies of two runs are paired (corrected):** version 1 used
+  `profile.match`, which paired two competencies when their member phrases
+  overlapped (Jaccard ≥ 0.5) OR their statements were identical, an identical
+  statement counting as a full overlap. Generic statements repeat within a run
+  ("Develop applications" 4 times in v9), so 133 of the 752 v8–v9 pairs rested
+  on an identical statement alone, 19 of them with no phrase in common. I had
+  written that pairing was "by the phrases" and that the top-K overlap was
+  "conservative"; both were wrong. `profile.match_detail` now pairs by phrases,
+  and by an identical statement only when that statement occurs once in each
+  run and the two share at least one phrase; ties go to the larger phrase
+  overlap, not to the id order. For runs over the same corpus the tool also
+  pairs by the sentences the evidence comes from (`match_by_sentences`), which
+  renaming and repaired span boundaries cannot break. The same correction
+  reaches the profile change log and `endtoend.top_overlap`, which use
+  `profile.match`; numbers already logged from them (EXP-025) were computed
+  with the old rule.
+- **A gap found on the way:** the competency chain calls the time analysis
+  without the future-domain prior (`competency/pipeline.py`), so its 25% share
+  of the persistence weight is the same for every competency. The priority
+  order is two thirds the current share and one third the trend; the WEF
+  future weight of proposal §3.3.4 (aggregated from the skills) does not reach
+  the competencies yet. Recorded in EXP-034 and in the dashboard caption.
+
+### 1. How much the extractor repair changed the list (v8 against v9)
+
+Output: `DATA/competency/runs/e0_pool_all_v9/robustness_v8_vs_v9.json`
+(version 2). Candidates are "kandidat tinjauan" or above; the top-K lists are
+the candidates ranked by share of postings (not the dashboard's priority order).
+
+| v8's 599 review candidates, paired with v9's 606 | by evidence sentences | by phrases only | by phrases or a unique identical statement |
+|---|---|---|---|
+| Found in v9 | **68.8%** | 65.8% | 78.1% |
+| Found as a candidate | 67.1% | 63.8% | 75.5% |
+| Top-25 / top-50 / top-100 overlap | **0.44 / 0.46 / 0.56** | 0.40 / 0.40 / 0.47 | 0.44 / 0.48 / 0.63 |
+| Spearman of the shares, pairs where both are candidates | 0.989 (n = 402) | 0.991 (n = 382) | 0.957 (n = 452) |
+| Spearman among v8's top 50 that are paired | 0.774 (n = 36) | 0.871 (n = 30) | 0.621 (n = 38) |
+
+733 pairs in all, 94 of them by a unique identical statement. The level mix of
+the candidates is nearly the same: posting-weighted C6 47.5% / 47.5%, C3
+28.4% / 29.5% (a posting counts once for every competency it supports); by
+number of competencies C6 193 / 195, C3 221 / 215, C5 122 / 121.
+
+**Reading:** about seven in ten of v8's candidates survive the extractor
+repair as the same evidence, and those that survive keep their order (0.99),
+but the top of the list moved: fewer than half of the top 25 or 50 are the same
+competency. The repair regrouped families, so a number of high-demand
+competencies changed their make-up, not only their wording.
+
+**Withdrawn (version 1, logged earlier the same day):** "80% found (77% as
+candidates); Spearman 0.93; top-25/50 overlap 0.48, top-100 0.65; the overlap
+is conservative". Those numbers rest on the statement-only pairs described
+above; the first column of the table replaces them.
+
+### 2. Does the priority weight predict the next period's demand?
+
+The weight is computed on the windows 2025-01, 2025-07 and 2026-01 only, and
+the competencies are ranked by it; the truth is each competency's share of
+postings in the window cut off, 2026-07. Output (version 2):
+`DATA/competency/runs/e0_pool_all_v9/robustness_time_v2.json`; version 1's
+file `robustness_time.json` is kept. One forecast origin (2026-01 → 2026-07),
+the only one four windows allow. Denominators are every posting of the run,
+as the chain divides (checked: the windows equal the run's report).
+
+| | All dated postings (392 competencies) | Null: nothing changes (100 simulations) | Indeed only (383) | Null, Indeed |
+|---|---|---|---|---|
+| Spearman with the next share: persistence weight | 0.727 | 0.838 (0.820–0.859) | 0.771 | 0.829 (0.811–0.849) |
+| Spearman: current share alone | **0.831** | 0.947 (0.935–0.958) | **0.869** | 0.935 (0.922–0.945) |
+| Gap, current share minus weight | 0.104 | **0.108 (0.091–0.123)** | 0.098 | 0.106 (0.092–0.120) |
+| Spearman: trend alone | -0.118 | -0.072 (-0.163–0.021) | -0.090 | -0.067 (-0.162–0.040) |
+| Spearman: trend with the next CHANGE | -0.079 | -0.133 (-0.223 to -0.039) | -0.066 | -0.118 (-0.193 to -0.042) |
+| Top-20 precision: weight / current share | 0.35 / 0.55 | | 0.35 / 0.60 | |
+| Top-50 precision: weight / current share | 0.50 / 0.60 | | 0.56 / 0.72 | |
+
+The null keeps each competency's share the same in every window and draws its
+postings at random from the real window sizes (`robustness.no_change_null`,
+seed 36); the ranges are the middle 95% of the simulations.
+
+- **Reading (corrected):** on these windows the persistence-weight order
+  ranks the next window's shares less well than the current share alone (0.73
+  against 0.83). A world in which nothing changes gives the same gap (0.108,
+  observed 0.104) and the same slightly negative trend values. With three
+  windows the least-squares trend is (last − first) / 2, so it rests on the
+  2025-01 window of 354 postings, in which 99 of the 392 competencies have no
+  posting at all. The check therefore shows that **this trend estimate adds
+  no usable signal on these windows**; it cannot show whether rising demand
+  persists or fades. One reviewer's simulation found that even real trends of
+  ±20% per half-year that persist perfectly would lose to the current share
+  here (300 of 300 runs); the weight breaks even only at about ±30%. Both
+  orders sit below their null values (0.83 against 0.95), so the windows
+  differ by more than sampling noise: the collection rounds differ.
+- **The windows are the collection rounds**, not periods of one market (shares
+  of each window's postings, from the output file): 2025-01 is 46% batch-001
+  and 46% batch-000 (postings still online 6–14 months after their date);
+  2025-07 is 76% batch-000; 2026-01 is 75% batch-001; 2026-07 is all batch-002,
+  collected in October–November 2026 with the broadened Indonesian query list
+  and the new Indonesian platforms (Indeed 58%, Jobstreet 26%, Glints 9%,
+  LinkedIn 3%). The country mix swings: OECD 30% → 50% → 61% → 22%, Indonesia
+  43% → 22% → 13% → 52%. Every posting is dated (from the platform's own field);
+  the newer platforms enter only in the last window. The Indeed column removes
+  the platform change in the predicted window only, and Indeed's own country
+  mix also moves (OECD 62% → 38%, ASEAN 27% → 45%). A reviewer's reweighting of
+  every window to one country mix kept the comparison (0.80 against 0.89).
+- **Leakage and selection:** the competencies were formed on all four windows,
+  so the check is out of sample for the counts only. It evaluates the 392 of
+  943 competencies with at least 20 dated postings before the cut (303
+  candidates and 89 exploratory); candidates alone give the same picture
+  (0.758 against 0.861, reviewer's figure). 41.7% of the predicted window's
+  postings belong to an employer or template group that also posted before the
+  cut; dropping them lowers both orders (0.83 → 0.76 and 0.73 → 0.66).
+- **Intervals (reviewer's posting bootstrap, 1,000 replicates):** gap in
+  Spearman 0.10–0.14; top-20 gap 0.15–0.40; top-50 gap 0.00–0.18. The top-K
+  boundaries in the truth are one posting apart.
+- **Limits:** one forecast origin; six months ahead is not the 3–4 years of
+  the curriculum argument; the WEF part, meant for that horizon, is not
+  applied.
+- **For the researcher:** proposal §3.3.4 says the formula of the persistence
+  weight is set in development and validated by experts. This check, on these
+  windows, cannot inform the trend weight in either direction. On the real
+  corpus, collected every month with the fixed roster (`acquisition.monthly`),
+  it should be run on quarterly windows with several forecast origins and the
+  null beside every result.
+- **Withdrawn (version 1, logged earlier the same day):** the reading "what
+  rose in one window did not tend to keep rising", "it is not a platform
+  artefact", and "this is evidence for a lower trend weight"; the limits
+  sentence "the windows hold 200 to 1,500 dated postings and the newer
+  platforms carry no date" (both false: 354 / 4,336 / 6,911 / 6,919, and every
+  posting is dated). Version 1 also divided by the postings that carry a
+  competency (16,419 of 18,667) instead of every posting of the run; that
+  changed no reported value beyond the third decimal (0.7263 → 0.7266).
+
+### Review (two independent reviewers, 2026-11-21)
+
+Workflow `wf_f515b11e-b68` (Claude subagents, not experts): one reviewer of the
+method and statistics, one of the code. Their verdict: every number of
+version 1 reproduces from the code and the stored runs, and the sections'
+readings do not stand. Findings and what was done:
+
+| Finding | Severity | Resolution |
+|---|---|---|
+| The time check cannot tell whether rises persist: a no-change simulation gives the same gap; the trend uses only the first and last window, the first holding 354 postings | major | reading rewritten; the null, the trend-with-the-next-change statistic and the window sizes are now in the output |
+| The windows are collection rounds with different countries, query lists and platforms; the Indeed column does not remove that | major | reading rewritten; each window's site, country group and batch mix is now in the output |
+| Pairing by an identical statement counted as a full overlap; "conservative" wrong | major | `profile.match_detail`; sentence pairing added; section 1 rewritten; test added |
+| "200 to 1,500 dated postings", "newer platforms carry no date" false | minor | corrected here and in the module docstring |
+| Leakage (competencies formed on all windows) and selection (392 of 943) not stated | minor | stated above |
+| Point values only, one origin | minor | null ranges in the output; the reviewer's bootstrap intervals quoted above; origin stated |
+| The v8–v9 numbers were never saved | minor | saved: `robustness_v8_vs_v9.json` |
+| The time check divided by postings with a competency, not by every posting | minor | now the run's own denominators, checked against the run's report |
+| Candidates left out "siap ditelaah formal" | minor | included |
+| Ties broken by id; the level mix posting-weighted without saying so | nit | ties in pairing go to the larger overlap; the level mix reports both counts and the posting-weighted share; top-K ties at the boundary remain (no reported value changes) |
+| Windows read from the full analysis; overlapping or non-adjacent windows not refused | nit | refused now (tests) |
+| `--out` had no guard against `DATA/gold_standard/`; results keyed by folder name; unequal lengths gave None | nit | guard added; keyed by full path; an error now |
+| Passing the prior alone would not close the WEF gap (labels do not match the prior's terms) | nit | open: the prior must be aggregated from the member skills (`temporal.aggregate`) |
+
+The reviewers' scripts were in the session scratchpad
+(`scratchpad/exp036/`: review.py, boot.py, power.py, extrap.py, zeros.py,
+denom.py, extra.py, cmp.py, cmp2.py, sentpair.py); copies are kept in
+`DATA/competency/runs/e0_pool_all_v9/validation_exp036/` so the quoted
+reviewer figures can be traced.
+
+### 3. Country groups
+
+A note on words: "all postings collected so far" below means v9's input, the
+18,667 postings in the sentence pool on 2026-11-21. It is NOT the study's
+corpus, which is still being collected (Indonesia had 5,718 of the 10,000
+eligible postings it needs); every run in this entry is a version-1
+rehearsal on today's collection.
+
+The chain was run on each country group alone (`e0_pool_{indonesia,asean,oecd}_v9`,
+same code and settings as v9; started side by side on 2026-11-21 they ran out
+of memory, then were run one at a time, the last on 2026-11-22). Output:
+`DATA/competency/runs/e0_pool_all_v9/robustness_country_groups.json`
+(`robustness within`). A first comparison with `compare` paired almost nothing
+(Indonesia: 3.6% of the candidates found): a Jaccard between a group's family
+and a family built from all postings collected so far is about the group's
+share of the collection, not about sameness. `compare_within` instead pairs a
+group competency with the v9 competency that holds at least half of its
+evidence sentences (containment), and recomputes every v9 competency's share
+within the group's own postings (tests 7/7).
+
+| | Indonesia | ASEAN | OECD |
+|---|---|---|---|
+| Postings | 5,667 | 5,000 | 8,000 |
+| Competencies / review candidates of the group run | 375 / 261 | 291 / 204 | 403 / 259 |
+| Group candidates that lie inside a v9 competency | 54.0% | 48.0% | 56.4% |
+| ... inside a v9 candidate | 48.3% | 42.2% | 50.2% |
+| Top-25 / 50 / 100 overlap with v9's list within the group | 0.32 / 0.24 / 0.28 | 0.20 / 0.20 / 0.24 | 0.16 / 0.14 / 0.23 |
+| Spearman of the shares, candidate pairs | 0.73 (n = 126) | 0.70 (n = 86) | 0.65 (n = 130) |
+
+How differently the groups ask for v9's 606 candidates (within-group shares; a
+description of today's collection, not a robustness figure): Indonesia against
+OECD Spearman 0.72, top-50 overlap 0.58; ASEAN against Indonesia 0.75 / 0.70;
+ASEAN against OECD 0.85 / 0.70. The posting-weighted level mix is alike (C6 45%
+to 51%).
+
+**Reading:** the demand the groups express for the same competencies is fairly
+similar, but the chain run on one group alone forms different competencies:
+about half of a group run's candidates do not lie inside any v9 competency, and
+the most demanded lists overlap by a quarter or less. The instability sits in
+forming the families (the grouping), not in the market; the root-cause trace
+(EXP-038) reaches the same stage from the other side.
+
+### 4. Settings
+
+Each run changes one setting of v9 (`robustness_strata_settings_part1.json`,
+`compare`; pairing by evidence sentences shown):
+
+| Variant | Competencies / candidates | v9 candidates found (as candidates) | Top-25 / 50 / 100 | Spearman, candidate pairs | Among v9's top 50 |
+|---|---|---|---|---|---|
+| No sentence filter (`--no-zone-filter`) | 1,171 / 719 | 58.6% (57.1%) | 0.52 / 0.44 / 0.43 | 0.987 (n = 346) | 0.94 (n = 24) |
+| No merge of near-identical families (`--no-merge`) | 1,062 / 684 | 96.2% (95.7%) | 0.76 / 0.78 / 0.83 | 0.996 (n = 580) | 0.95 (n = 48) |
+| Two-stage grouping with phrases in 2+ postings as the core (`--core-min-postings 2`; `robustness_setting_core2.json`) | 1,893 / 1,159 | 31.5% (28.4%) | 0.32 / 0.22 / 0.14 | 0.955 (n = 172) | 0.93 (n = 12) |
+
+**Reading:** the setting of the grouping's first stage changes the list most:
+clustering only the phrases seen in two or more postings first, and attaching
+the rest, doubles the number of competencies and keeps only a third of v9's
+candidates as the same evidence. The sentence filter comes next: without it
+the chain makes 228 more competencies (113 more candidates), and four in ten
+of v9's candidates are not found as such, because employer and benefit
+sentences then join the families. The merge step changes which families exist
+little, but moves about a fifth of the top lists. With section 3, this points
+at how families are formed as the least stable step of the chain.
+
+**Run notes:** the first attempt started the six runs side by side; three
+ran out of memory or crashed without a message and the country runs left
+empty folders. Run again one at a time (2026-11-21 15:17 to 2026-11-22 00:40);
+Indonesia and ASEAN failed once more for lack of memory while the root-cause
+tracers were querying the evidence, and succeeded on the third attempt.
+
+---
+
+## EXP-037 — The "too general" mark: four revisions on the researcher's review of draft 8; read on the written statement; general duties listed, not dropped
+
+- **Date / status:** 2026-11-21 · ENGINEERING. A marking rule on the
+  engineering run `e0_pool_all_v9`; no paid call; the statements themselves
+  are not changed, only the mark `terlalu_umum` and what the dashboard does
+  with it.
+- **Why:** the researcher, on draft 8 with screenshots of statements such as
+  "Menerapkan perubahan", "Menjaga standar", "Menerapkan teknologi": "ini
+  beberapa sampel yang sepertinya kurang tepat disebut sebagai competency
+  statement. Too broad". Then: "bagaimana jika kompetensi yang dianggap
+  terlalu umum itu bobotnya tinggi?", and her answer to the developer's
+  proposal: "kompetensi yang penting tidak boleh dibuang. Kita harus mencari
+  cara supaya competency statement-nya lebih memenuhi definisi kompetensi.
+  Bisa jadi perlu aturan pemrosesan berbeda untuk kompetensi yang masuk
+  kategori penting tapi terlalu umum".
+- **Starting point:** formulation v5 (EXP-034/035) marked 200 of the 568
+  formulated statements of v9 `terlalu_umum` (object in a short list of
+  general nouns). The file as written is kept as
+  `formulated_before_reflag.json`; every revision below recomputes the mark
+  from it (`scripts/reflag_too_general.py`), so the counts compare.
+
+| Revision (same day) | Marked of 568 | Against the file as written |
+|---|---|---|
+| 1. General nouns widened (every generic noun the competency builder knows, plus changes, standards, relationships, app, website) | 256 | +56 |
+| 2. Split into EMPTY nouns (name no work: solution, work, task, change, standard, technology, …; always too general) and CATEGORY nouns (a kind of artefact: application, system, feature, product, service, process, …; too general only when bare: no specific modifier, no quality, no qualifier used) | 166 | +52, −86 |
+| 3. A verb that names specific work (debug, troubleshoot, monitor, test, deploy, configure, secure, migrate, integrate, automate, optimise, refactor) carries a category object | 146 | +47, −101 |
+| 4. Read on the written Indonesian statement itself, head first; an EMPTY noun is not too general when a modifier names its domain; an unknown verb: the words after it are the object | **101** | +42, −141 |
+
+- **Why revision 4:** until then the mark was read on the English rule
+  statement's object, also where the writer had named the work more precisely,
+  so statements such as "Mengembangkan antarmuka pengguna yang responsif",
+  "Mengintegrasikan komponen solusi artificial intelligence (AI)" and
+  "Mengevaluasi kualitas data" were hidden as too general. Indonesian puts the
+  head noun first ("aplikasi web", "antarmuka pengguna"), English last.
+- **The rule now** (`formulate.too_general`; the word lists are a starting
+  value, registered with their hash): the object of the written statement is
+  read before its qualifier clause (`work_part`: "sesuai …", "yang …",
+  "untuk …"). Too general when its head is an EMPTY noun and no modifier names
+  a domain ("Menerapkan solusi yang skalabel dan andal": a quality never
+  rescues an empty noun; "Merancang solusi penyimpanan data" is not marked), or
+  a CATEGORY noun left bare with no qualifier and no verb naming specific work
+  ("Mengembangkan aplikasi", "Mengembangkan aplikasi web", "Mengembangkan
+  fitur baru"). Not marked: a category with a qualifier clause or quality
+  ("Mengembangkan aplikasi web sesuai kebutuhan pengguna", "Mengembangkan
+  sistem yang skalabel dan andal"). Without a written statement the rule
+  statement is read as before. Tests: `test_formulate` 17/17 (one new test).
+- **Draft 9 rebuilt** (`DATA/competency/profiles/drafts/2026-0-draf9`, from
+  v9, rebuilt in place the same day after each revision): 606 review
+  candidates, 182 hidden by a mark, 424 shown (after revision 3: 225 hidden,
+  381 shown). Marks among the candidates: 189 mixed family, 110 too general
+  (101 on written statements, the rest on rule statements of the 73
+  candidates without a written statement), 97 not work, 8 repeated sentence
+  (one competency can carry several). The hidden candidates hold 26.0% of the
+  candidates' posting-weighted demand (29.9% after revision 3); 7.4% of the
+  postings that carry a candidate carry only hidden ones; 30 of the 100 most
+  demanded candidates are hidden, 19 of them as too general.
+- **General duties listed, not dropped:** the public dashboard now shows,
+  under the list, "Tugas umum yang banyak diminta (N): perlu dirinci menjadi
+  kompetensi": the candidates marked too general and not marked not-work or
+  repeated, most demanded first, with postings, share, persistence weight,
+  level, the phrases most postings use and the most frequent technologies.
+  Draft 9 has 83 such duties, 29 with at least 100 postings, 15 among the 100
+  most demanded. Tests: `test_dashboard_v3` 12/12.
+- **Seen while building the list (to be measured in EXP-038):** several of
+  the most demanded general duties are built largely from company or
+  marketing sentences, for example the phrases "deliver end-to-end services
+  and solutions with our deep industry …", "deliver on the promise of a safer
+  world", "operate a small food stall". For those the problem is not the
+  wording of the statement but what reached the family.
+- **Limits:** a word-list rule, built by the developer on this run and checked
+  by eye on about 40 statements, not by experts; it will both miss and over-mark.
+  Whether a category noun with a quality ("sistem yang skalabel dan andal")
+  meets the promotors' definition is for the experts.
+- **Files:** `DATA/competency/runs/e0_pool_all_v9/formulated.json` (block
+  `info.flags_recomputed`), `formulated_before_reflag.json`,
+  `scripts/reflag_too_general.py`; `competency/formulate.py`
+  (`too_general`, `_too_general_written`, the word lists);
+  `dashboard_v3/common.py` (`general_duties`, `frequent_phrases`) and
+  `dashboard_v3/public.py`.
+
+---
+
+## EXP-038 — Where bad competency statements start: a two-pass trace of 59 competencies
+
+- **Date / status:** 2026-11-21 (two traces), 2026-11-22 (third reviewer on
+  the disagreements) · DEVELOPMENT: a diagnosis of the engineering run
+  `e0_pool_all_v9`, judged by Claude subagents, not by experts. No paid call.
+- **Why:** the researcher, 2026-11-21: "do not forget to trace where is the
+  root cause for bad competency statements. It can also because the extractor
+  or the annotator or something else".
+- **Sample (59 competencies, review candidates only, the most demanded first
+  in each stratum):** 14 marked too general (after EXP-037), 8 not work, 8
+  mixed family, 4 repeated sentence, 5 without a written statement, 12
+  unmarked and most demanded, 8 unmarked drawn at random from rank 61 on (seed
+  37). No candidate was held back as a fragment, so that stratum is empty. The
+  strata were chosen, so the counts below describe this sample, not the share
+  of each cause in the whole list.
+- **What each tracer saw:** one file per competency
+  (`rootcause/build_cases.py`): the rule statement with how its verb, object
+  and level were read; the written statement, its qualifiers, SKKNI link and
+  marks with the marker's reason; the family and its other levels; the 25
+  phrases most postings use; 14 sentences with the phrase bracketed and every
+  span the extractor found in them. A read-only look-up tool
+  (`rootcause/query.py`) answered further questions from the run's evidence.
+  The tracers also read the code and the guideline text (`labeling/prompts.py`).
+- **Method:** the chain was written out as eleven stages: the postings
+  themselves, the sentence filter, the guideline, the extractor (E0 rules v2,
+  lexicon v2), the grouping, the structure reading, the level split, the rule
+  statement, the writer (formulation v5, with carry-over), the marking, or
+  none. Each stage came with what going wrong looks like there. For every case a tracer
+  gave a verdict (good / borderline / bad against the promotors' definition
+  and the researcher's decisions), the defects, the FIRST stage that went wrong
+  (origin), the stages that added to it, whether the evidence holds more
+  specific content than the statement and where it was lost, an assessment of
+  the marks, and a fix. Two independent passes with different lenses: A
+  forward, from the sentences to the statement (5 tracers, 12 consecutive cases
+  each); B backward, from each word of the statement to its source (4 tracers,
+  cases interleaved). A third reviewer settled the 13 cases where A and B
+  differed in verdict or origin (sided with A 10 times, with B 3 times).
+  Workflow `wf_feab29b6-b75`; its first adjudication attempt stopped at a usage
+  limit and was re-run from the cache on 2026-11-22.
+- **Agreement between the passes:** origin 49 of 59 (83%), Cohen's κ 0.80;
+  verdict 51 of 59 (86%), κ 0.72.
+
+| Sampled as | n | bad | borderline | good | Origin (final) |
+|---|---|---|---|---|---|
+| marked too general | 14 | 14 | 0 | 0 | grouping 5, extractor 4, sentence filter 3, the postings 2 |
+| marked not work | 8 | 8 | 0 | 0 | sentence filter 4, extractor 4 |
+| marked mixed family | 8 | 4 | 4 | 0 | grouping 5, extractor 2, writer 1 |
+| marked repeated sentence | 4 | 4 | 0 | 0 | sentence filter 3, structure reading 1 |
+| no written statement | 5 | 3 | 2 | 0 | extractor 2, writer 2, structure reading 1 |
+| unmarked, most demanded | 12 | 4 | 4 | 4 | none 4, writer 3, grouping 2, extractor 1, guideline 1, the postings 1 |
+| unmarked, random from rank 61 | 8 | 3 | 4 | 1 | guideline 2, grouping 2, sentence filter 1, structure reading 1, writer 1, none 1 |
+| **all** | **59** | **40** | **14** | **5** | **grouping 14, extractor 13, sentence filter 11, writer 7, none 5, the postings 3, structure reading 3, guideline 3** |
+
+Stages named as origin or as a contributor, of 59: grouping 39, extractor 38,
+writer 35, structure reading 30, sentence filter 29, marking 15, level split
+11, guideline 9, the postings 5, rule statement 5. Among the bad or borderline
+statements, the evidence holds more specific content than the statement (yes
+or partly) in 45 of 54 (pass A) and 44 of 53 (pass B): most general statements
+are made general by the chain, not by the postings.
+
+**The recurring causes** (each named by several tracers in both passes; the
+counts are read from the run's evidence):
+
+1. **The extractor departs from the guideline.** E0's verb-led rule accepts any
+   verb of its list (support, deliver, build, develop, create, maintain …)
+   with any object. So employer voice ("we deliver …"), purpose clauses ("… to
+   support decision-making"; 148 of 304 postings of one sampled competency),
+   quality goals ("while maintaining high standards"), relationship and
+   team-building (soft skills under the guideline), self-development and
+   slogans all become hard skills, although the guideline leaves such text
+   untagged or tags it SS. Its activity-noun rule fires inside knowledge
+   terms. The most demanded competency of the run, "Perform programming"
+   (5,033 postings), rests on the bare word "programming" in 6,862 of its
+   7,026 evidence units: 31% of them come from "programming language(s)", 9%
+   from "knowledge of programming", 9% from "experience in programming".
+   Modifiers that change the meaning are dropped ("server-side programming",
+   "object-oriented programming" become "programming"). Nouns are read as
+   verbs ("test cases", "release notes", "training data", "building codes"),
+   and comma lists are still cut where a quality adjective is missing from
+   the list repaired in EXP-035.
+2. **The sentence filter keeps employer and admin text that has no header
+   above it:** one employer template's culture slogan (270 postings), one
+   notice about AI in hiring (226 postings), a diversity sentence (59), a
+   job-board fee disclaimer (37), benefit lines, background-check notices,
+   company self-descriptions.
+3. **The grouping forms catch-all families** held together by a shared verb,
+   suffix or generic word ("development", "service", "work", "project",
+   "platform", "write", "deliver", "support") or by quality adjectives
+   (secure, scalable), while families for the same works exist beside them.
+   The audit calls them valid. Example: the family behind one "Develop
+   applications" holds 458 distinct phrases over 548 postings, its main
+   object 5%.
+4. **The structure reading:** a verb form that opens a compound noun is read as
+   a verb ("create and execute test cases" gives "Execute cases"); objects are
+   cut at "as" or "of" ("infrastructure as code", "Support parts" from "parts
+   of the hiring process"); a verb can become the object; the shared object
+   is chosen by counting postings, so one employer's template can win; a
+   noun label is used when noun units are a minority.
+5. **The writer and the carry-over:** the writer can substitute a different
+   minority object ("services" became "solusi"; a slogan became "sistem"),
+   place a quality on the wrong noun, or take neighbouring list items for
+   standards ("unit testing, code reviews, and CI/CD"); the SKKNI wording
+   drops the standard the market statement carried. The carry-over of
+   EXP-035 copied refused entries without a new attempt, so the fifth most
+   demanded competency, "Perform automated testing" (1,082 postings), has no
+   statement. It also copied the marker's verdicts, judged on run v8's
+   evidence, to 162 of the 393 carried statements whose evidence had changed.
+6. **The marks miss many bad statements.** Of the 20 unmarked controls, the
+   final verdicts are 7 bad, 8 borderline, 5 good.
+
+**On "the annotator":** no human or LLM annotation feeds this chain yet; the
+evidence comes from the rule extractor E0, which was written to follow the
+guideline. Where E0 departs from the guideline, the cause is the extractor. The
+guideline itself was the origin in 3 of 59 cases, and the tracers named three
+gaps in it: no explicit rule for employer, benefit and notice sentences (§3.1
+covers non-relevant sentences in general); the list split (6.5, 7.13) and the
+tool separation (6.8) can detach the domain or object that list items share
+("Melakukan review, testing, dan validasi kode"; "model development" inside an
+ML pipeline sentence); a bare activity noun such as "programming" may stand as
+a span. These are questions for the calibration session, not changes the
+developer can make: the guideline is a validated instrument. The postings
+themselves were the origin in 3 cases (for example "application development"
+named as a field of experience, with no shared domain or standard).
+
+- **Limits:** the tracers are Claude subagents, the same model family as the
+  developer who built the chain, and they were given the developer's stage
+  list (a frame that can anchor them); agreement between two passes of one
+  model family is not agreement between experts. The sample is stratified and
+  small. One engineering run. The verdicts use the promotors' definition as
+  the developer worded it.
+- **What follows:** fixes at each stage, free of charge, each by its own
+  developer and checked by an independent reviewer (EXP-039 onward); the
+  chain is then run again and compared with v9 with `competency.robustness`.
+  Rewriting the statements of changed families needs the credit top-up.
+- **Files (local, they quote posting phrases):**
+  `DATA/competency/runs/e0_pool_all_v9/rootcause/`: `build_cases.py`,
+  `cases/case_01.md` … `case_59.md`, `index.json`, `query.py`,
+  `trace_AB.json` (both passes), `adjudication.json`, `final.json`,
+  `make_report.py`, `REPORT.md` (every case with both traces, the adjudication
+  and the fixes proposed).
+
+---
+
+## EXP-039 — Documenting the framework: what each step uses and why, and what the documenting found
+
+- **Date / status:** 2026-11-22 · DEVELOPMENT (documentation of the method; no
+  paid call). The work was done by Claude subagents, not by experts.
+- **Why:** the researcher, 2026-11-22: "for each work in the framework, explain
+  what tools/routine/tech/model/algorithm that is being used, and why", then
+  "also, write it in the dashboard as well". The same day: "this research is
+  actually developing a framework on how to take corpus of online job postings
+  and recommend competencies from it (with all the weightings)" and "the
+  dashboard is to visualize and prove that the framework works".
+- **How:** six readers, one per part of the framework (corpus collection and
+  governance; guideline, gold standard and agreement; silver labels and the
+  extraction conditions; sentence filter and grouping; competency structure
+  and statements; weighting, coverage, profile, dashboards and checks), read
+  the code and the project records and checked every model id and parameter in
+  the code (workflow `wf_38673684-8eb`; a first attempt stopped at a weekly
+  usage limit). Six writers turned the notes into Indonesian, one component per
+  tool, model or algorithm, each with what it does, tools, models, algorithm
+  and parameters with their registry status, why with its source, what is not
+  yet validated, and the files; six fact-checkers compared the text with the
+  notes and the code and corrected it in place (workflow `wf_82df8d40-8f0`,
+  after a first attempt stopped at a 5-hour limit; 12 + 16 + 14 + 8 + 12 + 15
+  corrections). Files under repair were read at the last commit, so the text
+  describes the committed method and names the repairs in progress.
+- **Result:** 111 components in 15 steps, stored once in
+  `competency/framework_methods.json` (`framework-methods-v1`). The public
+  dashboard shows them in the tab "Cara kerja kerangka" (one panel per step of
+  the run, plus the steps before and after a run), and
+  `python -m competency.framework methods-doc` writes the same text to
+  `docs/FRAMEWORK_METHODS.md`; a test fails if the two drift apart
+  (`test_dashboard_v3` 13/13). Checked before keeping it: no run of 50
+  characters is shared with any of the 425,837 evidence sentences of run v9,
+  and the leak scan finds no posting id or secret.
+- **Found on the way, and what was done:**
+  1. **A defect in the coverage audit.** `coverage.load_skkni_units` read only
+     the field `unit_title`; 8 of the 15 domains of `DATA/master_skkni/json/skkni.json`
+     store the title as `unit_title_en`, so 290 of its 446 units were skipped
+     (internet of things 41, video game development 61, IT service management
+     19, computer operation 17, the combined programming/network/operation
+     domain 79, software development programming 47, software quality
+     assurance 12, requirement analysis and design 14). Every coverage status
+     against SKKNI since EXP-024, including the column "Rujukan resmi
+     (usulan)" of drafts 1 to 9, was computed on 156 units. Fixed the same day
+     (both fields are read; 446 units load); it takes effect from the next run.
+     The coverage audit still uses this file of titles while the formulation
+     uses the 770 units the SKKNI reader takes from the documents
+     (`competency/skkni.py`); one source for both is an open item.
+  2. **Posting ids and one employer's name in committed files** (the repository
+     is public). Three review notes of the splitter
+     (`docs/experiments/split_review_findings.md`, `split_reattack_findings.md`,
+     `split_integration_report.md`) quoted 53 posting ids; the annotation
+     server's README and one test used a real posting id as a format example;
+     the docstrings of `gold_standard/groups.py` and `gold_standard/textsig.py`
+     and two review notes named one employer. All were replaced the same day
+     (ids by `u-[id]` or an invented id of the same shape, the name by
+     "[employer]"); `test_annotation_server` 23/23, `test_split_groups` 28/28,
+     `test_split_keys` 13/13 afterwards; a scan of every tracked file against
+     the 18,667 pool posting ids finds none. The earlier commits, public since
+     2026-11-17, still hold them. **Decision (2026-11-22):** the researcher
+     left it to the developer ("i really have no clue, you decide"); the
+     developer decided not to rewrite the history a second time, because the
+     ids are one-way hashes of posting links with no posting text, the name is
+     a public company's, and a rewrite would change every commit id again and
+     need another forced push. A guard was added instead:
+     `tests/test_public_repo_hygiene.py` (2/2) fails if an id of a posting's
+     shape appears in any tracked or new file.
+  3. **Numbers measured by the documenting agents and not yet re-checked by
+     the developer** (kept out of the methods text until they are; their
+     scripts are kept in `DATA/competency/runs/e0_pool_all_v9/methods_doc/scripts/`):
+     of 46,159 eligible postings admitted by their title, 5,659 have fewer than
+     two description signals (OECD 4,196, ASEAN 880, Indonesia 583), and 171 of
+     192 eligible titles containing "business develop…" were admitted by the
+     title rule, a rule that skips the description check; 51 eligible
+     Indonesian postings have no sentence in the pool (the platform split given
+     in the notes is not confirmed); a posting's age when first collected,
+     median / 90th percentile in days: Indeed 28/213, Jobstreet 11/43, Glints
+     18/204, Kalibrr 16/70, Kemnaker 24/74, LinkedIn 17/124, Kitalulus 6/20,
+     with 10.6% of pooled postings older than 180 days when first collected.
+  4. **Corrections to earlier wording:** of v8's 46 exploratory competencies
+     with 100 or more postings, 32 carry `okupasi_unmapped`, 29 of them as their
+     only blocker (3 are also fragments); `docs/HANDOFF.md` said "only because"
+     for all 32 and is corrected. PREREG_gold_standard_size §2 gives 0.424 and
+     0.468 where the results file holds 0.42347 and 0.46748 (rounded twice); a
+     footnote may be needed in the method chapter.
+- **Limits:** the readers, writers and checkers are Claude subagents; the text
+  is as good as the code and the records it was read from, and five steps will
+  change when the repairs land (the text must then be updated).
+- **Files:** `competency/framework_methods.json`, `docs/FRAMEWORK_METHODS.md`,
+  `competency/framework.py` (`methods_markdown`, the `methods-doc` command),
+  `dashboard_v3/framework_view.py`; the readers' notes, the written parts and
+  the measurement scripts in `DATA/competency/runs/e0_pool_all_v9/methods_doc/`.
+
+---
+
+## EXP-040 — Repairs of the chain after the root-cause trace: five steps, each built, reviewed and fixed
+
+- **Date / status:** 2026-11-22 · DEVELOPMENT (changes to the method, measured on
+  the stored data of the engineering run `e0_pool_all_v9`; no paid call). Built
+  and reviewed by Claude subagents, integrated by the developer; not expert
+  judgement.
+- **Why:** EXP-038 traced bad statements mostly to the grouping, the extractor
+  and the sentence filter. The researcher's decisions of the same day: if two
+  competencies are the same work, merge them ("develop android and develop ios
+  can be merged into develop mobile app"); split the catch-all groups; drop
+  employer text; no two review candidates on one level keep the same statement;
+  general duties must not stay general ("If the tools suggest mobile or web,
+  they should be rewritten or groupped into develop mobile application or
+  develop web application"); and the framing: the study develops a FRAMEWORK
+  (a corpus of postings in, weighted competency recommendations out), so every
+  repair is a general rule with a switch, its parameters registered, its
+  effect recorded in the run report.
+- **How:** one developer per step on its own files, an independent reviewer
+  per step (read-only, with counter-examples it ran), then the developer fixed
+  the findings that held (workflow `wf_1879ec90-978`; interrupted three times
+  by usage limits and once by an editor crash, resumed each time from the
+  finished steps). Review findings and fixes: filter 0 major / 6 minor, 9
+  fixed, 2 rejected with reasons; extractor 0 / 6, 9 fixed, 5 rejected;
+  structure 2 / 4, 9 fixed, 2 rejected; grouping 2 / 8, 16 fixed, 1 rejected;
+  formulation 2 / 8, 18 fixed, 1 rejected. The full reports (every rule in one
+  sentence, its switch, parameters, measurement, review and fix) are in
+  `DATA/competency/runs/e0_pool_all_v9/rootcause/repairs_report.json`. The
+  developer then wired the steps into `competency/pipeline.py`, added the
+  status blocker `statement_names_no_work`, registered the new versions,
+  switches and word-list hashes (registry: 100 entries, 42 starting values),
+  and built the tool-area rule (below). Every suite passes afterwards (29
+  suites; `test_fivetag` 85, `test_competency` 84, `test_zoning` 20,
+  `test_formulate` 41, `test_grouping_split_merge` 36).
+
+| Step | Version | What it does now (each rule has a switch; all off = the earlier version) | Measured on run v9's stored data |
+|---|---|---|---|
+| Sentence filter | `zoning-v2` | Eleven named content rules put employer and admin text that has no header above it in the company, benefit or admin zone, in English and Indonesian: employer voice, mission and culture, company profile, benefit offer, growth offer, call to apply or contact, equal opportunity, AI in hiring, personal data, background check, fee or fraud notice. A sentence that states a duty or requirement of the candidate stays | Of the 237,665 evidence sentences that had passed v1: 12,948 dropped (in 5,997 postings), 14,813 evidence units, 7,535 of them hard-skill. Largest rules: employer voice 3,594 sentences, mission and culture 2,442, apply or contact 2,019, equal opportunity 1,600, benefit offer 1,600. Samples of dropped sentences read by the developer (59) and the reviewer (40) held no clear duty |
+| Extractor | `e0-rules-v3` | Follows the guideline where v2 departed from it: no hard-skill span for the employer as subject, for purpose and quality-goal clauses, or for pure outcomes; relationship, trust and team building are soft skills, self-development is no skill of the job; an activity noun inside a knowledge term ("programming languages", "bahasa pemrograman") is knowledge; a modifier that changes the meaning stays in the span ("server-side programming"); a noun that opens with a verb form ("test cases") is not a verb; 67 more quality words for the comma-list repair | On 30,000 sampled sentences: 2,976 spans changed (1,478 dropped, 1,032 re-bounded, 414 re-tagged); hard-skill spans 19,074 to 17,184 (-9.9%), soft 6,977 to 7,133, knowledge 3,981 to 4,208. On the reviewer's 20,000 held-out sentences: -9.7%. Bare "programming" units of v9: 7,368 to 2,935 (-60%). Development sets: no item worse (conformance 128/135 unchanged; SkillSpan-G 41 to 42 of 74 and 106 to 107 of 120) |
+| Grouping | `grouping-v2.2` | Reads the one work each phrase names; a family whose main work is named in under 25% of its postings (or is a general noun in under 50%) is a catch-all, marked "perlu dipecah" and cut into parts by the work its phrases name (10 postings from 3 employers or templates each); families that are the same work are merged (other tools, other language), never through a general noun alone; a tool named alone takes the area the corpus most often names with it | 345 families judged, 69 catch-alls (59 of them "sahih" before), 43 cut into 212 parts; 52 same-work merges (98 families merged away), e.g. mobile 640 postings (the mobile, Android and iOS families and one part), English and Indonesian "develop applications" 642; 8 of the 11 families the trace blamed on grouping are flagged and split; families 412 to 526 |
+| Structure reading | `verb-knowledge-v2`, `deterministic-v2` | A verb form that opens a compound noun is no verb; objects are not cut inside fixed expressions; a verb is never the object; the shared object is chosen by employer and template groups; a noun label names the statement only when noun units are the majority; no doubled verb; a light verb on a noun that names a thing ("Perform test plans") is marked and held back (`statement_names_no_work`); two candidates on one level with the same rule statement are told apart where their own evidence allows | With the old settings all 943 stored statements come back word for word; with the new ones 318 change (202 among review candidates), fragments 40 to 37, default-verb statements 62 to 39, and 23 "Perform <thing>" candidates become exploratory |
+| Formulation | `formulate-v6`, `qualifiers-v2` | A refused entry is written again, never carried; marks are judged again when the evidence or the marker's input changed; the written object must be the rule's object, a more specific form of it, or one at least 20% of the postings name; SKKNI wording may not drop a qualifier; a standard counts only when it governs the phrase (not a neighbouring list item); qualities are pooled by ISO/IEC 25010 characteristic and the most frequent is written; a light verb on a bare activity noun is too general; same statements on one level are marked `pernyataan_sama` and the writer is told the statements already taken | A free recheck of v9's 568 entries: 179 would go back to the writer (offer changed 96, refused before 35, object swapped 30, top quality missing 17), 128 to the marker, 261 kept; 3,780 list-neighbour "standards" left out; `pernyataan_sama` marks 32 candidates in 13 statements. Not run on v9: v10 replaces it |
+
+- **The tool-area rule (the developer, same day; `grouping-v2.2`):** a phrase
+  that names only a general noun ("application development") takes the area
+  that more than half of the area-bearing tools of its sentence, failing that
+  of its posting, point to, when the corpus itself writes that area with that
+  noun as one compound in at least 5 postings. A family whose work is a
+  general noun is then cut by area; the parts join the families that name the
+  area themselves; what no tool places stays the general family. Where a part
+  stands alone, the rule statement writes the area with the noun ("Develop
+  mobile applications", "Mengembangkan aplikasi mobile";
+  `pipeline.with_tool_area`). For the "too general" mark an area word (web,
+  mobile, desktop) now makes a category noun specific; this replaces the
+  developer's earlier reading in EXP-037, where "Mengembangkan aplikasi web"
+  was still marked. On v9's stored families: 13,630 general phrases in a
+  sentence, 473 placed by tools of the sentence and 1,476 by tools of the
+  posting; of 34 general-noun families 9 are cut into 21 area parts holding
+  589 postings, e.g. "application development" (506 postings): mobile 25,
+  backend 23, web 19, frontend 16, and 426 stay general, because no tool, or
+  no majority of tools, places them. An independent review of this rule was
+  started the same evening; its findings follow in EXP-041.
+- **Open, for the researcher (the developers' questions, shortened):**
+  1. Sentences in the employer's voice that describe the team's work ("we
+     build our pipelines on …") are dropped as employer text; the guideline is
+     silent. Keep, or count as the job's work?
+  2. A tool's area comes from the corpus (the object most often named with
+     the tool), because O*NET and ESCO cannot say mobile, backend or web for
+     today's tools (O*NET files Android and iOS under operating systems and
+     has no Kotlin, Swift, Flutter or Golang). Acceptable as the method, or
+     should a reviewed table of tool areas be made, like the verb table?
+  3. A family whose one work is a general noun said by most of its postings
+     ("develop software", 2,069 postings) counts as one work and stays in
+     review as a general duty. Wanted?
+  4. A neighbouring duty in one sentence no longer counts as a standard of
+     the work, so "code review" loses "sesuai best practices" (governed in 67
+     of 2,742 postings, where the old window counted 345). Agreed?
+  5. Parts that name a thing ("test cases", "test plans") now read "Perform
+     test cases" and are held back. Use the verb the corpus most often writes
+     with that object instead, or list them as knowledge beside the families?
+  6. Guideline questions for the calibration session, added to those of
+     EXP-038: are activity compounds ("test automation", "release
+     management") hard skills everywhere; is a purpose clause that names real
+     work its own span; is "develop your skills" a work behaviour?
+- **Not done, known:** the sentence filter can cut a sentence at an employer
+  or admin tail and keep the list before it, but the chain still drops such a
+  sentence whole (about 454 units on v9); the fringe of a family with one
+  dominant work is not re-homed (trace cases 23, 26, 27, 43, 54); the
+  clusterer still embeds quality words; the chain has no command-line switch
+  for single rules yet (the switches are configuration fields); the methods
+  text of EXP-039 still describes the earlier versions of these five steps.
+- **Limits:** every measurement is on the stored evidence of one engineering
+  run, with the rules written with that run's faults in view (the reviewers'
+  held-out samples are the only out-of-sample checks); precision samples were
+  judged by the developers' and reviewers' agents, not by people.
+- **Files:** `governance/zoning.py`, `fivetag/e0_rules.py`,
+  `competency/statement.py`, `competency/structure.py`,
+  `competency/grouping.py`, `competency/formulate.py`,
+  `competency/qualifiers.py`, `competency/pipeline.py`,
+  `competency/contract.py`, their test files and
+  `tests/test_grouping_split_merge.py` (new); the reports and measurement
+  scripts under `DATA/competency/runs/e0_pool_all_v9/rootcause/`.
+
+---
+
+## EXP-041 — Independent review of the tool-area rule, and the rule as corrected (`grouping-v2.3`)
+
+- **Date / status:** 2026-11-22 · DEVELOPMENT (measured on the stored evidence
+  of the engineering run `e0_pool_all_v9`; no paid call). The reviewer is a
+  Claude subagent, not an expert.
+- **Why:** the tool-area rule of EXP-040 (`grouping-v2.2`) was written by the
+  developer alone; it was given to an independent reviewer (read-only, with
+  invented counter-examples it ran and a seeded sample of real placements)
+  before any run used it. A v10 run started with v2.2 was stopped unfinished
+  and its empty folder removed.
+- **What the review found (3 major, 6 minor):**
+  1. **Tools elsewhere in the posting place a phrase about as well as a coin.**
+     The reviewer took the 8,272 phrases that write their area themselves
+     ("mobile applications") and asked what the rule would have said from the
+     tools: the tools of the same sentence agree in 913 of 1,303 (70%; about
+     87% when web is counted with frontend and backend with api), the tools of
+     other sentences only in 518 of 1,019 (51%; about 60%). Of 1,686
+     posting-level placements 713 rested on a single tool. In a seeded sample
+     of 40 placed units (judged by the reviewer): 14 right, 12 wrong, 14
+     unclear; the posting-level ones 11 / 10 / 12. Typical errors: a field of
+     study or a company description given an area by one tool; full-stack
+     postings forced into the area with more tool names.
+  2. **Placing units changed what a family is.** Read through the placed
+     units, three general families of v9 fell under the 50% bar and were cut as
+     catch-alls, their remainders left "perlu dipecah", and the merge of the
+     English and Indonesian "develop applications" was lost.
+  3. **The later merge of families with the same statement could undo the
+     cut** for nouns the two modules list differently ("apps", "modules"),
+     because the area was written into the statement only after that merge.
+  Minor: a sentence naming two areas was overruled by the posting; the
+  compound guard let "test" + "programs" and area + "experience" through; the
+  statement function doubled an area already said ("mobile mobile-first
+  applications", "aplikasi seluler mobile") and lower-cased acronyms; a writer
+  could escape the "too general" mark by adding an area the evidence does not
+  give; the report did not say whether the rule acted or how often per area.
+- **The rule as corrected:** (a) only the tools of the SAME SENTENCE place a
+  phrase by default (`tool_area_context = "sentence"`); the posting is an
+  option, and then speaks only where the sentence names no tool with an area
+  and at least two tools vote. (b) Only a noun that names a kind of artefact
+  takes an area (application, app, software, system, solution, service,
+  feature, product, platform, website, module, component), never experience,
+  performance or support. (c) A family is judged on what its phrases say: the
+  area decides only where a unit is cut to; a part cut by area carries its
+  area's profile and joins the family that names the area itself; what is left
+  stays the general family and can still merge. (d) The rule statement itself
+  writes the area (`statement.with_tool_area`, inside
+  `deterministic_statement`), right before the head noun in English and after
+  it in Indonesian, not when the statement already says the area, acronyms in
+  capitals, and before the same-statement merge compares statements; `object`
+  stays what the phrases wrote and `area_from_tools` records the source. (e)
+  For the "too general" mark an area word makes a written statement specific
+  only when the competency's own rule statement names that area. (f) The
+  report gives the context used, whether the rule acted, the placements by
+  area and the general families seen and cut. Tests:
+  `test_grouping_split_merge` 37/37, `test_formulate` 41/41,
+  `test_competency` 84/84.
+- **Measured again on v9's stored families (sentence tools only):** 11,693
+  general phrases in a sentence, 357 placed (mobile 120, backend 111, frontend
+  61, web 37, others 28); of 37 general-noun families 4 are cut: "develop
+  software" (2,069 postings) gives backend 48, mobile 28, frontend 21;
+  "application development" (506) gives mobile 18 and backend 13 and 476 stay
+  general; two more give backend 11 and mobile 17. Against v2.1 the rest is
+  unchanged: 52 same-work merge sets, the five general-noun sets kept (the
+  English and Indonesian "develop applications" among them), 43 remainders.
+- **Reading:** the rule does what the researcher asked where the evidence
+  allows it, and the evidence allows it rarely: about 3% of the general
+  phrases have, in their own sentence, tools that point to one area. Most
+  postings that say "application development" name no tool beside it. The
+  posting-level option would place about five times as many and be wrong
+  about half the time, so it is not the default; the general duties that
+  remain are general in the postings themselves and go to the experts
+  ("Tugas umum yang banyak diminta").
+- **For the researcher:** (1) keep the conservative default (sentence tools
+  only), or accept the posting-level option with its error rate? (2) The
+  promotors' example called "develop web application" a duty until it states
+  how well; the developer reads her decision of 2026-11-22 as: an area makes a
+  duty a competency of that area ("develop mobile application or develop web
+  application"). Confirm, because it reverses the earlier reading in EXP-037.
+  (3) Should frontend and backend be shown as "web"? The corpus's own area
+  words are kept as they are.
+- **The researcher's answers (2026-11-22, the same evening):** (1) keep the default
+  (tools of the same sentence only). (2) Confirmed: an area makes a duty a competency
+  of that area. (3) Frontend and backend are not folded into "web": "frontend and
+  backend can also be mobile"; they name a layer, web and mobile a platform, so the
+  corpus's own area words stay as they are.
+- **Not fixed, known:** the areas are whatever object the corpus most often
+  names with a tool (api, infrastructure and model also occur); the formulation
+  has no switch for the area reading of "too general"; nothing downstream reads
+  `area_from_tools` except that mark.
+- **Files:** `competency/grouping.py` (`unit_key`, `_context_area`,
+  `AREA_TAKING_NOUNS`), `competency/statement.py` (`with_tool_area`),
+  `competency/formulate.py` (`AREA_MODIFIERS`), their tests; the reviewer's
+  scripts in the session scratchpad (`area_review/`, its sample of 40 quotes
+  posting text and stays local), copied with the developer's measurements to
+  `DATA/competency/runs/e0_pool_all_v9/rootcause/repair_scripts/`.
+
+---
+
+## EXP-042 — Run v10: the repaired chain on the postings collected so far, and the bar for formulation version 6
+
+- **Date / status:** 2026-11-22 · ENGINEERING (the chain with every repair of
+  EXP-040 and EXP-041 on the 18,667 postings collected so far; the extractor is
+  still unmeasured against experts, and the study's corpus is still being
+  collected, so nothing here is a finding). No paid call in the run itself.
+- **Command:** `python -m competency.pipeline e0 --all --tag e0_pool_all_v10`
+  (22:37 to 22:56; the chain's own time 737 s). Versions: `e0-rules-v3`,
+  lexicon v2, `zoning-v2`, `grouping-v2.3`, `verb-knowledge-v2`,
+  `deterministic-v2`. Output: `DATA/competency/runs/e0_pool_all_v10/`.
+
+| | v9 | v10 |
+|---|---|---|
+| Evidence units after the sentence filter | 425,837 | 400,592 |
+| ... hard-skill / soft-skill / knowledge / tool / work-behaviour | 148,495 / 56,131 / 30,094 / 169,304 / 21,813 | 128,117 / 55,224 / 31,607 / 166,365 / 19,279 |
+| Share of hard-skill units the sentence filter drops | 11.4% | 11.4% (of fewer units: the extractor no longer tags most employer text) |
+| Families (sahih / perlu dipecah / support-process / out of field) | 487 (464 / 12 / 10 / 1) | 510 (434 / 66 / 10 / 0) |
+| Competencies / review candidates | 943 / 606 | 889 / 539 |
+| Held back: no okupasi / under 5 postings / fragment / names no work / grounding | 193 / 134 / 40 / – / 9 | 175 / 171 / 15 / 33 / 7 |
+| Rule statements shared by several review candidates | 16 statements, 40 candidates | 10 statements, 21 candidates |
+| Review candidates whose rule statement is too general (posting-weighted) | not computed with today's rule | 105 of 539 (20%) |
+
+(Note added 2026-11-23: the row on shared rule statements counts a statement
+whatever its level. Counted on one level, as the uniqueness rule reads it and
+as EXP-044 reports it, v10 has 8 statements shared by 17 candidates.)
+
+- **Grouping in v10:** 64 catch-alls found, 56 families cut into 254 parts
+  (6,414 units moved, 17,341 left in remainders); 71 same-work merges, 154
+  families merged away, 85 of them parts that joined the family naming their
+  work. The tool-area rule saw 9,669 general phrases in a sentence and placed
+  394 by the tools of that sentence (mobile 132, backend 120, frontend 58, web
+  53, others 31); 4 of 34 general-noun families were cut by area; no statement
+  needed an area written from tools, because every area part joined a family
+  that names the area itself. The uniqueness step found 11 sets of equal
+  statements among the candidates (27 competencies), told 7 competencies apart
+  by a modifier of their own evidence (for example "Develop LLM-powered
+  applications", "Troubleshoot network issues", "Maintain enterprise
+  applications") and left 17 equal (8 sets, among them three "Develop
+  applications"); none could be told apart by the O*NET class of its tools.
+- **The most demanded review candidates (postings):** Review code 2,639;
+  Perform programming 2,408 (v9: 5,033); Write code 1,618; Develop web
+  applications 1,477; Perform automated testing 1,398; Develop backend services
+  1,218; Develop models 1,053; Develop mobile applications 634; Perform unit
+  testing 603; Deploy models 593; Build data pipelines 571; Maintain web
+  applications 549; Develop frontend applications 544; Maintain technical
+  documentation 543; Develop RESTful APIs 528. In v9 the same places held two
+  "Develop applications" (548 and 506), "Perform shell scripting" (716, a
+  catch-all of "write …" phrases) and the Indonesian twin "Melakukan
+  pemrograman" (465).
+- **Against v9 (`robustness compare`,
+  `e0_pool_all_v10/robustness_v9_vs_v10.json`):** by evidence sentences 29.0% of
+  v9's 606 candidates are found in v10 (28.1% as candidates); top-25 / 50 / 100
+  overlap 0.28 / 0.26 / 0.20; Spearman of the shares of the 170 candidate
+  pairs 0.97. By phrases 26.9%. The posting-weighted level mix: C6 49.5%
+  (47.5%), C3 27.8% (29.5%), C5 20.0% (18.6%). **Reading:** v10 is largely a
+  different list, as intended: the repairs removed, split or merged most of
+  what the root-cause trace called bad; where a competency survives as the
+  same evidence its demand is nearly unchanged. Whether the new list is
+  BETTER is not shown by these numbers; that is what the check below, and
+  later the experts, are for.
+- **Limits:** one engineering run; the repairs were written with v9's faults
+  in view; "too general" is the developer's rule; no person has judged v10.
+
+### The bar for formulation version 6 (written before any paid call)
+
+The researcher approved spending up to $9 on 2026-11-22 ("go ahead and spend
+9$ if it needs be"). Plan: a check on 40 review candidates of v10 drawn by the
+tool's own seeded sample (seed 20261122, spread over levels), cap $0.30; if the
+bar is met, statements for all review candidates of v10, cap $4.00. Two
+independent reviewers (Claude subagents, not experts) read the 40 with their
+evidence. The full run follows only if ALL of these hold:
+
+1. at least 32 of the 40 get an accepted statement (version 5's check: 34);
+2. no accepted statement names a tool, and the reviewers find a written object
+   that is not the evidence's object in at most 2;
+3. where a standard or quality is offered and fits, it is left out in at most
+   15% of the cases (version 5: 7%; version 4.3: 42%);
+4. no SKKNI wording is wrong, and none drops a qualifier the market statement
+   wrote;
+5. of the competencies both reviewers call not work, the marker marks at least
+   60%, and at least 75% of its not-work marks are shared by a reviewer;
+6. no two of the 40 on one level carry the same written statement without the
+   mark `pernyataan_sama`.
+
+If one fails, the cause is repaired first and the check repeated on a fresh
+sample.
+
+---
+
+## EXP-043 — Formulation version 6 on run v10: three paid checks of 40, two reviewers, and the repairs they led to
+
+- **Date / status:** 2026-11-22 to 2026-11-23 (night) · DEVELOPMENT (paid checks on
+  samples of the engineering run `e0_pool_all_v10`; the reviewers are Claude
+  subagents, not experts; nothing here is a finding). The full formulation of
+  v10 was NOT run: the bar of EXP-042 was not met on one point.
+- **Question:** does formulation version 6 meet the bar written in EXP-042
+  before any paid call, so that statements can be written for all review
+  candidates?
+- **Approval and caps:** the researcher approved up to $9 on 2026-11-22. Each
+  check had a hard cap of $0.30 (writer $0.22, marker $0.06, second model
+  $0.02). Models as in EXP-034: writer `openai/gpt-5.4-mini`, marker and second
+  model `qwen/qwen3.8-flash`, through OpenRouter.
+
+### Check 1 and check 2: qualities said of something else
+
+| | Check 1 | Check 2 |
+|---|---|---|
+| Output (in `DATA/competency/runs/e0_pool_all_v10/`) | `formulated_v6_check40.*` | `formulated_v6_check40b.*` |
+| Sample | the tool's seeded sample, seed 20261122, 40 review candidates | seed 20261123; 38 of the same 40 (the sampler takes the most demanded first, so a new seed is not a new sample) |
+| Qualifier reader | `qualifiers-v2` | `qualifiers-v3` |
+| Accepted | 36 of 40 | 36 of 40 |
+| Wording from the market / from SKKNI | 35 / 1 | 33 / 3 |
+| Marks: mixed family / too general | 6 / 1 | 6 / 3 |
+| Accepted statements that carry a quality | 25 | 17 |
+| ... of which a quality the final reader (v4) no longer offers | 17 | 9 |
+| Cost: writer + second model + marker | $0.168487 + $0.005599 + $0.022864 = $0.196950 | $0.185342 + $0.006670 + $0.021361 = $0.213373 |
+
+- **What went wrong in check 1:** once pooled qualities had to be written
+  (rule (e) of version 6), "skalabel" and similar words appeared in statements
+  whose work they do not describe: "Menganalisis proses bisnis yang skalabel",
+  "Mengembangkan model yang skalabel", "Melakukan review kode dengan
+  maintainability". The reader counted a quality word anywhere in the 160
+  characters after a phrase.
+- **Repair 1 (`qualifiers-v3`, switch `attached_qualities_only`):** a quality
+  counts only inside the phrase or in the rest of its own list item, not in a
+  later item of the sentence.
+- **Check 2 still wrote them** ("Menganalisis proses bisnis yang skalabel"
+  again, from 7 of 114 postings; "Menganalisis kebutuhan bisnis yang
+  well-structured"; "Mengembangkan API yang skalabel" for the competency
+  "Develop models").
+- **A repair that was withdrawn before any paid run:** the developer first
+  set a higher share for qualities (20% of the postings instead of 5%) and
+  told the researcher so. The offers then measured on all v10 candidates showed
+  the fault is not the share: at 17% "reliable" is said of data pipelines by
+  the postings themselves, while "scalable" at 6% stood in sentences such as
+  "analyze business requirements and convert them into scalable system
+  designs" (paraphrased; posting text stays local), where it describes the
+  designs. The 20% bar would have removed 113
+  of 186 offers, fitting ones included. It was taken out again; no run used
+  it.
+- **Repair 2 (`qualifiers-v4`, switch `quality_of_own_object`):** a quality
+  counts only when it is said of the competency's own object: the quality word
+  stands in the noun phrase of the head of the statement's object ("reliable
+  data pipelines"; "APIs that are secure"; "aplikasi web yang aman"; "code
+  reliability"; "reliability of the system"). A preposition, or a verb after a
+  list separator, ends that noun phrase. Heads are compared in one form for
+  both languages (the grouping's noun table), so Indonesian evidence counts
+  under an English statement and the reverse. Measured on the 539 review
+  candidates of v10 without any call: qualities offered 186 to 95,
+  competencies offered a quality 132 to 69; by share of postings: 20% and more
+  73 to 47, 10% to 20% 48 to 24, 5% to 10% 65 to 24. Left out, for example:
+  "scalable" for "Analyse business processes" and "Develop models",
+  "reliability" for "Write unit tests" (an outcome of testing, said of the
+  code), "secure" for "Secure system" (the verb). Kept: "clean" for "Write
+  code" (722 of 1,618 postings), "scalable" for "Build data pipelines" (168 of
+  571), "reliable" for the same (92 of 571).
+
+### Check 3: 40 candidates no earlier check had used, read by two reviewers
+
+- **Sample:** the tool's sampler (seed 20261123) over the review candidates
+  NOT in checks 1 and 2 (42 used before): 10 each on C3, C4, C5 and C6, 5 to
+  525 postings (median 183). Because the most demanded candidates were used
+  up by checks 1 and 2, this sample is less demanded than those.
+- **Run:** `python -m competency.formulate --run …/e0_pool_all_v10 --ids <40
+  ids> --out formulated_v6_check40c --max-usd 0.22 --mark-max-usd 0.06
+  --confirm-max-usd 0.02`; `formulate-v6`, `qualifiers-v4`. Writer 58 calls,
+  second model 8, marker 41. **Cost $0.200065 + $0.002574 + $0.027714 =
+  $0.230353.**
+- **Result:** 38 of 40 accepted (both refusals: a qualifier listed as used but
+  not written; one also an English word). Wording from the market 37, from
+  SKKNI 1. Marks: mixed family 8, too general 3, same statement as another
+  candidate 1, not work 0. Refusals on the way, by kind: SKKNI fields 9,
+  qualifier listed but not written 5, English word 4, added quality 2, added
+  standard 2, other verb 1, verb off the level 1, object swapped 1. The reader
+  left out a quality said of another object for 34 of the 40 competencies (765
+  posting-quality pairs) and a standard named only by a list neighbour for 29
+  (279 pairs).
+- **Reviewers:** two independent Claude subagents (A on the session's model,
+  B on Opus), read-only, each given the same pack and not the other's
+  judgement: per competency the rule statement, verbs and objects with their
+  postings, the most frequent phrases, the tools, 12 random evidence sentences,
+  what the writer was offered, and what was written and marked. Pack and
+  judgements: `review_pack_40c.json`, `review_40c_A.json`, `review_40c_B.json`
+  in the run folder (local; the pack quotes postings).
+
+| On the 38 accepted statements | Reviewer A | Reviewer B | Both | Agreement (kappa) |
+|---|---|---|---|---|
+| Verdict good / borderline / bad | 12 / 12 / 14 | 12 / 15 / 11 | 11 / 11 / 11 | 33 of 38 (0.80) |
+| Names a tool | 0 | 0 | 0 | |
+| Written object is not the evidence's object | 3 (cases 3, 9, 37) | 1 (case 9) | 1 | 0.48 |
+| A standard or quality written that does not fit | 3 (4, 5, 7) | 3 (4, 5, 7) | 3 | 1.00 |
+| A fitting offer left out | 1 of 8 cases with a fitting offer | 1 of 9 | 1 (case 38) | 1.00 |
+| SKKNI wording wrong | 0 | 0 | 0 | |
+| Family is not work | 0 | 0 | 0 | |
+| Family mixes different works | 11 | 18 | 11 | 0.62 |
+| Statement too general to teach or assess as one competency | 11 | 10 | 10 | 0.93 |
+
+- **Against the bar of EXP-042:** (1) at least 32 accepted: **met** (38).
+  (2) no tool named: **met**; written object wrong in at most 2: **not met by
+  reviewer A's count (3), met by B's (1)**; the bar says "the reviewers find",
+  so it is read as not met. (3) a fitting qualifier left out in at most 15%:
+  **met** (1 of 8, 1 of 9). (4) no wrong SKKNI wording, none drops a
+  qualifier: **met** (one SKKNI wording, the same words as its market
+  statement). (5) marker against the reviewers on "not work": **not tested**
+  (no reviewer and no mark called any of the 40 not work). (6) no unmarked
+  equal statements on one level: **met**. By the rule written with the bar,
+  the cause is repaired and the check repeated; the full run waits.
+- **What the reviewers found beyond the bar (both, independently):**
+  1. The three unfitting "standards" are the object's own name: "Membangun
+     pipeline CI/CD sesuai CI/CD" (twice) and "Mengintegrasikan RESTful APIs
+     sesuai prinsip REST", offered in 100% and 99% of "their" postings because
+     the object matched the pattern of a named standard.
+  2. General objects are the largest group of bad statements: "Mengembangkan
+     solusi", "Melaksanakan implementasi solusi", "Melakukan analisis",
+     "Menerapkan solusi data", "Melakukan troubleshooting masalah",
+     "Meningkatkan otomasi". The tool marked 3 too general; both reviewers 10.
+     Four of the other seven carry the mixed-family mark; three carry none:
+     "Meningkatkan otomasi", and "Mengembangkan sistem yang skalabel" and
+     "Memelihara sistem yang skalabel dan andal", where by the rule of EXP-037
+     a quality makes a category noun a competency.
+  3. Mixed families are under-marked: the marker's 8 marks are all shared by
+     both reviewers, but both reviewers call 11 mixed and B 18.
+  4. Wrong objects come from before the writer: "monitoring and observability
+     tools" read as "monitor" plus the object "observability tools" (case 9);
+     a family of every kind of "X programming" named by its most frequent
+     phrase, "pair programming", 34% of its postings (case 37); a family that
+     is mostly cloud-native application development written as "Merancang
+     arsitektur infrastruktur cloud" (case 3).
+  5. "Sesuai kebutuhan bisnis dan teknis" was written without being a
+     registered qualifier (case 21); the check did not see it.
+  6. English words with an Indonesian form are refused in one statement and
+     pass in others ("software", "metrics", "flows", "backend services").
+  7. A quality fits the level it was said on: "scalable" is asked of pipelines
+     being built, and was also written for optimising them (cases 26, 35; both
+     reviewers "unclear" or borderline).
+
+### The repairs that followed (all free; a new chain run is needed for the last two)
+
+| Repair | Version, switch | Rule in one sentence | Measured |
+|---|---|---|---|
+| A standard the statement itself names | `qualifiers-v4.1` (inside `restates`) | A named standard whose pattern matches the competency's own rule statement is the competency restated, not a standard of it | 25 of the 539 review candidates of v10 name a listed standard as their own object (unit testing 603 postings, RESTful APIs 528, CI/CD pipelines 488 and 317, …) |
+| One work means a majority | `grouping-v2.4`, `catch_all_max_share` 0.25 to 0.5 | A family is one work only when at least half of its postings name that work; otherwise it is a catch-all and is cut by the work its phrases name | In v10, 46 of 454 profiled families had a main work named by 25% to 50% of their postings and passed as one work (6,951 family-postings), among them the "X programming" family and the cloud, data, business and automation families the reviewers called mixed |
+| Joined "-ing" words before a noun | `deterministic-v2.1`, `joined_gerunds_describe_their_noun` | A phrase that opens with an -ing word, a joiner and a noun phrase is a noun phrase when the corpus writes that -ing word with the closing noun as an object ("monitoring and observability tools": the corpus writes "monitoring tools") | effect counted in the report of run v11 |
+
+- **Not changed, and why:** the rule that a quality makes a general category
+  noun a competency ("Mengembangkan sistem yang skalabel") follows the
+  promotors' definition (a duty becomes a competency when it says how well);
+  the reviewers disagree with it, so it is a question for the researcher and
+  the experts, not a repair. The glossary's uneven English-word check and the
+  unregistered "sesuai …" clause are known and not yet repaired. A quality
+  asked by 5% to 10% of the postings of its own object is still written
+  (24 offers on v10, for example "scalable" for "Develop web applications",
+  107 of 1,477): the threshold is the researcher's to set.
+- **Tests after the repairs:** all 29 suites pass (`test_formulate` 44,
+  `test_competency` 84, `test_grouping_split_merge` 37); registry regenerated
+  (100 entries, 42 starting values).
+- **Cost of this entry:** $0.196950 + $0.213373 + $0.230353 = **$0.640676**
+  (the tool's sums of the provider's per-call figures).
+- **Limits:** three samples of 40 from one engineering run; checks 1 and 2
+  share 38 competencies; check 3 is less demanded than they were; the
+  reviewers are language models and saw 12 sentences per competency; the bar's
+  point 5 was not exercised; each repair was written with the cases of these
+  checks in view and has not been checked on a fresh sample yet (EXP-044).
+- **Files:** the three `formulated_v6_check40*` sets with their writer, marker
+  and second-model logs, the review pack and both judgement files in
+  `DATA/competency/runs/e0_pool_all_v10/`; `competency/qualifiers.py`,
+  `competency/formulate.py`, `competency/grouping.py`,
+  `competency/statement.py`, `competency/structure.py` and their tests.
+
+- **Note added 2026-11-27 (the researcher: "if you're experimenting with
+  different prompts, weights, values, etc, do not forget to log them"):** what
+  stands behind the numbers of this entry, and one fault of method.
+  1. *The reviewers' brief.* The exact instructions of the two reviewers, the
+     script that built their packs and the script that scores them are now in
+     `docs/experiments/review_briefs/` (`formulation_v6_reviewers.md`,
+     `review_pack.py`, `score_reviews.py`). Run on the stored files, the scorer
+     gives every reviewer number of this entry again. Reviewer A ran on the
+     session's model (Claude Fable 5.2), reviewer B on Claude Opus 5.5.
+  2. *A prompted finding.* In check 3 the brief gave one example of an
+     unfitting qualifier, "CI/CD pipelines following CI/CD", which the developer
+     had already seen in the check's output. Both reviewers then reported that
+     fault (cases 4, 5, 7): the finding was prompted, not found independently.
+     Reviewer A of check 3 was also not told that a second reviewer existed.
+     Both points were corrected in checks 4 and 5.
+  3. *Prompts.* The writer's, marker's and second model's prompts were the same
+     in all three checks (fingerprints in `info.prompts` of each output file:
+     writer `0cedf1bd3f6c55a7`, marker `c817496c89ae147f`, marker shown the statement's object `0fcfbe43700ca440`, second model `348613b0ca71635e`). The full messages sent to the models, prompt and evidence, are in
+     each check's `*_llm_log.jsonl`, `*_mark_log.jsonl` and
+     `*_confirm_log.jsonl`. The values that differed between the checks are in
+     `info.settings` and `info.qualifier_settings` of each output file
+     (`qualifiers-v2`, `v3`, `v4`).
+  4. *The developer's own scripts* behind the other numbers of this entry
+     (offers by share band, the qualities the new reader no longer offers, the
+     samples) are kept locally in `DATA/competency/method_scripts_2026-11/`,
+     with a README that maps each script to its number.
+
+---
+
+## EXP-044 — Run v11 (the repairs of EXP-043) and the fourth check of formulation version 6: the bar is still not met
+
+- **Date / status:** 2026-11-23 (night) · ENGINEERING run, then a DEVELOPMENT
+  check with one paid sample of 40. The reviewers are Claude subagents, not
+  experts. The full formulation was NOT run.
+- **Run v11:** `python -m competency.pipeline e0 --all --tag e0_pool_all_v11`
+  (03:51 to 04:07; the chain's own time 614 s), on the 18,667 postings
+  collected so far. Versions: `e0-rules-v3`, lexicon v2, `zoning-v2`,
+  `grouping-v2.4`, `verb-knowledge-v2`, `deterministic-v2.1`. No paid call.
+  Output: `DATA/competency/runs/e0_pool_all_v11/`.
+
+| | v10 | v11 |
+|---|---|---|
+| Evidence units after the sentence filter | 400,592 | 400,592 (the same evidence) |
+| Catch-all families found (of 354 judged) / postings in them | 64 / 19,316 | 113 / 28,541 |
+| Families cut / parts / units moved to parts / left in remainders | 56 / 254 / 6,414 / 17,341 | 99 / 395 / 12,288 / 21,104 |
+| Same-work merge sets / families merged away / parts that joined a family | 71 / 154 / 85 | 88 / 194 / 125 |
+| Families (sahih / perlu dipecah / support-process) | 510 (434 / 66 / 10) | 610 (486 / 111 / 13) |
+| Competencies / review candidates | 889 / 539 | 974 / 586 |
+| Held back: under 5 postings / no okupasi / names no work / fragment / grounding | 171 / 175 / 33 / 15 / 7 | 209 / 183 / 31 / 12 / 9 |
+| Rule statements shared by several review candidates on one level | 8 statements, 17 candidates | 8 statements, 18 candidates |
+| Review candidates whose rule statement is too general (posting-weighted) | 105 of 539 (20.0%) | 108 of 586 (19.1%) |
+| General phrases in a sentence / placed by the tools of that sentence | 9,669 / 394 | 10,156 / 416 |
+
+- **What the two repairs did:** the family of every "X programming" (353
+  postings under "Perform pair programming" in v10) is cut: "Perform pair
+  programming" now stands on its own 123 postings and "Perform functional
+  programming" on 35. The rule for joined -ing words acted on 122 units (119
+  postings, 31 distinct phrases); "Monitor observability tools" is gone and
+  the family reads "Improve observability". The most demanded review
+  candidates: Review code 2,631; Perform programming 2,421; Perform automated
+  testing 1,443; Write code 1,371 (v10: 1,618); Develop backend services
+  1,247; Develop models 1,070; Develop web applications 1,033 (v10: 1,477);
+  Develop mobile applications 634; Perform unit testing 618; Deploy models
+  613; Build data pipelines 571; new among the first twenty: Develop
+  full-stack applications 458.
+- **Against v10 (`robustness compare`,
+  `e0_pool_all_v11/robustness_v10_vs_v11.json`):** by evidence sentences 85.9%
+  of v10's 539 candidates are found in v11 (84.2% as candidates); top-25 / 50
+  / 100 overlap 0.88 / 0.80 / 0.78; Spearman of the shares of the 454
+  candidate pairs 0.99. By phrases 84.8% found. The repairs moved about one
+  candidate in seven; what stayed kept its demand.
+
+### Check 4: 40 review candidates of v11 that no earlier check had used
+
+- **Sample:** the tool's sampler (seed 20261124) over the v11 review
+  candidates whose rule statement and level were in none of the three earlier
+  checks (82 statements used): 10 each on C3 to C6, 5 to 458 postings, median
+  57. The earlier checks used up the most demanded candidates, so this sample
+  is the less demanded part of the list; 16 of the 36 accepted have 100
+  postings or more.
+- **Run:** `python -m competency.formulate --run …/e0_pool_all_v11 --ids <40
+  ids> --out formulated_v6_check40d --max-usd 0.22 --mark-max-usd 0.06
+  --confirm-max-usd 0.02`; `formulate-v6`, `qualifiers-v4.1`. Writer 56
+  calls, second model 5, marker 42. **Cost $0.192360 + $0.001621 + $0.031196 =
+  $0.225177.**
+- **Result:** 36 of 40 accepted, all with market wording (no SKKNI wording was
+  used). Refused: an English word twice ("code" inside "Infrastructure as
+  Code"; "tools"), qualifiers listed but not written, a verb off the level.
+  Marks: mixed family 9, too general 6 (5 on accepted statements), not work
+  0. Five competencies were offered a quality, none a standard. The reader
+  left out a quality said of another object for 24 of the 40 (275
+  posting-quality pairs).
+
+| On the 36 accepted statements (mixed and not work: on all 40) | Reviewer A | Reviewer B | Both | Agreement (kappa) |
+|---|---|---|---|---|
+| Verdict good / borderline / bad | 10 / 14 / 12 | 7 / 13 / 16 | 7 / 10 / 12 | 29 of 36 (0.70) |
+| Names a tool | 0 | 0 | 0 | |
+| Written object is not the evidence's object | 2 (cases 9, 26) | 3 (7, 9, 26) | 2 | 0.79 |
+| A standard or quality written that does not fit | 2 (19, 21) | 1 (21) | 1 | 0.65 |
+| A fitting offer left out | 0 | 0 | 0 | |
+| SKKNI wording wrong | none used | none used | | |
+| Family is not work | 3 (11, 15, 27) | 1 (11) | 1 | 0.48 |
+| Family mixes different works | 12 | 18 | 12 | 0.69 |
+| Statement too general to teach or assess as one competency | 13 | 12 | 12 | 0.94 |
+
+- **Against the bar of EXP-042:** (1) at least 32 accepted: **met** (36).
+  (2) no tool named: **met**; wrong object in at most 2: **met by A (2), not
+  met by B (3)**, read as not met. (3) fitting qualifier left out in at most
+  15%: **met** (none). (4) SKKNI wording: **not tested** (none used).
+  (5) marker on "not work": **not met on one case** (both reviewers call
+  "Support analytics" not work; the marker marked nothing). (6) no unmarked
+  equal statements: **met**. **The full run was not started.**
+- **What the reviewers found (both, independently):**
+  1. General objects again: both call 12 of the 36 too general
+     ("Meningkatkan solusi", "Meningkatkan platform", "Merancang solusi",
+     "Menerapkan solusi digital", "Mengembangkan otomatisasi", "Mendukung
+     analitik", "Meneliti teknologi yang sedang berkembang", "Melakukan
+     evaluasi praktik terbaik", …). The tool marked 5 of them. Ten of the
+     12 statements both reviewers call bad are in this group; the other two
+     are the wrong objects of point 3.
+  2. Mixed families: both call 12 of the 40 mixed, B 18; the marker marked 9,
+     7 of them among the reviewers' 12. The majority rule of `grouping-v2.4`
+     cut what could be cut; families held together by one general word
+     ("digital", "business", "AI", "automation") stay.
+  3. Wrong objects: "Perform AI-assisted development" (327 postings) names the
+     smaller of two senses in its family (using AI to write code; building AI
+     applications is the larger); "Troubleshoot applications" was written
+     "Melakukan debugging aplikasi", the wording of an SKKNI unit the second
+     model had not confirmed, although the postings say troubleshoot (reviewer A: in 24
+     of 25); "Apply AI" became "Menerapkan AI pada solusi".
+  4. Purposes and general abilities pass as work: "to support analytics", "to
+     improve the platform", "analyse technical problems".
+  5. Low-share qualities: "lintas platform" (6%) and "berkinerja tinggi" (8%)
+     written into "Memelihara aplikasi mobile", which narrows it to a subtype;
+     "berkinerja tinggi" (7%) into "Meningkatkan sistem".
+  6. "Sesuai kebutuhan" written without a registered qualifier (case 21), as
+     in check 3.
+  7. The English-word check refuses "Infrastructure as Code" and accepts
+     "technical problems", "tests", "data storage", "website".
+  8. Nothing names a tool; no fitting offer was left out.
+- **Repair made after this check (free, not yet checked on a sample):** a
+  clause that states a standard ("sesuai …", "berdasarkan …", "according to
+  …") is refused when the statement uses no standard of the slots
+  (`standard_clause_needs_a_standard`; `test_formulate` 44/44).
+- **Reading:** across checks 3 and 4 the writer does what it controls: 74 of
+  80 accepted, no tool named, one fitting qualifier left out, no wrong SKKNI
+  wording, and since `qualifiers-v4` no quality said of another object. What
+  the reviewers call bad (11 to 14 of 38, then 12 to 16 of 36) comes from
+  before the writer: a general object or a mixed family, which a statement can
+  only mark, not mend. On this less demanded sample the reviewers agree on
+  "good" for 7 of 36. Writing statements for all 586 candidates now would
+  spend about $3.30 (at this check's cost per competency) on a list in which,
+  on this evidence, a third or more of the less demanded statements would be
+  bad, and the tool's marks would show about half of them (6 of the 12 both
+  reviewers call bad carry a mark).
+- **Decisions this needs from the researcher (asked 2026-11-23):**
+  1. A general duty that no tool places ("Develop solutions", "Improve
+     systems"): keep it among the review candidates with a mark, or hold it
+     back as a general duty (shown in "Tugas umum yang banyak diminta") the way
+     "Perform test cases" is held back? On v11 this concerns 108 of 586
+     candidates (19% by postings).
+  2. Does a quality make a general object a competency ("Mengembangkan sistem
+     yang skalabel")? The rule of EXP-037 says yes (the promotors: a duty
+     becomes a competency when it says how well); both reviewers say no.
+  3. From what share of its postings may a quality enter a statement? Today
+     5%; the reviewers question 6% to 8%.
+  4. Run the full formulation on v11 as it is (about $3.30, marks included), or
+     only after 1 to 3 are settled?
+- **Cost of this entry:** **$0.225177**. Paid in the night of 22 to 23
+  November in total: $0.640676 + $0.225177 = $0.865853 of the approved $9.
+  The account, read right after the last check (numbers only): bought $105,
+  used $94.7460, left $10.2540; before the first check it showed $94.0381
+  used, so the account has $0.7079 for these four checks so far (it lags
+  behind the calls; read it again later).
+- **Limits:** one more sample of 40, from the less demanded part of one
+  engineering run; reviewers are language models reading 12 sentences per
+  competency; points 4 and 5 of the bar rest on none and one case; the repairs
+  of EXP-043 were confirmed on the cases they were written for, and nothing
+  shows yet that they did no harm elsewhere beyond the comparison with v10.
+- **Files:** `DATA/competency/runs/e0_pool_all_v11/` (run, comparison,
+  `formulated_v6_check40d.*` with logs, `review_pack_40d.json`,
+  `review_40d_A.json`, `review_40d_B.json`).
+
+- **Note added 2026-11-27:** the reviewers' brief, pack builder and scorer
+  are those of the note on EXP-043 (`docs/experiments/review_briefs/`); in this
+  check both reviewers were told that another reviewer judges the same pack, and
+  the brief gave no example of a fault. The scorer gives every reviewer number
+  of this entry again. Prompt fingerprints as in EXP-043 (writer `0cedf1bd3f6c55a7`, marker `c817496c89ae147f`, marker shown the statement's object `0fcfbe43700ca440`, second model `348613b0ca71635e`); the full
+  messages are in `formulated_v6_check40d_*_log.jsonl` in the run folder.
+
+---
+
+## EXP-045 — The researcher's four decisions built (runs v12 and v13), and the fifth check of formulation version 6: the bar is met
+
+- **Date / status:** 2026-11-23 · ENGINEERING runs, then a DEVELOPMENT check
+  with one paid sample of 40. The reviewers are Claude subagents, not experts.
+- **The decisions (the researcher, 2026-11-23, answering EXP-044; her words in
+  quotes):**
+  1. General duties that no tool places: "move them out" of the review
+     candidates.
+  2. "Mengembangkan sistem yang skalabel": "i think it is a competency".
+  3. The share of postings from which a quality enters a statement: "i'm not
+     sure how much. you decide".
+  4. Statements for all candidates: "after".
+  And later the same morning, on "Perform programming" (2,421 postings)
+  falling under decision 1: "i'm not sure what to do. You decide whatever is
+  scientifically best".
+- **How they were built (all free, each with a switch):**
+
+| Decision | Built as | Rule in one sentence |
+|---|---|---|
+| 1 | `contract-v2`, blocker `statement_too_general`, switch `hold_back_general_duties` | A competency whose rule statement is too general (`formulate.too_general`, read with the standards, qualities and outcome its own postings offer) is held back from the review candidates; the dashboard lists it under "Tugas umum yang banyak diminta" when that is its only blocker; nothing is dropped |
+| 2 | unchanged rule of EXP-037 | A general category noun of which the postings state a quality, standard or outcome stays a competency ("Build systems", asked for as scalable systems) |
+| 3 | `FormulateConfig.quality_min_share = 0.10` (the developer's value, a starting value) | A quality enters a statement when at least one posting in ten of the competency asks it of its object; a standard keeps the bar of 5%. Reason for 10%: in EXP-043 and EXP-044 two reviewers questioned qualities written from 6% to 8% of the postings and none written from 12% up |
+| "Perform programming" | no exception (the developer, on her delegation) | The rule is applied the same way to every statement: a light verb on a bare activity noun, of which the postings state no standard or quality, is a general duty however many postings ask for it; it stays visible in the general duties with its demand and tools, and the switch reports the list with and without the rule |
+
+- **Run v12** (`python -m competency.pipeline e0 --all --tag e0_pool_all_v12`,
+  783 s): decisions 1 to 3 as first built. 974 competencies, 488 review
+  candidates; 150 statements too general, 98 of them held back for that alone
+  (7,044 postings). **Fault found by reading the held-back list:** on a rule
+  statement the rule called an empty noun ("solutions", "development") too
+  general whatever stood before it, while on a written statement a modifier
+  that names the domain has made it specific since EXP-037. So "Perform
+  test-driven development" (124), "Perform Agile development" (131), "Design
+  data solutions" (265) and "Implement cloud solutions" (123) had been moved
+  out. As long as the rule only set a mark this cost little; as a status
+  blocker it hides specific work.
+- **Repair (switch `domain` of `too_general`,
+  `FormulateConfig.domain_names_an_empty_object`):** the rule statement is
+  read like the written one: an empty noun with a modifier that names its
+  domain is not too general; words that only say how new a thing is
+  ("emerging", "latest", "terbaru") name no domain. The count "too general:
+  105 of 539 (v10), 108 of 586 (v11)" in EXP-042 and EXP-044 was made with the
+  rule before this repair.
+- **Run v13** (same command, tag `e0_pool_all_v13`, 742 s): `e0-rules-v3`,
+  lexicon v2, `zoning-v2`, `grouping-v2.4`, `deterministic-v2.1`,
+  `contract-v2`. 610 families (486 sahih / 111 perlu dipecah / 13), 974
+  competencies, **532 review candidates**. 76 statements too general, **54
+  held back for that alone (5,146 postings)**: Perform programming 2,421;
+  Develop solutions 335; Design solutions 225; Implement solutions 217; Perform
+  Design 137; Build digital experiences 136; Develop software solutions 130;
+  Deliver digital solutions 117; Develop systems 104. Eleven general objects
+  stay review candidates because their postings state a qualifier (decision
+  2), for example Build systems 304 and Maintain systems 208. Other blockers:
+  under 5 postings 209, no okupasi 183, names no work 31, fragment 12,
+  grounding 9. Equal rule statements on one level among the candidates: 5
+  statements, 11 candidates. The most demanded review candidates: Review code
+  2,631; Perform automated testing 1,443; Write code 1,371; Develop backend
+  services 1,247; Develop models 1,070; Develop web applications 1,033; Develop
+  mobile applications 634; Perform unit testing 618; Deploy models 613; Build
+  data pipelines 571.
+- **v13 against v11 (`robustness compare`,
+  `e0_pool_all_v13/robustness_v11_vs_v13.json`):** the families are the same
+  (only statuses changed): every one of v11's 586 candidates is found, 90.8%
+  still as a candidate; top-25 / 50 / 100 overlap 0.96 / 0.92 / 0.88; Spearman
+  of the shares of the 532 candidate pairs 1.00.
+
+### Check 5: 40 review candidates of v13 that no earlier check had used
+
+- **Sample:** the tool's sampler (seed 20261125) over the v13 review
+  candidates whose rule statement and level were in none of the four earlier
+  checks (121 statements used): 10 each on C3 to C6, 5 to 145 postings,
+  median 51. Again the less demanded part of the list.
+- **Run:** `python -m competency.formulate --run …/e0_pool_all_v13 --ids <40
+  ids> --out formulated_v6_check40e --max-usd 0.22 --mark-max-usd 0.06
+  --confirm-max-usd 0.02`; `formulate-v6` with the switches of today
+  (`quality_min_share` 0.10, `standard_clause_needs_a_standard`),
+  `qualifiers-v4.1`. Writer 51 calls, second model 5, marker 44. **Cost
+  $0.176578 + $0.001542 + $0.032942 = $0.211062.**
+- **Result:** 36 of 40 accepted, all with market wording. Refused: a verb off
+  the level, an English word twice ("code", "tools"), a qualifier listed but
+  not written. Marks: mixed family 6, not work 1 ("Deliver training"), too
+  general 0. Six competencies were offered a quality and two a standard; the
+  lowest share behind a written quality is 11%.
+
+| On the 36 accepted statements (mixed and not work: on all 40) | Reviewer A | Reviewer B | Both | Agreement (kappa) |
+|---|---|---|---|---|
+| Verdict good / borderline / bad | 16 / 14 / 6 | 19 / 10 / 7 | 14 / 8 / 6 | 28 of 36 (0.64) |
+| Names a tool | 0 | 0 | 0 | |
+| Written object is not the evidence's object | 1 (case 16) | 0 | 0 | |
+| A standard or quality written that does not fit | 1 (38), 2 unclear (29, 34) | 1 (38), 2 unclear (29, 34) | 1 | 1.00 |
+| A fitting offer left out (accepted statements) | 0 | 0 | 0 | |
+| SKKNI wording wrong | none used | none used | | |
+| Family is not work | 0 | 1 (15) | 0 | |
+| Family mixes different works | 8 | 11 | 8 | 0.80 |
+| Statement too general to teach or assess as one competency | 9 | 5 | 5 | 0.65 |
+
+- **Against the bar of EXP-042:** (1) at least 32 accepted: **met** (36).
+  (2) no tool named, wrong object in at most 2: **met** (A 1, B 0).
+  (3) fitting qualifier left out in at most 15%: **met** (none among the
+  accepted; the two fitting offers not written belong to refused statements).
+  (4) no wrong SKKNI wording: **met** (none used, so not exercised). (5) the
+  marker on "not work": no competency is called not work by both reviewers;
+  the marker's one "not work" mark is shared by reviewer B: **met** (on one
+  case). (6) no unmarked equal statements on a level: **met**. **All six
+  points hold: the full formulation of v13 was started** (cap $4.00; its
+  result follows in EXP-046).
+- **What the reviewers still found (both, independently):**
+  1. The six statements both call bad come from the family, not the writer:
+     "Mendukung desain sistem" (a stock phrase, "support the design,
+     development …"), "Mengevaluasi akurasi" (a quality with its owner cut
+     off), "Meneliti model dan perilakunya" and "Memelihara jaringan secara
+     large-scale" (mixed families; the second holds benefit text),
+     "Melaksanakan pelatihan" (training mixed with boilerplate),
+     "Mengembangkan embedded software yang berorientasi objek" (the standard
+     comes from other work in a mixed family).
+  2. The marker marked 6 families mixed; both reviewers call 8 mixed, 5 of
+     them among the marker's 6. A mark does not stop a statement.
+  3. Two qualifiers at 11% are doubtful ("sesuai prinsip REST" for
+     integrations, "secara large-scale" for networks, which is also English
+     and attached to the verb).
+  4. "Perform test-driven development" was written "Mengembangkan tests
+     dengan test-driven development": the practice became a way of developing
+     tests (A: wrong object; B: borderline). The level C6 of practices named
+     with "development" (Agile, TDD, games) comes from that noun alone.
+  5. The English-word check is uneven: "code" and "tools" refused; "games",
+     "automated test scripts", "security best practices", "embedded software",
+     "machine learning models" accepted.
+  6. Benefit and culture sentences still reach some families ("support
+     networks" as a benefit, a home-office allowance).
+- **Reading:** with the general duties moved out and the 10% bar, the same
+  kind of sample (less demanded candidates) reads clearly better: both
+  reviewers call 14 of 36 good and 6 bad, against 7 good and 12 bad in check
+  4. What is left is upstream: mixed families the marker sees only in part,
+  and cut objects.
+- **Cost of this entry:** **$0.211062**. Paid on 22 and 23 November for the
+  five checks: $0.865853 + $0.211062 = $1.076915 of the approved $9.
+- **Limits:** one sample of 40 from the less demanded part of one engineering
+  run; reviewers are language models reading at most 12 sentences per
+  competency; points 4 and 5 of the bar rest on none and one case; the bar was
+  met on the first sample drawn after the decisions were built, and no second
+  sample was drawn.
+- **Files:** `DATA/competency/runs/e0_pool_all_v12/`, `…/e0_pool_all_v13/`
+  (run, comparison, `formulated_v6_check40e.*` with logs,
+  `review_pack_40e.json`, `review_40e_A.json`, `review_40e_B.json`);
+  `competency/contract.py`, `competency/pipeline.py`,
+  `competency/formulate.py`, `competency/profile.py`, `dashboard_v3/common.py`,
+  `dashboard_v3/public.py` and their tests.
+
+- **Note added 2026-11-27:** brief, pack builder and scorer as in the note on
+  EXP-043; the scorer gives every reviewer number of check 5 again. Prompt
+  fingerprints as in EXP-043 (writer `0cedf1bd3f6c55a7`, marker `c817496c89ae147f`, marker shown the statement's object `0fcfbe43700ca440`, second model `348613b0ca71635e`). The writer-rules fingerprint of the
+  entries of check 5 (`aturan_penulis`, the hash of the writer's prompt, the
+  settings it and the checker read, and the checker's word lists) is
+  `1a5b3282a961e0e8`; the values behind it are in `info.settings` of
+  `formulated_v6_check40e.json` (`quality_min_share` 0.10, `min_share` 0.05,
+  `standard_clause_needs_a_standard`, `own_object_qualities`,
+  `domain_names_an_empty_object` and the other switches all on).
+
+---
+
+## EXP-046 — Statements for all review candidates of run v13 (formulation version 6), and draft profile 10
+
+- **Date / status:** 2026-11-23 · ENGINEERING (paid full run on the review
+  candidates of the engineering run `e0_pool_all_v13`; the extractor is still
+  unmeasured against experts and the study's corpus is still being collected,
+  so the statements are not findings). Started only after the bar of EXP-042
+  was met in EXP-045.
+- **Run:** the 36 accepted statements of check 5 were kept as the start of
+  `formulated.json`; then `python -m competency.formulate --run
+  …/e0_pool_all_v13 --all --skip-existing --out formulated --max-usd 3.30
+  --mark-max-usd 0.55 --confirm-max-usd 0.15` (hard cap $4.00), 09:57 to about
+  12:59. `formulate-v6` (`quality_min_share` 0.10), `qualifiers-v4.1`; writer
+  `openai/gpt-5.4-mini`, marker and second model `qwen/qwen3.8-flash`. No code
+  changed between check 5 and this run.
+- **Cost:** writer 689 calls $2.406481, second model 60 calls $0.024156, marker
+  511 calls $0.291433: **$2.722070** for 496 competencies ($0.0055 each). Not
+  stopped by the budget. With the five checks: $1.076915 + $2.722070 =
+  **$3.798985 of the approved $9**. The account, read right after the run
+  (numbers only): bought $105, used $97.1750, left $7.8250; against $94.0381
+  before the first check that is $3.1369 so far (the account lags).
+- **Result (all 532 review candidates of v13):**
+
+| | |
+|---|---|
+| Statements accepted / refused | 495 / 37 |
+| Wording from the market / from SKKNI (same unit, same level, confirmed by the second model) | 485 / 10 |
+| Accepted by level C2 / C3 / C4 / C5 / C6 | 1 / 185 / 37 / 89 / 183 |
+| Accepted with a qualifier written (quality / standard / outcome) | 67 (51 / 17 / 0) |
+| Lowest share of postings behind a written quality | 10.2% |
+| Marks on accepted statements: mixed family / not work / same statement / too general / repeated sentence | 35 / 34 / 7 / 7 / 3 |
+| Accepted statements without any mark (their share of the accepted statements' postings) | 416 (84%) |
+| Qualities left out as said of another object (competencies / posting pairs) | 253 / 2,685 |
+| Standards left out as named only by a list neighbour (competencies / posting pairs) | 230 / 2,615 |
+
+- **Refusals on the way (attempts, by kind):** SKKNI fields 67, another verb
+  than the postings' 55, verb off the level 45, English word 41, added
+  standard 23, added quality 20, object swapped 18, qualifier listed but not
+  written 18, tool named 11, same statement as another candidate 11, SKKNI
+  title without its qualifier 5, SKKNI title 4, top quality missing 1. Each
+  refused answer was asked again once.
+- **The 37 competencies left without a statement** include some in demand:
+  Support testing (404 postings), Build user interfaces (361), Build
+  distributed systems (179), Maintain Infrastructure as Code (119), Develop
+  infrastructure as Code (112). Causes seen in checks 4 and 5: the uneven
+  English-word check ("code" inside "Infrastructure as Code"), a qualifier
+  listed but not written, a verb off the level. They stay review candidates
+  with their rule statement.
+- **SKKNI wording (10):** Melakukan code review (2,631 postings), Melakukan
+  pengujian kualitas perangkat lunak secara otomatis (1,443), Melaksanakan
+  pengujian unit program (618), Membuat dokumentasi teknis (533), Melakukan
+  debugging (87), Merancang struktur perangkat lunak (51), Melakukan
+  performance tuning (32), Mengevaluasi hasil pemodelan (26), Membuat business
+  intelligence (12), Mengimplementasikan user interface (9).
+- **The most demanded statements:** Melakukan code review (2,631); Melakukan
+  pengujian kualitas perangkat lunak secara otomatis (1,443); Menulis kode
+  bersih dan efisien (1,371); Mengembangkan backend services (1,247);
+  Mengembangkan model (1,070; marked mixed); Mengembangkan aplikasi web
+  (1,033); Mengembangkan aplikasi mobile (634); Melaksanakan pengujian unit
+  program (618); Melakukan deployment models (613; marked mixed); Membangun
+  pipeline data skalabel (571); Memelihara dokumentasi teknis (546);
+  Mengembangkan aplikasi frontend (544).
+- **Draft profile `2026-0-draf10`** (`python` call of
+  `competency.profile.build`, previous version draft 9;
+  `DATA/competency/profiles/drafts/2026-0-draf10/`): 974 competencies, 532
+  review candidates, 495 with a written statement; 491 shown in the default
+  list (41 hidden by a mark: too general, not work or repeated sentence); 61
+  general duties listed under "Tugas umum yang banyak diminta" (the 54 held
+  back for being too general, and 7 candidates whose written statement is
+  marked too general), led by Perform programming (2,421), Develop solutions
+  (335), Design solutions (225). The profile's framework summary now shows the
+  run's own comparison with an earlier run (`robustness_v11_vs_v13.json`;
+  `competency/framework.py` read only the v8-v9 file before). The public
+  dashboard was restarted on 127.0.0.1:8511.
+- **Faults visible in the result, not repaired:** "Mengintegrasikan
+  integrations sesuai prinsip REST" and "Mengembangkan pengembangan berbantuan
+  AI" (an object that repeats the verb); English left where an Indonesian form
+  exists ("Melakukan deployment models", "backend services"); 34 statements
+  marked not work are still written ("Membangun capabilities", "Membangun
+  next evolution", "Membangun foundation": employer text the sentence filter
+  did not drop); the marker sees about half of the mixed families the
+  reviewers saw (EXP-043 to EXP-045).
+- **Limits:** no person has read these 495 statements; the two reviewers
+  read 110 accepted statements in three samples (EXP-043 to EXP-045), 36 of
+  which are in this set; the
+  bar was met on one sample (EXP-045); the statements rest on an extractor not
+  yet measured against the gold standard.
+- **Files:** `DATA/competency/runs/e0_pool_all_v13/formulated.json`, `.csv`,
+  `formulated_llm_log.jsonl`, `formulated_mark_log.jsonl`,
+  `formulated_confirm_log.jsonl`; the draft profile; `competency/framework.py`.
+
+- **Note added 2026-11-27:** the 459 statements written in this run and the
+  36 of check 5 carry the same writer-rules fingerprint, `1a5b3282a961e0e8`
+  (prompt fingerprints as in EXP-043: writer `0cedf1bd3f6c55a7`, marker `c817496c89ae147f`, marker shown the statement's object `0fcfbe43700ca440`, second model `348613b0ca71635e`); the settings are in `info.settings`
+  of `formulated.json`, and every message sent in `formulated_llm_log.jsonl`,
+  `formulated_mark_log.jsonl` and `formulated_confirm_log.jsonl` (the same files
+  also hold the calls of check 5's seed and of the rewrite of EXP-047, which
+  came later).
+
+---
+
+## EXP-047 — The 37 statements the checker had refused, the researcher's reading of draft 10, and three more readings of "too general"
+
+- **Date / status:** 2026-11-23 (afternoon) · DEVELOPMENT (a repair of the
+  formulation's checker with a paid rewrite of 37 competencies of the
+  engineering run `e0_pool_all_v13`; then rules built from the researcher's
+  reading of draft 10 and measured on v13 without any call). **The chain run
+  with the new rules (v14) has NOT been made yet**: see the last point.
+
+### Why 37 review candidates had no statement, and the rewrite
+
+- **Cause found in the writer's log:** for at least 9 of the 37 the writer had
+  written a correct Indonesian statement and the CHECKER refused it:
+  "Membangun sistem terdistribusi berskala besar" and "… yang responsif dan
+  intuitif" were refused as not saying the offered quality, because the
+  checker knew no Indonesian form of "large-scale" or "intuitive" (the same
+  statement with the English word passed: "secara large-scale", EXP-045);
+  "Memelihara Infrastructure as Code" was refused for the English word "code".
+- **Repair (checker only; the writer's prompt is unchanged):** Indonesian
+  forms for the quality words of every ISO/IEC 25010 characteristic a
+  statement can be offered (`_QUALITY_ID`: "berskala besar", "intuitif",
+  "ketersediaan tinggi", "mudah dibaca", …); "<something> as code" is kept as
+  a term of art (`_ENGLISH_KEPT_RX`). `test_formulate` 46/46. A free recheck
+  of the 532 stored entries under the repaired checker
+  (`formulated_recheck_v47.json`): all 495 accepted statements stay accepted,
+  the 37 refused go back to the writer.
+- **Rewrite:** `python -m competency.formulate --run …/e0_pool_all_v13 --ids
+  <the 37> --out formulated --max-usd 0.30 --mark-max-usd 0.05
+  --confirm-max-usd 0.03`; the file before it is kept as
+  `formulated_before_exp047.json`. Writer 66 calls, second model 2, marker 39.
+  **Cost $0.235784 + $0.000889 + $0.025378 = $0.262051.**
+- **Result:** 19 of the 37 accepted, 18 refused again; run v13 now has **514
+  accepted statements of 532**. Recovered, by demand: Mengembangkan antarmuka
+  pengguna yang responsif (361 postings), Membangun sistem terdistribusi
+  berskala besar (179), Mengimplementasikan infrastructure as code (119),
+  Mengembangkan infrastructure as code skala besar (112), Mengimplementasikan
+  user interface yang responsif dan intuitif (97), Mengoperasikan sistem
+  terdistribusi berskala besar (70), Mengembangkan pipeline ETL/ELT (66).
+  Still without a statement: Support testing (404), Execute test cases (93),
+  Develop AI/ML solutions (59), Develop NET applications (56), Write
+  integration tests (54), Maintain unit tests (50) and 12 smaller ones;
+  causes: a C3 competency of testing work written with "Melaksanakan
+  pengujian …" (read as C5), a tool in the rule statement (".NET", Linux), an
+  English word left, an object swapped.
+- **Paid on 22 and 23 November in all:** $3.798985 + $0.262051 = **$4.061036
+  of the approved $9**.
+- **Values and prompts of the rewrite (note added 2026-11-27):** the writer's,
+  marker's and second model's prompts are those of EXP-043 (unchanged); the 37
+  rewritten entries carry the writer-rules fingerprint `1b996d76df089477`
+  (`1a5b3282a961e0e8` before), which differs because the checker's word list
+  of Indonesian qualities changed. A gap found on 2026-11-27: the new rule for
+  "<something> as code" (`_ENGLISH_KEPT_RX`) is not part of that fingerprint,
+  and the switches that only set the "too general" mark
+  (`domain_names_an_empty_object` and the four readings below) are counted in
+  it although they do not decide whether a statement is accepted. **Corrected
+  the same day, before any further call:** the "as code" rule is now part of
+  the fingerprint and the five mark-only switches (with
+  `bare_activity_too_general`, which already was) are not; a test holds both
+  (`test_formulate` 47/47). Every entry written from now on carries the
+  corrected fingerprint, so it changes exactly when the rules of acceptance
+  change.
+
+### The researcher's reading of draft 10
+
+- **Her words (2026-11-23, after reading draft 10 in the dashboard):** "ada
+  'menerapkan AI', 'merancang tests', 'menerapkan solusi AI/ML', 'mendukung
+  implementasi', 'melakukan SIT', 'mendukung pelaporan', 'menulis tests',
+  'menulis unit tests', 'mendukung analytics', di antara beberapa hasil lain
+  yang menurut saya masih terlalu umum. Kata kerja 'mendukung' juga belum
+  jelas level kognitifnya".
+- **What the examples have in common (measured on the 532 review candidates
+  of v13):** a verb that only says one takes part ("support", 33 candidates,
+  4.6% of the candidates' demand; the verb table places "support" and
+  "mendukung" on C3 by the developer's own choice, basis DEV / ID, no source);
+  the noun "solutions" whatever its field (the developer had let a domain word
+  make it specific in EXP-045, against the two reviewers of EXP-043 and
+  EXP-044); a kind of work product named alone ("tests"); "apply" with a
+  one-word object ("AI").
+- **Three readings added to `formulate.too_general` (free; each a switch of
+  `FormulateConfig` and a parameter of the function; all off = run v13):**
+
+| Reading | Switch | Rule in one sentence |
+|---|---|---|
+| Participation verb | `participation_verb_names_no_work` | A verb that only says one takes part (support, assist, help, participate, contribute; mendukung, membantu, berpartisipasi, berkontribusi) names no work of its own and no cognitive level: a statement built on it is a general duty whatever its object and qualifiers; a written statement that opens with one is marked too general |
+| Application verb | `application_verb_needs_an_object` | A verb that only says something is used (apply, use, utilize, leverage, adopt; menerapkan, menggunakan, memanfaatkan) with a one-word object names no work ("Apply AI"); with a fuller object it does, and "menerapkan" stays the C3 verb of a written statement |
+| Placeholder noun | `placeholder_noun_is_always_general` | No modifier names what a placeholder noun stands for (solution, technology, work, things, value, impact, initiatives and their Indonesian forms): "solusi AI/ML" and "solusi data" are general; the other empty nouns are still named by their modifier ("test results", "coding standards", "test-driven development") |
+| Bare kind of product | `bare_kind_of_product_is_general` | A kind of work product named alone (tests, scripts, reports; skrip, laporan) with a verb that names no specific work and no qualifier of the postings is general ("Write tests"); with its kind it is specific ("unit tests", "automation scripts") |
+
+- **Measured on v13 (no call):** the readings would hold back 62 more of the
+  532 review candidates, 3,004 postings (8.3% of the candidates' demand):
+  participation verb 32 (Support testing 404, Support integrations 357,
+  Support deployment 224, Support production systems 115, …), placeholder noun
+  22 (Design data solutions 265, Deliver data solutions 176, Implement cloud
+  solutions 123, Deploy AI/ML solutions 87, …), bare kind 6 (Write scripts 97,
+  Maintain reports 90, Write tests 39, …), application verb 2 (Apply AI 129,
+  Apply expertise 25). Among the remaining candidates 5 written statements
+  would newly be marked too general ("Merancang tests", 129 postings;
+  "Mendukung compliance"). Tests: `test_formulate` 47/47, `test_competency`
+  84/84, `test_dashboard_v3` 13/13.
+- **Of her nine examples:** eight are covered ("menerapkan AI", "merancang
+  tests", "menerapkan solusi AI/ML", "mendukung implementasi", "melakukan SIT"
+  (rule statement "Support SIT"), "mendukung pelaporan", "menulis tests",
+  "mendukung analytics"). **"Menulis unit tests" is not**: the rule reads
+  "unit tests" as a specific kind of test. Asked of the researcher the same
+  day: is it too general because it does not say tests of what or how well, or
+  because of the English wording? **Her answer (2026-11-27): "changed my mind,
+  it's not too general".** The rule stays as built: a kind of work product
+  named with its sub-kind ("unit tests", "automation scripts") is specific; the
+  kind alone ("tests", "scripts", "reports") is general.
+- **The cognitive level of "mendukung":** the readings above take the verb
+  out of the review candidates; the verb table itself is not changed here (a
+  changed row is a new version of the table, and the table awaits the
+  experts' review). Phrases with "support" inside other families still count
+  as C3 in a family's level split: known, not repaired.
+- **Run v14 (the chain with these readings): not made.** The first attempt
+  stopped with "not enough memory" (2.9 GB of 16 GB free: the researcher's
+  other programs were using the rest; the chain needs about 3.5 GB); the
+  second was stopped at the researcher's request ("can you pause? i cannot
+  close blender … because i'm rendering"); the third (2026-11-27, 23:17, with
+  3.3 GB free at the start) ended in a segmentation fault while the phrases were
+  being embedded for the grouping, after the sentence filter and the extractor
+  had run (400,592 evidence units, as in v13). No file of v14 exists. **The
+  fourth attempt succeeded on 2026-11-28: see EXP-048.** The
+  chain needs about 3.5 GB of free memory at its peak, and more room than that
+  to start safely. To do when
+  the computer is free: `python -m competency.pipeline e0 --all --tag
+  e0_pool_all_v14`, then take the statements of v13 over without a call
+  (`--carry-from`), build draft 11, and add the numbers here.
+- **Limits:** the three readings were written from nine examples of one
+  reader and have not been checked on a sample; "support" is held back as a
+  whole, including work some would call specific ("Support production
+  systems"); the lists of verbs and nouns are the developer's.
+- **Files:** `DATA/competency/runs/e0_pool_all_v13/formulated.json` (514
+  accepted), `formulated_before_exp047.json`, `formulated_recheck_v47.json`,
+  the logs; `competency/formulate.py`, `tests/test_formulate.py`.
+
+---
+
+## EXP-048 — Run v14 (the researcher's reading of draft 10 applied), draft 11, and a blind review of the readings of "too general"
+
+- **Date / status:** 2026-11-28 · ENGINEERING run (no paid call), then a
+  DEVELOPMENT review by Claude subagents (not experts). Continues EXP-047.
+- **Run v14:** `python -m competency.pipeline e0 --all --tag e0_pool_all_v14`,
+  started 04:21, chain time 605 s, on the 18,667 postings collected so far.
+  Versions: `e0-rules-v3`, lexicon v2, `zoning-v2`, `grouping-v2.4`,
+  `verb-knowledge-v2`, `deterministic-v2.1`, `contract-v2`; the "too general"
+  reading of `formulate.too_general` with the four switches of EXP-047 on
+  (`participation_verb_names_no_work`, `application_verb_needs_an_object`,
+  `placeholder_noun_is_always_general`, `bare_kind_of_product_is_general`) and
+  `domain_names_an_empty_object` on. Output: `DATA/competency/runs/e0_pool_all_v14/`.
+- **Memory (why it took four attempts):** the three earlier attempts died for
+  lack of memory (EXP-047). The fourth ran after the researcher closed Chrome
+  (6.9 GB of physical memory free at the start). What limits a run on this
+  computer is the commit limit: 25.8 GB, with a fixed page file of 9.5 GB, of
+  which background programs hold much (an audio service about 2.0 GB, the NVIDIA
+  overlay 1.7 GB, an ASUS service 1.1 GB, OneDrive 0.7 GB, measured at 04:23).
+  A system-managed page file would remove the limit; that is the researcher's
+  choice.
+
+| | v13 | v14 |
+|---|---|---|
+| Families (sahih / perlu dipecah / support-process) | 610 (486 / 111 / 13) | the same 610, the same ids |
+| Competencies / review candidates | 974 / 532 | 974 / 470 |
+| Statements too general (rule statement, with the qualifiers the postings offer) | 76 | 167 |
+| ... held back for that alone (blocker `statement_too_general`) | 54 (5,146 postings) | 116 (8,150 postings) |
+| ... of them by reading: activity noun without object / general object / participation verb / bare kind of product / "apply" + one word | 6 / 48 / – / – / – | 6 (2,633) / 67 (3,386) / 35 (1,704) / 6 (273) / 2 (154) |
+| Other blockers: under 5 postings / no okupasi / names no work / fragment / grounding | 209 / 183 / 31 / 12 / 9 | the same |
+| Review candidates by level C2 / C3 / C4 / C5 / C6 | 1 / 207 / 39 / 92 / 193 | 1 / 163 / 36 / 89 / 181 |
+| Demand of the review candidates (postings, summed) | 36,284 | 33,280 |
+| Equal rule statements on one level among the candidates | 5 statements, 11 candidates | the same |
+
+- **Against v13 (`robustness compare`, `e0_pool_all_v14/robustness_v13_vs_v14.json`):**
+  every one of v13's 532 candidates is found (the competencies are the same),
+  88.4% of them still as candidates (470); top-25 / 50 / 100 overlap 0.96 /
+  0.90 / 0.88; Spearman of the shares of the 470 candidate pairs 1.00. Only the
+  status of 62 competencies changed: all 62 moved to the general duties.
+- **Statements carried over, at no cost:** `python -m competency.formulate --run
+  …/e0_pool_all_v14 --all --out formulated --carry-from …/e0_pool_all_v13
+  --carry-refused --max-usd 0.0001 --mark-max-usd 0.0001 --confirm-max-usd
+  0.0001` (the tool refuses a cap of 0; every call is priced at its worst case
+  before it is sent, and no call costs less than $0.0001, so none could be
+  sent). 470 entries carried, 0 calls, $0. 454 accepted, 16 refused (v13's 18,
+  less "Support testing" and "Develop AI/ML solutions", now general duties).
+  Marks on the accepted: mixed family 32, not work 30, same statement 7, too
+  general 12, repeated sentence 3. Writer-rules fingerprint of this run (after
+  the correction of EXP-047) `8dc8aac7d9dfd6c0`; the carried entries keep their
+  own (`1a5b3282a961e0e8` 438, `1b996d76df089477` 32).
+- **Written statements marked too general:** 5 newly, by the new readings
+  ("Merancang tests" 129 postings, "Mengembangkan solusi e-commerce" 12,
+  "Mendukung compliance" 11, "Mengembangkan solusi data berbasis cloud" 9,
+  "Mengembangkan solusi jaringan hiperskala pusat data" 8), and 7 already in
+  v13. Two of the old ones look wrong to the developer: "Melakukan pemrograman
+  sistem" (44; systems programming is a specific discipline) and
+  "Mengembangkan situs web" (8; the area check does not see "web" inside the
+  rule statement's one word "websites"). Not repaired yet.
+- **Draft profile `2026-0-draf11`** (`competency.profile.build`, previous
+  draft 10; `DATA/competency/profiles/drafts/2026-0-draf11/`): 974
+  competencies, 470 review candidates, 454 with a written statement, 429 shown
+  in the default list (41 hidden by a mark), 127 general duties listed under
+  "Tugas umum yang banyak diminta" (8,566 postings: the 116 held back and 11
+  candidates whose written statement is marked too general), led by Perform
+  programming 2,421, Support testing 404, Support integrations 357, Develop
+  solutions 335, Design data solutions 265. The framework summary shows the
+  comparison with v13. The public dashboard was left closed (the researcher
+  closed it on 2026-11-23); to open it: `.venv-ml\Scripts\streamlit.exe run
+  dashboard_v3/public.py --server.port 8511 --server.address 127.0.0.1`, then
+  http://127.0.0.1:8511.
+- **Cost of this part:** $0.
+
+### The blind review of the readings: results
+
+- **Run:** workflow `wf_0fbf0f01-47c` (script, brief, pack builder and scorer in
+  `docs/experiments/review_briefs/`: `general_duty_review_workflow.js`,
+  `general_duty_reviewers.md`, `general_duty_pack.py`, `score_general_review.py`).
+  It was stopped twice by the subscription's 5-hour usage limit (first reviewer B
+  of chunks 2 and 3 and the adjudicator, then the adjudicator again) and resumed
+  each time after the reset with the finished agents taken from the cache; it
+  ended at about 19:30. Subagent tokens of the three attempts: 993,729 +
+  341,103 + 92,271 = 1,427,103 (subscription usage; no money).
+- **Agreement:** the two reviewers gave the same label to 168 of the 177 items
+  (95%; Cohen's kappa 0.88 over the four labels, 0.87 for "general duty or
+  not"). The adjudicator settled the other 9: 7 general duties, 2 competencies.
+
+| Final label | Held back (116) | Kept, sampled (61 of 470) |
+|---|---|---|
+| general duty | 101 | 30 (1,007 of the sample's 3,681 postings) |
+| not work | 5 | 1 |
+| competency | 10 (240 of their 8,150 postings) | 30 |
+
+| Held back, by the reading that held it back | general duty | not work | competency |
+|---|---|---|---|
+| participation verb (support) | 31 | 4 | 0 |
+| general or placeholder object | 57 | 0 | 10 |
+| bare kind of work product | 6 | 0 | 0 |
+| activity noun without object | 6 | 0 | 0 |
+| "apply" with a one-word object | 1 | 1 | 0 |
+
+- **Held back, but competencies by the reviewers (10):** Develop enterprise
+  applications (92 postings), Develop Salesforce solutions (37), Perform secure
+  software development (35), Implement data storage solutions (18), Analyse
+  business needs and translate them into technical solutions (13), Design data
+  storage solutions (12), Design business intelligence solutions (12,
+  adjudicated), Build payment solutions (10), Optimize data warehouse solutions
+  (6), Implement payment solutions (5). Their reason: the postings mean one kind
+  of system (payment, data storage, data warehouse, the Salesforce platform,
+  business intelligence); "enterprise" names a kind of application; "secure" is
+  a quality. Her "solusi AI/ML" stays general because its postings mean several
+  different works. All 35 "support" items were confirmed, and in none of them
+  could either reviewer read a cognitive level.
+- **Kept, but general duties by the reviewers (30):** among them Test
+  integrations (443), Design business applications (86), Build capabilities
+  (62), Optimize data systems (49), Design experiments (31), Facilitate
+  workshops (27), Apply software engineering best practices (27), Implement
+  corrective actions (24), Improve deployment (23), Test cloud-native
+  applications (23), Implement architectures (23), Analyse systems (18). Their
+  reasons fall into four kinds: (a) a catch-all object the rules do not list
+  (capabilities, templates, fixes, corrective actions, validation, compliance,
+  graphics, data systems, data infrastructure); (b) an object that is a property
+  or an outcome (code quality, performance, "improve deployment"); (c) a bundle
+  or a whole field (software engineering best practices, analytics, data
+  strategy, business applications); (d) the rule statement dropped the
+  qualifier most postings give ("architectures" are microservices
+  architectures, "services" back-end services, "desain" UI/UX design).
+- **What it would mean for the list:** weighted by the size of each level, about
+  242 of the 470 candidates (51%) would be general duties by these reviewers;
+  weighted by demand within the sample, 27% of the postings. A rough estimate
+  from 61 items, and from reviewers who extend her examples by analogy: they
+  called "Test integrations" (443 postings, written "Melaksanakan pengujian
+  integrasi program") a general duty by analogy with her "melakukan SIT".
+- **One more specific work behind a general duty:** both reviewers named the
+  same more specific work for 18 held-back items (988 postings), for example
+  "Support integrations" (357): integrating applications with other systems
+  through APIs; "Support deployment" (224): deploying applications to servers or
+  the cloud; "Maintain reports" (90): building and maintaining BI reports and
+  dashboards; "Write tests" (39): writing automated unit tests; "Support data
+  migration" (31): migrating data; and for 7 kept items ("Implement
+  architectures": microservices architecture; "Optimize services": back-end
+  services; "Membuat desain": UI/UX design).
+- **Reading:** the readings hold back almost only what the reviewers also call
+  general duties (106 of 116, 91%; all 35 "support" items); their errors are in
+  the placeholder reading, where a domain names one kind of system. But they
+  catch only part of what the reviewers call too general: by the reviewers'
+  extension of her examples, about half of the remaining candidates still are.
+  Whether that extension is hers is a question for her, not a repair.
+- **Asked of the researcher (2026-11-28):** (1) is "solusi" with a domain that
+  names one kind of system (payment, data storage, Salesforce) a competency, as
+  the reviewers say; (2) does she agree with the reviewers on a short list of
+  kept items they call general duties; (3) should a general duty be rewritten to
+  the more specific work most of its own postings name (from their phrases, as
+  the tool-area rule does from tools)? No rule was changed after the review.
+- **Limits:** the reviewers are language models, not experts, and were given her
+  examples, so they apply her standard as they understand it; 8 evidence
+  sentences per item; one sample; the estimate for the whole list rests on 61
+  items.
+- **Cost of this entry:** $0.
+- **Files:** `DATA/competency/runs/e0_pool_all_v14/review_general/` (packs,
+  key, `result.json`, `scores.json`; local, they quote postings).
+
+---
+
+## EXP-049 — The researcher's answers to the review of EXP-048: general duties rewritten to the work their postings name, and her calibration of "too general"
+
+- **Date / status:** 2026-11-28 (evening) to 2026-12-02 · DEVELOPMENT (rules
+  built and tested, measured on the stored data of run v14 without any call),
+  then ENGINEERING runs v15 (a fault, superseded) and v16, the statements of v16
+  (a small paid call), draft profile 12, and a blind check of the rewritten
+  statements by Claude subagents (not experts).
+- **Her answers (2026-11-28), to the kept items the reviewers had called too
+  general:** "Melaksanakan pengujian integrasi" (integration testing) -> no;
+  "Merancang eksperimen" -> maybe yes; "Meningkatkan kualitas kode" -> no;
+  "Menerapkan best practices rekayasa perangkat lunak" -> no;
+  "Mengimplementasikan arsitektur" -> maybe yes; "Membangun capabilities" -> yes.
+  And: "Should a general duty be rewritten to the specific work most of its own
+  postings name? -> YES".
+- **Reading of her calibration:** her standard is narrower than the reviewers'.
+  Of their four kinds of "still too general" (EXP-048), she confirms the
+  catch-all object ("capabilities"), leans to a bare kind of work product
+  ("experiments", like her "tests") and a bare category ("architecture", like a
+  bare "aplikasi"), and rejects an object that is a property or outcome ("code
+  quality") and a bundle ("best practices"). Integration testing names a kind
+  of test, as "unit tests" did (2026-11-27). The reviewers' estimate that about
+  half of the candidates are still too general is therefore not hers; no rule
+  for properties, outcomes or bundles was made.
+
+### What was built (each a switch; all off = run v14)
+
+| Part | Version, switch | Rule in one sentence |
+|---|---|---|
+| Structure reader | `verb-knowledge-v2.1`, `merge_modifier_variants` | Spelling variants of a modifier count as one when the reader decides whether the shared object takes it (one spelling per word through `grouping._norm_word`: area suffixes such as -based or -powered, hyphens and plurals; English only); the form shown is the one most written |
+| Rule statement | `deterministic-v2.2`, `participation_verb_gives_way` | A statement built on a verb that only says one takes part (support, assist, help, participate, contribute and their Indonesian forms) takes, when at least half of the part's postings use it, the verb that names specific work by itself (`grouping.SPECIFIC_WORK_VERBS`, on the part's level) with the object most written with it; else, when its object is a noun of an activity on the part's level, the verb is read as a light verb; otherwise it stays and is held back as a general duty |
+| "Too general" word lists | (formulate) | "capability", "capabilities", "kapabilitas": empty placeholder nouns (her "yes"); "experiment(s)", "eksperimen": a bare kind of work product (her "maybe yes"); "architecture(s)", "arsitektur": a category noun, general when bare, specific with a modifier or a quality the postings ask for (her "maybe yes") |
+
+- The guard on the participation rule is the developer's: a plain majority verb
+  would have made "Support customers" into "Deliver customers"; only a verb that
+  names specific work by itself may stand in, and the level must not change.
+- **Tests:** `test_competency` 86/86, `test_formulate` 48/48,
+  `test_grouping_split_merge` 37/37; registry regenerated (103 entries, 43
+  starting values).
+
+### Measured on v14's stored data (estimates; the run itself may differ a little)
+
+- **Spelling variants merged:** 12 statements would name the modifier most of
+  their postings write, among them "Build applications" (58 postings, a general
+  duty) -> "Build LLM-powered applications"; "Design architectures" (39) and
+  "Implement architectures" (23) -> microservices architectures; "Troubleshoot
+  issues" (19) -> data issues; "Build applications" (12, C6) -> frontend
+  applications; "Optimize applications" (9) -> LLM-based applications;
+  "Troubleshoot applications" (6) -> web applications.
+- **"Support" gives way:** of the 56 statements on a participation verb, 4 would
+  take a majority verb (the guard leaves 2: "Support integrations" (357) ->
+  "Integrate systems", 199 postings integrate; "Support deployment" (224) ->
+  "Deploy applications", 122 deploy) and 6 an activity noun on the level
+  ("Support data migration" (31) -> "Perform data migration"; "Support incident
+  management" (9) -> "Perform incident management"; "Support integration" (11);
+  "Support implementation", "Support delivery" and "Support management", which
+  the bare-activity reading then still holds back as too general). "Support
+  testing" (404; testing is on another level), "Support analytics", "Support
+  SIT", "Support design" and the rest stay general duties, as her examples of
+  2026-11-23 want. The reviewers of EXP-048 had named a more specific work for
+  18 held-back items; the rules reach 5 of them ("Support integrations",
+  "Support deployment", "Support data migration", "Support incident
+  management", "Build applications").
+- **Cost:** $0.
+
+### Run v15 (2026-11-28, finished 19:54): a fault, superseded, not to be cited
+
+- `python -m competency.pipeline e0 --all --tag e0_pool_all_v15` (no paid call),
+  on the 18,667 postings collected so far, with the rules above. 974
+  competencies, 469 review candidates, 117 held back only for being too general
+  (7,646 postings). 29 rule statements differed from v14.
+- **The fault:** when the spellings of a modifier were merged, a quality
+  adjective was treated as a modifier like any other, so the object took a
+  quality word the postings use to say how well, against the rule of structure
+  v2 that a quality never lengthens an object (EXP-038). 8 of the 29 changed
+  statements came from it: "Deliver software" (66 postings) became "Deliver
+  high-quality software", "Deliver features" (46) "Deliver high-quality
+  features", "Deliver solutions" (36) "Deliver high-quality solutions",
+  "Implement storage" (9) "Implement high-performance storage", "Deliver Linux"
+  (5) "Deliver high-performing Linux", "Research system architectures" (3)
+  "Research large-scale system architectures", "Develop software" (3) "Develop
+  high-quality software", and "Build applications" (12, C6) "Build frontend
+  applications" (the frontend part of family h0431; see v16).
+- **Repair (2026-11-28/29, free):** `structure._gram` leaves a quality adjective
+  as it is when it merges spellings, so it can never join the object whatever
+  its spelling; `test_spelling_variants_of_a_modifier_count_as_one_for_the_object`
+  holds the v15 case ("high-quality software" stays "software"). The version
+  name `verb-knowledge-v2.1` was kept, because nothing of v15 was used: the
+  repair completes the rule before its first use. v15's output stays on disk
+  (`DATA/competency/runs/e0_pool_all_v15/`) as the record of the fault.
+
+### Run v16 (2026-11-29, finished 00:30): the rules of EXP-049 applied
+
+- `python -m competency.pipeline e0 --all --tag e0_pool_all_v16` (no paid call).
+  Versions: `e0-rules-v3`, lexicon v2, `zoning-v2`, `grouping-v2.4`,
+  `verb-knowledge-v2.1` (`merge_modifier_variants` on, with the repair above),
+  `deterministic-v2.2` (`participation_verb_gives_way` on), `contract-v2`, the
+  "too general" readings of EXP-047 with the word lists of EXP-049. The chain
+  merged 71 families that gave the same statement on the same level (v15: 70);
+  the frontend part of family h0431 ("Build applications", 12 postings, a review
+  candidate, and "Evaluate frontend systems", 3) is no longer separate, most
+  likely one of those merges (not traced further). Output:
+  `DATA/competency/runs/e0_pool_all_v16/`.
+
+| | v14 | v16 |
+|---|---|---|
+| Families (sahih / perlu dipecah / support-process) | 610 (486 / 111 / 13) | the same 610 |
+| Competencies / review candidates / exploratory | 974 / 470 / 504 | 972 / 468 / 504 |
+| Statements too general (rule statement, with the qualifiers offered) | 167 | 175 |
+| ... held back for that alone | 116 (8,150 postings) | 117 (7,646 postings) |
+| Review candidates by level C2 / C3 / C4 / C5 / C6 | 1 / 163 / 36 / 89 / 181 | 1 / 167 / 36 / 87 / 177 |
+| Demand of the review candidates (postings, summed) | 33,280 | 33,772 |
+
+- **What the rules changed (v16 against v14, same competency ids):** 21 rule
+  statements. Seven general duties became review candidates: "Support
+  integrations" (357) -> "Integrate systems", "Support deployment" (224) ->
+  "Deploy applications", "Build applications" (58, C6) -> "Develop LLM-powered
+  applications", "Support data migration" (31) -> "Perform data migration",
+  "Deliver features" (12) -> "Deliver customer-facing features", "Support
+  integration" (11) -> "Perform integration", "Support incident management" (9)
+  -> "Perform incident management". Eight candidates were moved to the general
+  duties by the word lists of her calibration: "Build capabilities" (62 and 10),
+  "Define architecture" (51), "Design experiments" (31), "Implement
+  capabilities" (15), "Execute experiments" (13), "Improve architecture" (10),
+  "Improve capabilities" (6). Candidates whose statement now names the modifier
+  most postings write: "Design architectures" (39) -> "Design microservices
+  architectures", "Implement architectures" (23) -> "Implement microservices
+  architecture", "Design data platforms" (9) -> "Design cloud-native data
+  platforms", "Optimize applications" (9) -> "Optimize LLM-based applications",
+  "Troubleshoot applications" (6) -> "Troubleshoot web applications". Three
+  general duties were rewritten and stay held back as bare activities ("Support
+  implementation" (22) -> "Perform implementation", "Support delivery" (12) ->
+  "Perform delivery", "Support management" (6) -> "Perform management").
+- **Changes the developer did not intend (seen on reading the list, before the
+  blind check):** "Test cloud-native applications" (23, C5) became "Optimize
+  cloud-native applications": with the merged spellings the object is now
+  "cloud-native applications", shared by only 4 of the 23 postings, and the verb
+  most written with it is "optimize" (7 postings, against 6 "test"); "Maintain
+  architectures" (6, C3) became "Secure cloud architecture", where "secure" (2
+  postings) was read as the verb; "Define data strategy" (13, C6) became "Develop
+  data strategy" (develop 7 postings, define 5).
+- **Against v14 (`robustness compare`,
+  `e0_pool_all_v16/robustness_v14_vs_v16.json`):** 469 of v14's 470 candidates
+  are found (99.8%), 461 still as candidates (98.1%); top-25 / 50 / 100 overlap
+  0.96 / 0.96 / 0.97; Spearman of the shares of the 461 candidate pairs 1.00.
+- **Statements (2026-11-29, 05:21–05:29):** `python -m competency.formulate --run
+  …/e0_pool_all_v16 --all --out formulated --carry-from …/e0_pool_all_v14
+  --carry-refused --max-usd 0.40 --mark-max-usd 0.08 --confirm-max-usd 0.02`.
+  448 carried from v14 (0 with changed evidence), 20 written anew by the writer
+  (GPT-5.4 mini) with marks by Qwen 3.8 Flash and the second-model check of
+  "same as SKKNI" by Qwen 3.8 Flash; not stopped by a cap. 451 accepted, 17
+  refused (2 of the 20 new ones: "Develop cloud-native applications" (210, C6;
+  marked mixed family) and "Secure cloud architecture" (6; the writer's English
+  line added the quality "secure")). Refusals on the way, by kind: SKKNI fill-in
+  6, English word 3, another verb from the postings 2, adds a standard 2, adds a
+  quality 2, object replaced 1. Marks on the accepted: mixed family 31, not work
+  27, same statement 7 (3 statements), too general 15, repeated sentence 3.
+  Writer-rules fingerprint of this run `0c2448a7dd3eaba1` (20 entries); the
+  carried entries keep their own (`1a5b3282a961e0e8` 418, `1b996d76df089477`
+  30).
+- **New statements, as written:** "Mengintegrasikan sistem sesuai prinsip REST"
+  (357), "Melakukan deployment aplikasi" (224), "Mengembangkan aplikasi berbasis
+  LLM" (58), "Merancang arsitektur microservices yang skalabel sesuai prinsip
+  REST" (39), "Melakukan migrasi data" (31), "Mengimplementasikan arsitektur
+  microservices" (23), "Mengoptimalkan aplikasi cloud-native" (23, marked mixed
+  family), "Mendefinisikan strategi data" (13), "Menerapkan fitur yang berhadapan
+  langsung dengan pelanggan" (12, marked mixed family), "Mengoptimalkan aplikasi
+  berbasis LLM" (9), "Melakukan troubleshooting aplikasi web" (6), and others.
+- **A fault of the writer:** for two of the rewritten general duties the writer
+  went back to the verb the rule had replaced: "Perform integration" was written
+  "Mendukung integrasi data" (11) and "Perform incident management" "Mendukung
+  pengelolaan insiden" (9). The written-statement check marks both too general,
+  so the dashboard lists them with the general duties; the rule statement and
+  the written statement therefore disagree on these two. Not repaired yet (the
+  blind check below was run first).
+- **Draft profile `2026-0-draf12`** (`competency.profile.build`, previous draft
+  11, built 2026-12-02; `DATA/competency/profiles/drafts/2026-0-draf12/`): 972
+  competencies, 468 review candidates, 451 with a written statement, 427 shown
+  in the default list (41 hidden by a mark), 131 general duties listed under
+  "Tugas umum yang banyak diminta" (8,108 postings: the 117 held back and 14
+  candidates whose written statement is marked too general), led by Perform
+  programming 2,421, Support testing 404, Develop solutions 335, Design data
+  solutions 265, Design solutions 225, Implement solutions 217. Change log
+  against draft 11: 7 rose, 8 fell, 0 entered, 2 left. Among the written
+  statements now marked too general: "Meningkatkan arsitektur sistem" (30) and
+  "Mendefinisikan dan mendesain arsitektur sistem" (5), by the new
+  "architecture" list; whether "arsitektur sistem" is the bare category she
+  meant is open.
+- **Cost:** $0.1105, provider-reported (writer $0.0850 in 31 calls, marker
+  $0.0250 in 28, second model $0.0006 in 2); the tool's upper estimate $0.1356.
+  Of the $9 the researcher approved for this work, $4.17 is spent.
+- **Interruption:** the laptop was reset between 2026-11-29 and 2026-12-02. The
+  repository, the data, both virtual environments and the backup bundle on D:
+  survived; Git was reinstalled by the researcher (same last commit, same 51
+  uncommitted changes); the two logon tasks of the annotation stack were lost
+  (they were in dry-run mode; the pilot has not started).
+
+### The blind check of the rewritten statements (2026-12-02)
+
+- **Run:** workflow `wf_faeb2152-c67` (brief, pack builder, workflow script and
+  scorer in `docs/experiments/review_briefs/`: `rewrite_reviewers.md`,
+  `rewrite_pack.py`, `rewrite_review_workflow.js`, `score_rewrite_review.py`).
+  44 items (seed 20261128): every competency of v16 whose rule statement or
+  status the rules changed and that is a review candidate or held back as too
+  general (15 rewritten candidates, 3 rewritten and still held back, 8 newly held
+  back), and 18 unchanged controls (12 candidates, 6 held back), shuffled and
+  numbered so that nothing told an item's kind. Two reviewers and an adjudicator,
+  all Claude Opus 5.5 at the highest reasoning effort (the researcher's
+  instruction of 2026-12-02); 337,909 subagent tokens (subscription usage, no
+  money); 13.7 minutes.
+- **Agreement:** the same label on all 44 items (Cohen's kappa 1.00); the same
+  faithfulness answer on 42 (95.5%, kappa 0.90). The adjudicator settled the two
+  faithfulness differences ("Automate build" and "Implement solutions": partly,
+  because each keeps one member of a list). Two instances of one model agree
+  more than two different models did in EXP-048 (95% of labels, kappa 0.88); the
+  agreement here is therefore weaker evidence of a clear standard.
+
+| Kind of item | n | Final label | Faithful (yes / partly / no) | What the rules meant, met |
+|---|---|---|---|---|
+| Rewritten, now a review candidate | 15 | competency 13, general duty 2 | 11 / 4 / 0 | 11 (faithful and a competency) |
+| Rewritten, still held back | 3 | general duty 3 | 0 / 3 / 0 | 3 |
+| Newly held back (calibration word lists) | 8 | general duty 7, not work 1 | 7 / 1 / 0 | 8 out of the list (7 as general duties) |
+| Control: unchanged candidate | 12 | competency 8, general duty 2, not work 2 | 8 / 4 / 0 | 6 |
+| Control: unchanged general duty | 6 | general duty 5, not work 1 | 2 / 4 / 0 | 5 |
+
+- **Right:** "Integrate systems" (357), "Deploy applications" (224), "Develop
+  LLM-powered applications" (58), "Design microservices architectures" (39),
+  "Perform data migration" (31), "Implement microservices architecture" (23),
+  "Develop data strategy" (13), "Perform incident management" (9), "Design
+  cloud-native data platforms" (9), "Optimize LLM-based applications" (9),
+  "Troubleshoot web applications" (6): faithful and competencies by both.
+  Every item moved out by her calibration words is out rightly; one of the two
+  "Build capabilities" (10) is team mentoring, not work.
+- **Wrong (rewritten, kept, called general duties):** "Perform integration" (11;
+  the postings mean data, system or monitoring integration, and the bare noun
+  names none) and "Deliver customer-facing features" (12; about half the phrases
+  are customer-support and customer-experience text; "customer-facing" names an
+  audience, not an area). **Kept but only partly faithful:** "Secure cloud
+  architecture" (6; "secure" is the verb in one phrase and an adjective in a list
+  of qualities in another, while most phrases define, design or maintain cloud
+  architectures) and "Optimize cloud-native applications" (23; the part mixes
+  optimising, evaluating and testing cloud services, and only 4 postings name
+  cloud-native applications).
+- **The reviewers' patterns (both):** rewriting "support X" as "Perform X" is
+  right when X names what is worked on (data migration, incident management) and
+  wrong when X stands alone (integration, delivery, implementation, management),
+  because "to support delivery" is usually the purpose of another task; faithful
+  but partial statements come from a defining modifier dropped ("sales cycle" ->
+  "cycle"), a list cut at its first member ("build, test and deployment" ->
+  "build"), or a second object of a coordination taken as the object ("analyse
+  data and produce reports" -> "Analyse reports"); employer text still reaches
+  the candidates ("Maintain workplace", 17; "Build next evolution", 22; both
+  controls); families still carry some non-IT postings (food safety,
+  manufacturing). For bare "experiments" and "architecture" they followed her
+  "maybe yes" but noted that the postings often name the kind (A/B tests, ML
+  evaluation; application or software architecture).
+- **Baseline from the controls:** of 12 unchanged review candidates, 8 are
+  competencies by these reviewers (2 not work, 2 general duties: "Build stack",
+  "Improve design"). One sample; a rough figure.
+- **Limits:** the reviewers are one language model, not experts, given her
+  examples; 8 evidence sentences per item; 44 items.
+- **Files:** `DATA/competency/runs/e0_pool_all_v16/review_rewrite/` (pack, key,
+  `blind/` copy, `result.json`, `scores.json`; local, they quote postings).
+
+### Repairs after the blind check, and their adversarial checks (2026-12-02)
+
+- **First version (afternoon):** (1) the light verb stands in for a participation
+  verb only when the object has two words or more; (2) a written statement may not
+  open with a participation verb when its rule statement does not, and the writer is
+  not offered one. Tests passed (formulate 49/49, competency 87/87, grouping 37/37).
+  Measured on v16's stored data: 4 rule statements change ("Perform integration",
+  "Perform implementation", "Perform delivery", "Perform management" go back to
+  "Support ..."), of which only "Perform integration" (11) changes status (to a
+  general duty); 3 written statements would be refused.
+- **First adversarial round** (workflow `wf_64391376-d8f`, two Claude Opus 5.5
+  reviewers at the highest effort, one on the code and one on the method;
+  read-only; 512,266 subagent tokens): both called the writer repair BLOCKING. The
+  v16 writer log shows the cause was the checker, not the writer: the writer first
+  wrote "Melakukan integrasi" and "Melakukan pengelolaan insiden", the checker
+  refused both because neither "perform" nor "manage" is among the postings' verbs,
+  and only then did the writer answer "Mendukung ...". The first repair removed
+  "support" without adding the rule statement's own verbs, so on the real profile
+  (support 6, implement 3 postings) it would have forced the minority verb
+  "implement", and where no other verb exists it switched the verb check off. Its
+  test passed for the wrong reason (a one-verb fixture). Should-fix findings: the
+  two-word test counted articles, adjectives, manner words and general nouns ("the
+  implementation", "timely delivery", "system implementation"), read no object after
+  "of", and on the path where a phrase keeps its own verb counted that verb ("Perform
+  support delivery"); a light verb could set the level on a part without one, against
+  her rule of 2026-11-20; "Melakukan dukungan ..." escaped both readings; the writer
+  rule would also lift "Maintain compliance" (3 of 11 postings maintain, 7 support)
+  out of the general duties by a minority verb; the new refusal kind was not in the
+  recheck report; the participation word list was not in the writer-rules fingerprint;
+  nothing in the run report counted the rule; the change was not yet logged.
+- **Revised repairs (each a switch, all off = v16):** `deterministic-v2.3` with
+  `light_verb_needs_a_named_object` (a word names what is worked on only when it is a
+  content word that is not an article, an adjective or manner word, a vague or plain
+  modifier, a general, empty or placeholder noun of `formulate`, nor another activity;
+  the activity is read before "of" in English and first in Indonesian, where a "yang"
+  clause is a quality; the phrase's own verb is no word of the object) and
+  `light_verb_never_sets_the_level`; the statement records the verb that gave way
+  (`gave_way_from`) and every declined light verb in its notes; the run report counts
+  the rule (`participation_verbs`). `formulate`: `writer_keeps_the_rule_s_work` now
+  holds only where a participation verb gave way; the writer is given the rule
+  statement's own verbs first ("perform", "manage"), then the postings' other main
+  verbs without participation verbs; a participation verb is refused when read as the
+  first word or through its noun; the too-general reading of a written statement also
+  reads "support" said as a noun behind a light verb ("Melakukan dukungan ..."), not
+  a service ("Memberikan dukungan teknis"); the participation word list is part of the
+  writer-rules fingerprint; the input fingerprint of the gave-way competencies adds
+  their rule verbs, so those are written again. Generic nouns ("system", "project")
+  do not count as naming the object: the developer's registered reading, put to the
+  researcher.
+- **Tests:** `test_competency` 87/87, `test_formulate` 49/49 (both rewritten on the
+  real shapes: support 6 / implement 3, the "Maintain compliance" shape, the phrase
+  that keeps its own verb), `test_grouping_split_merge` 37/37, `test_config_registry`
+  5/5 (registry regenerated, 103 entries), `test_dashboard_v3` 13/13,
+  `test_robustness` 7/7, `test_zoning` 20/20, `test_skkni` 27/27, `test_fivetag`
+  85/85, `test_public_repo_hygiene` 2/2.
+- **Expected effect on the next run (from v16's stored data):** the same 4 rule
+  statements change and "Perform integration" becomes a general duty; "Mendukung
+  compliance" stays as written and stays listed with the general duties. (What is
+  written again was corrected after round two; see below.)
+- **Second adversarial round** (workflow `wf_5ba6fdae-8b3`, 2026-12-03; stopped
+  twice by the usage limit; on the researcher's word of 2026-12-03 "switch to fable
+  high to even out usage" both reviewers ran on Claude Fable 5.2 at high effort, not
+  Opus as in round one): both verdicts "sound with fixes", no blocking finding; the
+  two blocking findings of round one are resolved. New findings, all without effect
+  on v16's stored data: (code) giving the checker the light verb "perform" switched
+  on its light-verb exemption, so "Melakukan koordinasi migrasi data" was accepted
+  for "Perform data migration"; the fingerprint addition ignored the switch and
+  would have paid again for three stored statements that pass today's checker;
+  joiners other than "and" ("&", "/"), numbers and possessives counted as naming
+  the object; a second verb of a phrase survived the strip ("Perform and maintain
+  integration"); the level note was written too early. (method) "another activity
+  never names the object" declined "integration testing", against her call of
+  2026-11-28; a general noun never naming the object contradicted the standing
+  reading that a verb of specific work with a category object is a competency
+  ("Deploy applications" but not "application deployment"); Indonesian adjectives
+  and demonstratives counted as naming; "Melakukan dukungan produksi" (support as a
+  service) was marked as taking part.
+- **Third revision (2026-12-03, each still behind the same switches):** the checker
+  is held to the verbs read in the rule statement ("manage"), not to its light verb,
+  which only the writer is shown; the input fingerprint is unchanged, so carry-over
+  decides by the recheck (a stored statement that passes is kept, "Mendukung ..." is
+  written again); the object test reads a noun of an activity directly at the head
+  as its kind ("integration testing", "configuration management") and two activities
+  joined by a joiner or separator as a coordination; a general noun names the object
+  only with an activity whose verb names specific work (`formulate.SPECIFIC_VERBS`,
+  `grouping.SPECIFIC_WORK_VERBS`: "application deployment", "system integration";
+  not "system implementation", "project delivery"); the activity is read before any
+  of nine prepositions; word lists `named-object-words-v1` (joiners, spaced
+  compounds, manner words, Indonesian demonstratives and plain adjectives; an open
+  list: a word it lacks counts as naming the object); a verb run at the start of a
+  kept phrase is no part of the object; the level note is written only where a light
+  verb could have stood in, and a third decline is noted and counted (the activity is
+  on another level than the part); the gave-way note states the object's share; the
+  too-general reading takes "dukungan" as taking part only beside another noun of an
+  activity. Known cost, registered: an adjective never names the object, also one
+  that names a kind ("continuous integration", "automated testing").
+- **Tests after the third revision:** `test_competency` 88/88 (a test of the run
+  report's counts added), `test_formulate` 49/49, `test_grouping_split_merge`
+  37/37, `test_config_registry` 5/5, `test_dashboard_v3` 13/13, `test_robustness`
+  7/7, `test_zoning` 20/20, `test_skkni` 27/27, `test_fivetag` 85/85,
+  `test_public_repo_hygiene` 2/2, `test_legacy_boundary` 6/6.
+- **Expected on the next paid formulation (corrected):** the 17 statements refused
+  in v16 are sent to the writer again because the writer rules changed (their
+  fingerprint), plus "Mendukung pengelolaan insiden", which fails today's checker:
+  about 18 writer jobs, not 4. "Mengintegrasikan sistem sesuai prinsip REST",
+  "Melakukan deployment aplikasi" and "Melakukan migrasi data" pass and are carried.
+- **Left open, by decision or for the researcher:** "migrasi" and other rows missing
+  from the Indonesian noun table (a new table version when added); only "support"
+  and "mendukung" of the nine participation verbs are in the verb table, so only
+  they can act; six questions for her are in `TODO.md` (general noun with specific
+  work; a bare noun of specific work after "support"; must the named object be in
+  most postings, where "data migration" has 39% and "incident management" 44%; the
+  level of a part whose level comes only from "support"; support as a service;
+  adjectives that name a kind). Raw results:
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/` (`round2_*`).
+- **Cost:** $0 (subscription usage only; round two 400,389 + 229,889 subagent tokens
+  on the finished attempts).
+
+### The researcher's answers to the six questions (2026-12-03, evening)
+
+Asked one by one with real examples; her answers:
+
+1. "Mendukung deployment aplikasi", "mendukung integrasi sistem" (a general noun with
+   specific work): **a competency** ("Melakukan deployment aplikasi"). The rule as
+   built stays.
+2. A bare "mendukung deployment" (38 postings), "mendukung monitoring" (7): **a general
+   duty.** The rule as built stays.
+3. Must most postings name X when "mendukung X" becomes "melakukan X"? "I'm not sure.
+   Melakukan migrasi data dan melakukan incident management adalah kompetensi." So **no
+   majority condition** is added to the light-verb reading; both stay competencies
+   (their objects are named by 39% and 44% of their postings).
+4. "Mendukung user acceptance testing" (34 postings; its level came only from
+   "mendukung"): **a competency on the level of its activity** ("Melakukan user
+   acceptance testing", C5). NOT BUILT YET: today the light verb is declined when the
+   activity is on another level than the part (13 statements in run v17).
+5. Support as a service ("Support production systems" 115, "Support customers" 59,
+   "dukungan TI"): **a general duty**, as built.
+6. An adjective that names a kind of work ("continuous integration", "automated
+   testing"): **it counts** as naming the object; quality adjectives (cepat, lancar,
+   tepat waktu) still do not. NOT BUILT YET: the rule declines every adjective.
+7. (Asked with them) Which gold-standard enlargement rule governs: **enlarge, once at
+   most, only for a tag the enlargement can lift to 120 test spans; a tag too rare for
+   that (probably WORK_BEHAVIOR) is declared support-limited in advance and reported as
+   it is.** To be written into the registration draft and registered before the pilot
+   is adjudicated; it narrows a registered rule (`PREREG_gold_standard_size.md`), so
+   the amendment is dated and says so.
+
+---
+
+## EXP-050 — Ideas for developing the framework, for the researcher's discussion with her promotor
+
+- **Date / status:** 2026-11-28 to 2026-12-02 · DEVELOPMENT (no paid call, no run).
+- **Question:** what would make the recommendations more useful, more trustworthy or
+  more used by educational institutions (the researcher, 2026-11-29: "the goal is
+  clear. Provide educational institutions with data-driven competency
+  recommendations")?
+- **Method:** workflow `competency-framework-ideas`: four Claude Opus 5.5 generators
+  at the highest effort, each from one lens (school and curriculum; data and methods;
+  validity and trust; delivery and adoption), read the plan, the handoff, the methods
+  document, the to-do list and the code read-only and proposed 8 ideas each (32); a
+  critic (same model) checked them against the plan and the rules, merged
+  duplicates, rejected 3 and ranked 10. The first run (`wf_b757d7e1-f20`) was stopped
+  by the subscription's usage limit before any agent finished (988,318 tokens lost);
+  the second (`wf_890e7989-300`, 2026-12-02) finished: 1,531,041 subagent tokens.
+- **Numbers the ideas quote, checked by the developer on draft profile
+  2026-0-draf12 (run v16):** 0 of 972 records carry their demand interval; the
+  profile's delta summary is empty (no curriculum delta in any record); 7 of 972
+  competencies (2 of 468 review candidates) have a KKNI level marked confident; 368
+  of 468 review candidates have a community-defined okupasi as first match and 175
+  an official okupasi in their top three; the profile carries 4,400 sample sentences
+  from postings; the coverage thresholds 0.65 / 0.45 are the starting values of
+  `competency/coverage.py`, taken over from `curriculum_coverage.py`
+  (all-MiniLM-L6-v2); `temporal.aggregate` exists but the prior is not aggregated
+  from member skills (open item of EXP-036); EXP-036 measured Spearman 0.727 for the
+  persistence weight against 0.831 for the current share alone. A count of employer
+  groups the critic quoted could not be confirmed quickly and was left out.
+- **From the proposal (Tabel 3.1, 3.15):** the Indonesian corpus target is
+  10,000–20,000 unique postings; the interviews with 12 informants were scheduled for
+  M1–M2 and were not tracked anywhere in the project (the researcher, 2026-12-02:
+  they are in progress and should finish by the end of December 2026; the document
+  was updated to say so); the annotation pilot is scheduled for M3–M4.
+- **Output:** a Word document for the promotor, in Indonesian,
+  `docs/proposal/promotor/Gagasan_Pengembangan_Kerangka_2026-12-02.docx` (local,
+  ignored by git): the monthly update cycle (written on 2026-11-28/29), the 10 ranked
+  ideas, the 3 set aside, a priority table and 5 questions. The document states that
+  AI reviewers gathered the ideas and that the numbers describe the tool, not
+  findings. Raw result, the document's source and its builder:
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/` (local; also the
+  findings of the first adversarial round of EXP-049, `repair_findings.*`).
+- **Cost:** $0.
+
+---
+
+## EXP-051 — Audit: is the work built as the approved proposal says, and as agreed since?
+
+- **Date / status:** 2026-12-02 to 2026-12-03 · DEVELOPMENT (a read-only audit by
+  Claude subagents, not experts; no run, no paid call).
+- **Question (the researcher, 2026-12-02):** "are we sure we are building and
+  developing as the proposal propose? plus whatever we have agreed in previous
+  discussions?"
+- **Method:** workflow `proposal-alignment-audit` (`wf_fff6b1b1-db4`; script kept as
+  `proposal_audit_workflow.js`). Three readers (Claude Opus 5.5, highest effort)
+  listed 150 commitments of the approved proposal (text extracted from
+  `Proposal_Disertasi_04102026_4D_final.docx`), 107 of the implementation plan and
+  127 recorded decisions. Seven auditors, one per area (corpus, gold standard,
+  extraction, competency, weighting, delivery, evaluation), compared them with the
+  code, the run outputs and the log; a sceptic per area tried to refute every claimed
+  deviation and listed what the auditor missed; one agent wrote the report. Auditors,
+  sceptics and the report ran on Claude Fable 5.2 at high effort (the researcher,
+  2026-12-03: "switch to fable high to even out usage"). Stopped twice by the usage
+  limit and resumed from the cache. Subagent tokens of the three attempts: 3,442,450
+  + 2,796,795 + 2,286,262.
+- **Counts:** auditors' findings: aligned 53, not yet due 60, agreed deviation 26,
+  deviation without a recorded decision 29, unclear 20, beyond scope 8, behind
+  schedule 7. The sceptics confirmed 61 of the 90 disputed findings, changed 29, and
+  added 74 commitments the auditors had missed.
+- **Overall verdict (the report's):** every stage of the proposal exists as working,
+  tested code and nothing has been presented as a finding; most departures rest on
+  the researcher's dated decisions. Four things stop a plain yes: (1) the human-data
+  side is late or at risk (Define interviews and Gate 1 due M1–M2 not closed; the
+  source audit unsigned by the promotor; Aiken's V not computable from the workbook;
+  no annotator recruited in M3), while the engineering side is about three months
+  ahead; (2) some things differ from the proposal with no recorded decision;
+  (3) several promised items are neither built nor tracked; (4) most agreed changes
+  were agreed between the researcher and the developer only.
+- **Checked by the developer after the audit:** Tabel 3.8 of the proposal gives
+  "Korpus valid" as a minimum condition of "kandidat tinjauan";
+  `competency/contract.py` gives that status with the corpus-validity fact unset (it
+  only lists it under `blockers_to_formal_review`). So under the proposal's own table
+  all 468 review candidates of draft 12 would be "eksploratif". Confirmed.
+- **Other deviations without a recorded decision (the report's, not re-checked by
+  the developer):** all country groups are pooled (43 of 468 candidates have no
+  Indonesian posting, 205 fewer than 5); 293 candidates pass the okupasi condition
+  only through the community list, and the dashboard does not show which; the domain
+  rule admits a posting on its title alone; the gold sample is not stratified by year
+  or occupation; the time data are labelled "memadai" although the windows are
+  collection rounds; demand shares use the capped pool of 18,667 postings, not the
+  85,740 eligible; corpus-layer and gold-sample settings are missing from the
+  configuration registry; no competency classes or class-aware ranking (section
+  3.6.5); Karier.mu and LinkedIn have no consistent source decision.
+- **Promised and neither built nor tracked (the report's):** the WEF future weight
+  reaching a competency, Spektrum Keahlian coverage, the demand-theme audit, the
+  DACUM worksheet, the a-priori decision matrix, a held-back time window, the Gate 2
+  reliability value, the operating model and user guide.
+- **Corrections the developer adds:** the Define interviews are in progress and the
+  researcher expects them finished by the end of December 2026 (her word of
+  2026-12-02); the instrument validation of 2026-11-18 is recorded in the
+  assistant's notes as complete (three validators, no revisions), and the audit only
+  says it cannot be shown from the files.
+- **Output:** `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/`
+  (`proposal_audit_report.txt` to read, `proposal_audit_report.json`,
+  `proposal_audit_result.json` with every finding and verdict). The report lists 21
+  agreed changes the promotors should see in writing, 30 decisions that are the
+  researcher's, and 14 next steps.
+- **Limits:** language models, not experts; nothing outside the repository could be
+  checked (signatures, consent forms, spoken agreements, transcripts); the instrument
+  packages were opened only in part; the numbers are those of the ladder of
+  2026-11-15, run v16 and draft 12; mixed models across stages.
+- **Consequence for the plan:** chain run v17 is held until the researcher has
+  decided on the status rule (Tabel 3.8) and on how country groups combine, since
+  either changes what a run should produce.
+- **Cost:** $0.
+
+### The researcher's decisions on the audit (2026-12-03), and what was built
+
+- **Her answers.** (1) Status rule: she asked for the developer's suggestion (follow
+  Tabel 3.8; everything "eksploratif" until she declares the corpus valid, with a
+  sub-label for what meets every other condition) and answered "yes, i agree".
+  (2) Country groups: "I think it's better to have separate indonesian figures
+  because i'm not sure how to set the minimum scientifically". (3) Community okupasi:
+  "Yes, but label them as such". (4) A written list of the agreed changes for the
+  promotors: "yes". She also reported the same day: "my promotors agreed on
+  everything" (her report; no signed record is in the repository yet), asked "can we
+  build these promised items?", and said the study now waits for the pilot and the
+  interviews.
+- **Built (free; each a switch or a new step):**
+  `contract-v3`, `ContractConfig.candidate_needs_a_valid_corpus` (on): a competency
+  that nothing blocks has the status `eksploratif_menunggu_korpus` ("Eksploratif ·
+  memenuhi syarat lain, menunggu korpus valid") until
+  `StudyFacts.corpus_valid_for_indonesian_claim` is set by a person; then "kandidat
+  tinjauan". `competency.WORKING_STATUSES` is the working list the writer, the
+  comparisons and the dashboard's default view follow; off = contract-v2.
+  `competency/strata.py` (`strata-v1`): per competency and country group, its
+  postings and their share of THAT group's postings in the run with a 95% Wilson
+  interval; no minimum, no status depends on it; written as `by_stratum.json` by every
+  pool run, carried into the profile with the pooled demand interval (which the
+  profile had dropped), shown in the public dashboard (two list columns and a line per
+  competency). The okupasi line labels each okupasi "resmi" or "komunitas".
+- **Measured on run v16 (`e0_pool_all_v16/by_stratum.json`):** postings per group
+  5,667 Indonesia / 5,000 ASEAN / 8,000 OECD (the pool's caps); of the 468
+  competencies of the working list 43 have no Indonesian posting, 205 fewer than 5,
+  the median is 5. The same numbers as the audit's. All 972 competency counts add up
+  to the run's own.
+- **Tests:** full sweep of 29 suites, all passing (`test_competency` 89/89 with a
+  test of the contract rule and one of the country-group figures;
+  `test_dashboard_v3` 13/13; `test_annotation_server` 23/23 under `.venv`); registry
+  regenerated, 106 entries.
+- **Not yet applied to a run:** chain run v17 (contract-v3, statement rules v2.3,
+  country-group figures) waits for free memory (3.5 GB free at 11:50; it needs 5).
+- **Run v17 (2026-12-03, 17:10–17:20; ENGINEERING; no paid call in the chain):**
+  `python -m competency.pipeline e0 --all --tag e0_pool_all_v17` after a restart of
+  the laptop (8.5 GB of commit free), chain time 497 s, on the 18,667 postings
+  collected so far. Versions: `e0-rules-v3`, lexicon v2, `zoning-v2`,
+  `grouping-v2.4`, `verb-knowledge-v2.1`, `deterministic-v2.3`, `contract-v3`,
+  `strata-v1`, `temporal-v2` (no prior passed: weights as before), and the side
+  file of `future-v1.1` (draft reference: unchecked rows give no lift, so 0 of 467
+  are lifted). 972 competencies: 467 `eksploratif_menunggu_korpus` (the working
+  list; no "kandidat tinjauan" exists while the corpus is not declared valid) and
+  505 `eksploratif`. Working list by level C2 / C3 / C4 / C5 / C6: 1 / 166 / 36 /
+  87 / 177; its demand 33,761 postings summed. Too general 176, held back for that
+  alone 118 (7,657 postings).
+- **Against v16:** the same 972 ids; 4 rule statements changed, all by the rule that
+  a light verb needs a named object: "Perform implementation" (22), "Perform
+  delivery" (12) and "Perform management" (6) are "Support ..." again (held back
+  before and after), and "Perform integration" (11) is "Support integration" and
+  leaves the working list (468 -> 467), as the blind check of EXP-049 asked. The
+  run's own count of the participation rule: 2 rewritten to a verb that names the
+  work, 2 with a light verb, 52 kept on a participation verb, light verb declined 4
+  times for a missing named object and 13 times because the activity is on another
+  level than the part. `robustness compare`
+  (`e0_pool_all_v17/robustness_v16_vs_v17.json`): every working competency of v16
+  found, 99.8% still on the working list, top-25/50/100 overlap 1.00, Spearman 1.00
+  on 467 pairs.
+- **Country groups (`e0_pool_all_v17/by_stratum.json`):** 5,667 / 5,000 / 8,000
+  postings; of the 467, 43 have no Indonesian posting, 204 fewer than 5, median 5.
+- **Statements:** carry-over from v16 with caps $0.25 / $0.05 / $0.02: 466 carried,
+  1 written anew ("Mendukung pengelolaan insiden" failed today's checker as a verb
+  that only takes part and was written "Melakukan incident management", accepted);
+  450 accepted, 17 refused (carried as refused); marks on the accepted: mixed family
+  31, not work 27, too general 13, same statement 7, repeated sentence 3. Cost:
+  $0.0082 provider-reported (writer $0.0047 in 2 calls, marker $0.0036 in 2); the
+  tool's estimate $0.0107. The 17 refused entries were not sent again, contrary to
+  the expectation written above; why was not traced.
+- **Draft profile `2026-0-draf13`** (previous draft 12): 972 competencies, 467 on the
+  working list, 450 with a written statement, 428 shown by default, 130 general
+  duties listed (8,099 postings). Every record carries the pooled demand interval
+  and the figures per country group; okupasi are labelled "resmi" or "komunitas".
+  Its change log reports 468 "turun": that is the status rule (contract-v3), not a
+  change in the market or in the evidence.
+- **Design pass for the promised items:** workflow `design-promised-items`
+  (`wf_323ca6f2-41f`, six read-only designers on Claude Fable 5.2 at high effort):
+  future weight, Spektrum Keahlian coverage, DACUM worksheet and demand-theme audit,
+  competency classes and class-aware ranking, operating model and user guide, and
+  the registrations due before the first gold-standard score.
+
+---
+
+## EXP-052 — The future-relevance step (future-v1.1, temporal-v2, priority-v2): built, reviewed, and why it orders nothing yet
+
+- **Date / status:** 2026-12-03 · ENGINEERING (free, local; no paid call, no
+  network). First of the items the proposal promises and nothing delivered (EXP-051;
+  the researcher, 2026-12-03: "can we build these promised items?").
+- **What the proposal commits to (3.3.4, 3.6.5, Tabel 1.2):** a skill the WEF Future
+  of Jobs Report lists as rising gives a competency that contains it a higher future
+  weight; the weight is matched at skill level and aggregated ("nilai maksimum atau
+  rerata berbobot prevalensi"); it orders only inside a status, is traceable to its
+  source, and its evidence status is shown. Before this entry every competency had the
+  neutral value 0.5, so the weight did nothing.
+- **How it was made:** a design pass (workflow `wf_323ca6f2-41f`), then workflow
+  `build-future-weight` (`wf_e75985c2-56b`): one implementer, two read-only reviewers
+  (code, method), one fixer; all Claude Fable 5.2 at high effort. The first fixer was
+  cut off by a network failure mid-edit; the second finished the work. Specs, reports
+  and both reviews: `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/`
+  (`promised_items_design.*`, `future_weight_build_and_reviews.json`).
+- **What exists now:** `competency/future.py` (`future-v1.1`) writes the side file
+  `<run>/future_relevance.json` and changes nothing in a run. Member skills of a
+  competency: its own hard-skill phrases and knowledge objects, and the tools and
+  knowledge terms of the same sentence. A member matches a report skill by exact key,
+  by a phrase of two or more whole words, by a compound term inside a key ("ci/cd"),
+  or through its O*NET category. Aggregation: the maximum over members named in at
+  least 10% of the competency's postings AND in at least 3 postings
+  (`min_member_share`, `min_member_postings`, starting values); the mean over all
+  member skills is stored beside it. Raise only: a "declining" row is a label. Only
+  WEF-cited rows may order; other reports are shown with their name. A competency no
+  source lists has no value (never 0.5). Every value names its member, the report
+  skill, the source row and the share. `temporal-v2`: a prior per item with its
+  source, the three parts of the persistence weight stored (a run without a prior is
+  bit-identical to before). `priority-v2` (`delta.priority_order_v2`): status, then
+  (1 - lambda) x percentile of the demand share + lambda x lift, lambda 0.25 (starting
+  value); beside the old order, never the default. Profile: `future` and `rank_v2` per
+  record. Dashboard: three labelled signals per competency (permintaan with country
+  groups; arah di korpus, marked eksploratif; relevansi masa depan with its basis) and
+  a third order option offered only when the profile carries it. Registry: 117
+  entries, 54 starting values.
+- **The reference is a DRAFT and therefore orders nothing.**
+  `competency/future/external_prior_v1.tsv` holds the 24 rows of the pre-approval
+  `future_domains.csv` (12 cite WEF, 6 O*NET, 3 McKinsey, 2 ESCO, 1 "Expert
+  consensus"), with its hand-set scores, no published figure and no page: 0 of 24
+  rows are checked against the report, which is not in the repository. By default
+  only checked rows give a value (`checked_rows_only`), so **on run v16 and on run v17
+  0 competencies are lifted and the v2 order equals the demand order.** 310 of the 468
+  working competencies of v16 have a member matched to some source; 92 show a label.
+- **The exercise with the unchecked rows (`--include-unchecked-rows`, written to
+  `future_relevance_unchecked_rows.json`, read by no profile), run v16:** 48 of 468
+  lifted (cloud computing 33, big data 7, AI 6, networks 1, platforms 1); the deciding
+  member is the competency's own phrase or object in 23 and only a tool of the same
+  sentence in 25; with lambda 0.25 the top 20 shares 3 items with the demand order
+  (top 50: 36; Spearman 0.969). Under the first build's settings (share floor only)
+  76 were lifted, 34 of them through a member named in fewer than 3 postings ("Design
+  UI/UX" through a cloud tool in 2 of 17 postings), and 50 through the row "cloud
+  computing", which the file's own generator does not list among the report's skills;
+  those findings of the reviewers led to the posting floor and to unchecked rows not
+  ordering. With today's near-binary draft scores lambda 0.25 works as a fixed bonus:
+  the head of the v2 order is a tier of listed competencies, not a blend.
+- **Reviews:** both "sound with fixes", no blocking finding. Fixed: the v2 option
+  shown on a profile without v2 ranks; a mean rule without a named deciding member;
+  the share-only floor; unchecked rows ordering; a wrong trace for three CI/CD
+  competencies (a two-word product name the extractor cuts to its first word: worked
+  around here, the lexicon entry is a new lexicon version and is NOT made); the mean
+  computed over listed members only; the docstring that claimed the four components of
+  3.6.5 (priority-v2 holds two: demand and the lift; grounding and the per-class
+  ranking belong to the class item).
+- **Tests:** `tests/test_future.py` 37/37 (invented data), `test_dashboard_v3` 17/17,
+  `test_competency` 89/89; the developer's own full sweep after the fixes: 29 suites,
+  all passing, and `test_annotation_server` 23/23. The old chain's files
+  (`future_domains.csv`, `future_weight_mapping.py`, the old dashboards) are
+  unchanged.
+- **Not done:** the reference checked against the report (needs the WEF Future of Jobs
+  Report 2025 from the researcher); the three-part persistence weight entering the
+  default order (stored as a reported quantity only); NDCG@K (no reference ranking
+  exists); the lexicon repair; the methods document. **The researcher's and the
+  promotors' decisions:** which reports may order, how a score is taken from the
+  report, lambda, the two floors, maximum or mean, and which order is the default.
+- **Limits:** member skills come from the unmeasured rule extractor; the link table
+  (term or category -> report skill) is the developer's draft, unreviewed; a global
+  report is no evidence of Indonesian need (proposal 2.15) and the value never touches
+  a status.
+- **Cost:** $0.
+
+---
+
+## EXP-053 — The researcher's practice annotation, and the four changes to the annotation page it led to
+
+- **Date / status:** 2026-12-03 · REHEARSAL (practice split, dry-run collector; no
+  model call, no network beyond localhost). Nothing here is gold-standard evidence.
+- **What happened:** the researcher annotated all of `practice_10` three times, once
+  under each practice code (AV 11:41–11:55, AI 11:58–12:06, AD 12:09–12:23 UTC; 30
+  sentences, 93 spans), on the local dry-run stack
+  (`D:\Projects\_skill-extraction-ops\dryrun\annotations_dryrun.sqlite`, synthetic by
+  definition). Her notes, verbatim in substance: (1) "creating, compiling, and
+  debugging programs": one span or three? (2) SKILL_SOFT against WORK_BEHAVIOR needs
+  more edge-case examples; (3) some spans were already highlighted when she first
+  opened the practice links, and they were wrong; (4) "there will surely be special
+  characters like brackets and commas that attached to the words"; (5) the admin page
+  did not work ("Token tidak terhubung ke anotator/split yang sah").
+- **What the data show:** in sentence `…0e#024` her three passes differ between SS and
+  WB (her note 2, seen in her own data). In `…5c#020` all three passes say has_5tag =
+  TIDAK and still mark 4 spans; the page already warns about that contradiction. The
+  pre-highlighted spans of note 3 were the synthetic answers of the 2026-11-16 dry run,
+  saved under the same practice codes in the same dry-run database; she overwrote them.
+  Real annotators get freshly minted tokens and a new database, so their practice
+  starts empty.
+- **Answers that needed no change:** note 1 is convention C1 of
+  `labeling/skillspan_guideline.py` (verbs sharing one object are ONE SKILL_HARD span;
+  "creating program" cannot be marked because a span is one unbroken stretch of text;
+  the competency step later reads each verb with the shared object). C1 is NOT in
+  guideline B v3.0: it must be added before the pilot or settled at calibration. Note 2
+  is a guideline question for calibration, not a page change.
+- **Changes (all free, local):**
+  1. `gold_standard/spans.py` (NEW), `span-trim-v2`: one definition of the span-end rule
+     (guideline 6.7) imported by the page, the agreement measure (`iaa.py`) and the
+     model-span verifier (`labeling/verify.py`). v1 cut separators only; v2 also cuts,
+     at the two ends, a bracket whose partner is not inside the span, a bracket or
+     quotation pair around the whole span, and a dash standing alone as a bullet. Marks
+     that belong to a name stay ("Azure Kubernetes Service (AKS)", "C++", "C#", ".NET",
+     "CI/CD", "(a) and (b)"). `brackets=False` gives v1 exactly (tested on every
+     substring of 11 texts).
+  2. The page shows the researcher's overview for an admin token (sentences judged per
+     annotator, first and last save, export of the agreement-ready ZIP) instead of
+     refusing it; `annotation_server/make_tokens.py` prints the admin link as the plain
+     page link (it printed `/admin?token=`, a path the page never had) and gains
+     `--links-out`, so real links never appear on a screen or in a transcript.
+  3. The page puts the project root on the import path itself: `streamlit run
+     gold_standard/app.py`, locally and on Streamlit Community Cloud, puts only
+     `gold_standard/` there.
+  4. `requirements.txt` (what Streamlit Community Cloud installs) pins the versions the
+     page was tested with: streamlit 1.57.0, pandas 3.0.3, requests 2.34.0, pyarrow
+     24.0.0. Streamlit 1.57 warns that `use_container_width`, used on the page, "will be
+     removed"; an open range would let the cloud install a release without it mid-pilot.
+- **Numbers:** of the 93 practice spans, 5 are cut differently by v2 (all brackets:
+  "(rapi" -> "rapi", "percaya diri)" -> "percaya diri" three times, "(mampu berinteraksi
+  dengan klien)" -> "mampu berinteraksi dengan klien"). Of the 5,592 model spans in the
+  14 stored runs under `DATA/labeling/runs/`, **0** change: models quote exact text, so
+  v2 changes only what a word-by-word selection on the page drags along. No real
+  annotation exists, so no stored gold-standard judgement changes.
+- **Checks:** `tests/test_spans.py` 13/13 (new); `test_iaa` 49/49,
+  `test_iaa_provenance` 8/8, `test_gold_standard_pipeline` 11/11,
+  `test_after_annotation` 20/20, `test_gold_to_models` 10/10, `test_labeling` 48/48,
+  `test_labeling_run` 18/18, `test_labeling_conformance` 28/28,
+  `test_public_repo_hygiene` 2/2, `test_legacy_boundary` 6/6, `test_annotation_server`
+  23/23 (`.venv`). The page was rendered headless (Streamlit `AppTest`) against the
+  running practice collector: the admin token shows the overview with AV, AI, AD at
+  10 sentences each and a working export; a practice annotator token shows the normal
+  workspace. A trial mint into a scratch folder gave 7 tokens (1 admin), 7 links in
+  the links file, none on screen, and a refusal to overwrite.
+- **After the change:** the running practice page (started 18:38, with file watching
+  off by design) raised `tokenize.TokenError: unterminated string literal` on the
+  researcher's admin link: it still ran the 18:38 code, whose cache decorator sat at
+  line 116, while Streamlit read the edited file at that line. A restart of the
+  practice stack loaded the new code; her 30 practice annotations were untouched
+  (`/admin/progress` after the restart: AV, AI, AD at 10 each). The rule is now in
+  CLAUDE.md: restart the stack after any edit to the page.
+- **Commits (pushed 2026-12-03 with her approval):** `08217f6` (a posting id, an
+  employer name and a misplaced model folder out of the public repo) and `e653a06`
+  (this entry's page changes). The rest of the uncommitted work follows once the two
+  running build workflows are finished and reviewed.
+- **Not done:** guideline addendum for C1 and for SS/WB edge cases (a validated
+  instrument: wording to be settled at calibration, with the researcher); registry row
+  for `span-trim-v2` (added after the running workflow that edits
+  `governance/config_registry.py` finishes).
+- **Cost:** $0.
+
+---
+
+## EXP-054 — Drafts of the six rules the proposal promises to register before the first gold-standard score
+
+- **Date / status:** 2026-12-03 · DEVELOPMENT (documents only; no code, no data, nothing
+  registered; free). Second of the promised items (EXP-051; the researcher: "how to
+  build the remaining five promised items: use a workflow").
+- **How it was made:** workflow `build-promised-item`, run `wf_db416216-eb9` (item
+  "registrations"): one writer, one read-only method reviewer, one fixer. The writer ran
+  on Claude Fable 5.2 (high); after a network failure and a usage limit the run was
+  resumed at 21:03 with the reviewer and fixer on Claude Opus 5.5 (extra-high). Result
+  with both reports: `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/
+  registrations_build_and_reviews.json`. The proposal text and instrument texts the
+  drafts quote by line are kept beside it in `source_texts/` (proposal extraction
+  1,860 lines, SHA-256 prefix b47baf9d8cdc20da).
+- **What exists now:** `docs/experiments/drafts/` with `README.md` and six files headed
+  "DRAFT PROPOSAL — NOT REGISTERED": (a) choice of configuration
+  (`DRAFT_PREREG_configuration_selection.md`), (b) temporal hold-back window, (c) Gate 2
+  reliability on the main sample, (d) minimum strict F1 per tag, (e) agreement between
+  reviewers and groundedness raters, (f) order of gold-standard enlargement. Every value
+  that is the researcher's or the promotors' carries [TO DECIDE] beside a recommended
+  value; borrowed figures not in the proposal's literature carry [TO VERIFY]. No
+  signature rows (her decision of 2026-12-03). No existing PREREG file,
+  `split_spec_v1.md` or `split_registry.json` changed (`git diff` empty).
+- **Numbers (from the writer's checks):** 87 [TO DECIDE] marks in the first pass, 6
+  [TO VERIFY]; 171 quoted fragments, 145 found word for word in their sources, the 26
+  others the writer's own terms or code strings. Proposal extraction: 0 hits for
+  "Landis" and for "PABAK", and no F1 value stated for any system.
+- **Review:** verdict "sound with fixes", 2 blocking and 9 should-fix findings, all 11
+  fixed. The two blocking ones: (f) kept an enlargement trigger her decision of
+  2026-12-03 rules out (the pilot density alone could enlarge to 2,400 with no tag the
+  enlargement can lift); (c) let the Gate 2 bar be fixed after the pilot's agreement
+  was known. Others: (f) asked her again a question she had answered; (c) did not say
+  whether "met with limits" passes Gerbang 2; (c) and (f) did not fit together (an
+  added 1,200 would be annotated after the freeze); (a) excluded D1-D3 from the choice
+  the proposal promises; (d) narrowed the baselines to E0 and E1 (E2 restored as
+  recommended); (f) did not say that guideline B recruits annotators for 1,300
+  sentences; (b) proposed an Indonesian minimum against her no-minimum decision (now
+  follows it); (f) left open which density decides; (e) ignored Tabel 3.3 row H3,
+  which names who settles unclear grounding.
+- **Findings about registered records (described in evidence sections, not repaired,
+  because registered files are not edited):** the two registered enlargement rules
+  contradict each other for any pilot density from 1.5 to 2.5 spans per sentence;
+  `PREREG_gold_standard_size.md` §4 reads the density both as "the pilot's first
+  computed output, before any agreement coefficient" and on "the adjudicated pilot";
+  the commit recorded in every `split_registry.json` entry no longer exists (history
+  rewrite of 2026-11-17); the registered pilot gate rests on Landis and Koch, which the
+  approved proposal does not cite.
+- **Deadlines that follow:** (f) and (c) must be registered before the first pilot
+  agreement figure exists; the safe moment is **before the first expert saves a pilot
+  sentence**, i.e. before the real links are sent. (b) before 31 December 2026 (the
+  recommended window starts 1 January 2027). (a), (d), (e) before the first model score
+  against the gold standard (month 5, February 2027).
+- **Limits:** drafts only; none of the code they describe exists. Landis and Koch's
+  bands, Krippendorff's levels and the SkillSpan figures are unverified against the
+  originals. The test failures the reviewers saw (`test_config_registry`,
+  `test_dashboard_v3`) came from the Spektrum item being built in the same tree at the
+  same time, not from these files.
+- **Cost:** $0.
+
+---
+
+## EXP-055 — The official reference beside SKKNI: Spektrum Keahlian and Capaian Pembelajaran, keyed from her PDFs, and coverage against it
+
+- **Date / status:** 2026-12-03 · ENGINEERING (free, local, offline; embedding model
+  from `D:\hf_cache`). Third of the promised items (EXP-051). Every count below rests on
+  an unchecked reference, an unmeasured extractor and the postings collected so far:
+  none is a finding.
+- **How it was made:** workflow `build-promised-item`, run `wf_b7561fd5-25f` (item
+  "spektrum"): one implementer (Claude Fable 5.2, high), two read-only reviewers (code;
+  method and fidelity to the documents) and one fixer (Claude Opus 5.5, extra-high
+  after the resume of 21:03). Result with all reports:
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/spektrum_build_and_reviews.json`;
+  the keying, ablation and example scripts in `.../spektrum_scripts/`.
+- **Sources (her PDFs of 2026-12-03, text with page markers in `DATA/reference_sources/`):**
+  Kepmen 244/M/2024 (25 pages; SHA-256 prefix DCE1291A303777F3); the CP file, which
+  states its own decree: Keputusan Kepala BSKAP Kemendikdasmen Nomor 046/H/KR/2025 (p. 1),
+  "Ditetapkan di Jakarta pada tanggal 16 Juli 2025" (p. 6), revoking 32/H/KR/2024
+  (diktum KETUJUH, p. 5); SMK part Lampiran III from p. 348 (prefix F8E5F478DE4DC179).
+- **What exists now:** `competency/reference.py` (`spektrum-cp-v1`; fail-closed loader:
+  a missing file, unknown code, repeated id, empty text, page outside the document, or
+  any unchecked row stops it unless `--allow-unverified`, whose output is labelled
+  "rujukan belum diperiksa peneliti"; `--check-source` checks that every keyed name and
+  text is on the page it names). `DATA/spektrum_keahlian/reference_v1/`:
+  `spektrum_ti.json` (bidang 4 Teknologi Informasi: 2 programmes, 6 konsentrasi, as
+  printed, with page and length), `cp_units.json` (13 units, one per CP element:
+  Dasar-dasar PPLG Fase E pp. 452-457: 5; RPL Fase F pp. 855-858: 4; Pengembangan Gim
+  Fase F pp. 859-863: 4; outcome text verbatim with page), `SOURCES.md`. Every row
+  `verified: false`; 27 unchecked entries. The old stub is byte-identical (a test pins
+  its hash); `DATA/spektrum_keahlian/README.md` carries a dated "superseded" note.
+  `competency/coverage.py` coverage-v2 (switches off by default; SKKNI results identical
+  to before, tested against a frozen copy). `competency/reference_coverage.py`
+  (`reference-coverage-v2`) writes `<run>/coverage_spektrum_cp.json` with the hashes it
+  was computed from; `profile.build` refuses a stale one and refuses a release on an
+  unchecked reference. Public dashboard: one column, detail and chart per official
+  reference and a view "Peta CP", all marked "usulan, belum divalidasi ahli". Registry
+  129 entries after this item (132 after the span-rule row of EXP-053).
+- **Answer from the document:** the Kepmen gives NAMES ONLY (decree pp. 1-3, Lampiran I
+  pp. 4-9: Bidang / Program / Konsentrasi / 3 or 4 tahun; Lampiran II pp. 10-25:
+  conversion from Kurikulum 2013). "deskripsi", "lulusan", "tugas", "dunia kerja",
+  "okupasi" do not occur. Proposal 2.4.1 ("melengkapi tiap konsentrasi keahlian SMK
+  dengan deskripsi tugas yang akan dilakukan lulusan di dunia kerja") is not supported
+  by this document; the nearest is section C of Dasar-dasar PPLG in the CP (pp.
+  454-455). The old stub agrees with the Kepmen on 10 of 10 bidang names, 4 of 14
+  programme names and 3 of 19 konsentrasi names (programme 4.1 is "Pengembangan
+  Perangkat Lunak dan Gim", not "Produk Kreatif dan Kewirausahaan").
+- **Rehearsal on run `e0_pool_all_v17` (final defaults: scope RPL + Pengembangan Gim +
+  the Fase E subject; Indonesian statement first; sentence parts by `segments-v2`;
+  element title not compared; `capability-part-v1` on; "masukan pembaruan" only from
+  "kandidat tinjauan"; thresholds 0.45 / 0.65):** working list (467) tercakup jelas 32,
+  sebagian 300, belum 135, masukan 0; all 972: 39 / 546 / 387 / 0. All 32 "jelas" rest on
+  an outcome sentence. Placement (proposed): 204 through a Fase E element, RPL 62,
+  Pengembangan Gim 66, not placed 135. One element is reached by no competency: PG4
+  "Audio editing" (p. 863). SKKNI on the same run, for comparison: 89 / 338 / 0 / 40.
+- **The first rehearsal and the review:** with the implementer's first defaults the
+  working list was 66 / 321 / 0 / 80, and 53 of the 66 "jelas" rested on a two-to-four
+  word element TITLE alone. Reviewers (both "sound with fixes", 5 findings to fix):
+  the title as a comparison part; wrong nearest elements in more cases than right in a
+  judged sample of 15 (testing duties land on "menganalisis perangkat keras komputer",
+  a machine-learning "model" on object-oriented programming); every working-list item
+  below the bar labelled "masukan pembaruan" although all are exploratory; a stale side
+  file could reach a profile; a crash on an empty scope. Fixed: title off by default,
+  `capability-part-v1` ("jelas" and placement need a CP sentence that states a
+  capability), `segments-v2` (cut before a clause a verb opens), "masukan" only from
+  "kandidat tinjauan" (CP only; SKKNI unchanged), hashes and a staleness check, a clear
+  error. Not fixed: short clauses still attract statements that share a verb.
+- **Sensitivity (working list jelas / sebagian / belum / masukan; same status as default
+  out of 467):** default 32/300/135/0; segments-v1 19/280/168/0 (423); title on 32/371/64/0
+  (396); title on and capability rule off 76/327/64/0 (354; 51 "jelas" on a title).
+  First implementation variants: element-level matching 13 "jelas"; the coverage-v1
+  method 2.
+- **Per element (working list, reach through a capability sentence at >= 0.45):** the
+  shares are inflated by loose matches: E4 Pemrograman terstruktur 52.6% of all
+  postings, E1 Wawasan dunia kerja 49.2%, PG2 Pemrograman gim 38.2% (91 of its 116
+  competencies through its testing clause). Not quotable.
+- **Tests:** `test_reference_spektrum` 11/11 and `test_reference_coverage` 16/16 (new);
+  `test_dashboard_v3` 19/19, `test_config_registry` 6/6; the lead's full sweep after both
+  items and the EXP-053 registry row: 33 suites, all passing (including
+  `test_annotation_server` 23/23 under `.venv`).
+- **Her decisions (with the developer's recommendation):** check and sign the keyed
+  reference row by row (27 entries); keep the element title out and the capability rule
+  on (yes); `segments-v2` as the CP default (yes, provisionally, until experts score a
+  sample); should SKKNI also give "masukan pembaruan" only from "kandidat tinjauan" (yes,
+  as its own decision: it changes 40 SKKNI items of v17); show the experts that only the
+  Pengembangan Gim CP names software testing, so about 45 testing duties are placed in
+  4.1.2 (yes, as a prompt, not a finding); a rule for short clauses only after experts
+  have scored a sample; proposal 2.4.1 (the Kepmen has no task descriptions); confirm the
+  CP edition 046/H/KR/2025.
+- **Limits:** the Kepmen PDF is a third-party redistribution (its file name carries a
+  website's name; each page's text ends with a stray footer fragment): the official copy
+  should replace it before the reference is signed. Only section D of each subject is
+  keyed; aims in sections B and C with no element are left out. The CP subjects state
+  that they derive from the SKKNI programming standard and KKNI level 2, so CP coverage
+  and SKKNI coverage are not independent evidence. Step 6 of the spec (the expert
+  verdict queue, C-2 export) is not built. No new draft profile was made; draft 13 is
+  unchanged.
+- **Cost:** $0.
+
+---
+
 ## Spending on paid model calls
 
 | Entries | Charged |
@@ -1897,8 +4626,15 @@ rule statement builder on verb lists, not of extraction, and is still open.
 | EXP-032 (statement formulation, try 1 to v4.3, both samples; provider-reported per call) | $1.0225 |
 | EXP-034 (formulation v5: dry runs, check of 40, full run of 559; provider-reported, one dry run estimated) | $2.7152 |
 | EXP-035 (statements for run v9 after the extractor repair: 175 written, 393 carried over; provider-reported) | $0.8276 |
-| **Total recorded (metered runs)** | **$7.7602** |
-| **Upper bound including EXP-026** | **$8.3385** |
+| EXP-043 (formulation v6 on run v10: three checks of 40; provider-reported) | $0.6407 |
+| EXP-044 (formulation v6 on run v11: one check of 40; provider-reported) | $0.2252 |
+| EXP-045 (formulation v6 on run v13: one check of 40; provider-reported) | $0.2111 |
+| EXP-046 (formulation v6: statements for 496 review candidates of run v13; provider-reported) | $2.7221 |
+| EXP-047 (formulation v6: 37 refused statements of run v13 written again; provider-reported) | $0.2621 |
+| EXP-049 (formulation v6: 20 statements of run v16 written, 448 carried over; provider-reported) | $0.1105 |
+| EXP-051 (formulation v6: 1 statement of run v17 written, 466 carried over; provider-reported) | $0.0082 |
+| **Total recorded (metered runs)** | **$11.9401** |
+| **Upper bound including EXP-026** | **$12.5184** |
 
 "Charged" is an upper estimate (see the shared settings). The provider's own
 balance is the authority.

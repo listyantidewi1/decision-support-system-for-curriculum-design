@@ -1,6 +1,6 @@
 # Audit Sumber Data & Legalitas Akuisisi Korpus OJP (Workstream A1)
 
-**Status:** v1.7 — keputusan K1–K12 tercatat (K1–K5: 29 Okt 2026; K6–K11: 2 Nov 2026; K12 re-probe TechInAsia: 8 Nov 2026, lihat §5); tanda tangan formal promotor menyusul
+**Status:** v1.7 — keputusan K1–K12 tercatat (K1–K5: 29 Okt 2026; K6–K11: 2 Nov 2026; K12 re-probe TechInAsia: 8 Nov 2026, lihat §5); disetujui promotor secara lisan (laporan peneliti, 3 Des 2026; tanpa tanda tangan tertulis, atas keputusan peneliti)
 **Tanggal:** 20 Oktober 2026 (rev. 8 November 2026)
 **Rujukan proposal:** §3.4.1 (akuisisi korpus), Tabel 3.9 (inklusi/eksklusi), Tabel 3.10 (skema metadata), §3.7 (etika penelitian)
 **Penyusun:** Listyanti Dewi Astuti (dengan asistensi teknis)
@@ -222,8 +222,8 @@ dari Indeed, sehingga nilai tambah korpus dari Adzuna rendah; nilainya murni pad
 
 **Persetujuan promotor:**
 
-- Nama / tanda tangan / tanggal: ______________________________
-- Catatan revisi: ______________________________
+- Disetujui secara lisan. Dicatat dari laporan peneliti, 3 Desember 2026: "my promotors agreed on everything"; peneliti memutuskan tanda tangan tertulis tidak diperlukan ("it is fine, no need for signatures"). Tidak ada dokumen bertanda tangan di repositori.
+- Catatan revisi: audit kesesuaian proposal (EXP-051, 3 Des 2026) mencatat beberapa fakta yang belum tertulis di dokumen ini (cara akses Indeed melalui pustaka pihak ketiga, identitas klien tiap adapter, posisi robots.txt untuk semua sumber, Glassdoor, dan paparan korpus di GitHub sampai 17 Nov 2026); akan dilengkapi pada versi berikutnya.
 
 ---
 

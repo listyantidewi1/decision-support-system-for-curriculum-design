@@ -165,6 +165,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_split_keys` | 13 | `.venv-ml` |
 | `test_iaa` | 49 | `.venv-ml` |
 | `test_iaa_provenance` | 8 | `.venv-ml` |
+| `test_spans` | 13 | `.venv-ml` |
 | `test_metrics` | 25 | `.venv-ml` |
 | `test_labeling` | 48 | `.venv-ml` |
 | `test_labeling_run` | 18 | `.venv-ml` |
@@ -172,14 +173,21 @@ Current, passing, and the part of the repo you can trust:
 | `test_gold_standard_pipeline` | 11 | `.venv-ml` |
 | `test_after_annotation` | 20 | `.venv-ml` |
 | `test_gold_to_models` | 10 | `.venv-ml` |
-| `test_fivetag` | 74 | `.venv-ml` |
-| `test_competency` | 60 | `.venv-ml` |
-| `test_zoning` | 6 | `.venv-ml` |
-| `test_formulate` | 15 | `.venv-ml` |
+| `test_fivetag` | 85 | `.venv-ml` |
+| `test_competency` | 89 | `.venv-ml` |
+| `test_zoning` | 20 | `.venv-ml` |
+| `test_formulate` | 49 | `.venv-ml` |
 | `test_skkni` | 27 | `.venv-ml` |
-| `test_config_registry` | 5 | `.venv-ml` |
-| `test_dashboard_v3` | 10 | `.venv-ml` |
+| `test_robustness` | 7 | `.venv-ml` |
+| `test_grouping_split_merge` | 37 | `.venv-ml` |
+| `test_config_registry` | 6 | `.venv-ml` |
+| `test_dashboard_v3` | 19 | `.venv-ml` |
+| `test_future` | 37 | `.venv-ml` |
+| `test_reference_spektrum` | 11 | `.venv-ml` |
+| `test_reference_coverage` | 16 | `.venv-ml` |
+| `test_legacy_boundary` | 6 | `.venv-ml` |
 | `test_acquisition_monthly` | 11 | `.venv-ml` |
+| `test_public_repo_hygiene` | 2 | `.venv-ml` |
 | `test_annotation_server` | 23 | **`.venv`** |
 
 **Five suites silently do not run at all** — they are pytest-style with no
@@ -227,14 +235,17 @@ only remaining callers of several legacy scripts, so they must be retired in
 the same commit as those scripts or they become dangling references a future
 session reads as proof of liveness.
 
-**The Skill-LLM bundle is tracked at a doubled path, against the repo's own
-written intent.** The Kaggle output was unpacked one level too deep, so
-`baseline_versions/skill_llm/skill_llm/…` escapes the `.gitignore` rules
-anchored at `baseline_versions/skill_llm/…`. It holds the **only** copy of the
-trained LoRA adapter, while `baseline_versions/skill_llm/config.py:27` expects
-it one level up at a path that does not exist. `INTEGRATION.md:157` says this
-content is "kept local, not committed". Fix by moving the adapter to the path
-`config.py` expects and extending `.gitignore` — not by deleting it.
+**The trained Skill-LLM adapter is local only, and this computer holds the only
+copy of its weights.** Until 2026-11-22 the Kaggle output sat one level too
+deep (`baseline_versions/skill_llm/skill_llm/…`), where it escaped the
+`.gitignore` rules and nine of its small files were tracked. It was moved, at
+the researcher's word, to where `baseline_versions/skill_llm/config.py`
+expects it: `lora_adapter/` (weights `adapter_model.safetensors`, 109 MB,
+SHA-256 starting `ab7806e5c8ab1ec1`) and `outputs/checkpoints/checkpoint-600/`;
+the doubled folder's dataset copies were the same text as `datasets/` with
+other line endings and were dropped. Both places are ignored by git, and the
+doubled path is ignored too, so it cannot be tracked again. The weights were
+never in git: do not delete `lora_adapter/`.
 
 **The annotation stack auto-starts from Windows Task Scheduler, which is not in
 git.** `run_annotation_stack.ps1` (repo root) is LIVE and supervises the pilot
@@ -247,6 +258,10 @@ mutable state lives **outside the tree** at `D:\Projects\_skill-extraction-ops\`
 (logs, backups, and the synthetic dry-run DB); the real pilot DB is
 `DATA/gold_standard/collector/pilot_100.sqlite`. `-Mode pilot|dryrun` is a
 contamination boundary enforced by using different files, not by convention.
+The stack starts the page with `--server.fileWatcherType none` on purpose, so after
+ANY edit to `gold_standard/app.py` run `.\run_annotation_stack.ps1 restart -Mode <mode>`:
+otherwise the old code keeps running while Streamlit's cache reads the new file, and
+the next visitor gets `tokenize.TokenError: unterminated string literal` (2026-12-03).
 
 **`gold_standard/app.py` silently falls back to writing local JSON.** `app.py`
 needs *both* `GS_API_URL` and a `?token=` in the URL to use the collector
@@ -305,6 +320,11 @@ qualities ("Write clean, efficient, maintainable code") or inside a verb list
 that goes on with a verb missing from the lexicon no longer cuts the phrase.
 "Write clean" had been a top fragment in every run; do not return to cutting
 an object at the first comma. Judged on 120 changed spans: 103 better, 9 worse.
+Since 2026-11-22 they are at `e0-rules-v3` (EXP-040), which follows the guideline
+where v2 departed from it: no hard-skill span for the employer as subject, for
+purpose clauses or pure outcomes; building relationships is a soft skill; an
+activity noun inside a knowledge term ("programming languages") is knowledge.
+Every rule is a field of `RulesConfig`; all off gives v2 back.
 
 **A `competency.pipeline` run is an engineering run until the extractor behind it
 has been measured.** The first one (2026-11-19, E0 evidence, 581 postings) gave
@@ -354,6 +374,109 @@ through `competency/verbs/deverbal_nouns_v1.tsv` and takes that verb's level;
 "perform" in front of it is wording (the researcher's correction). And with
 `--all`, families whose centres are at cosine >= 0.90 are merged, because the
 clusterer splits one piece of work by its wording.
+
+**The chain was repaired on 2026-11-22 after a root-cause trace, and every
+repair is a general rule with a switch, never a patch for this corpus.** The
+trace (EXP-038, 59 cases) put the first fault of a bad statement in the
+grouping (14), the extractor (13) and the sentence filter (11) more often than
+in the writer (7). The researcher's framing the same day: the study's
+contribution is the FRAMEWORK (postings in, weighted competency recommendations
+out); the dashboard exists to show that it works. So a repair must be a named,
+versioned, bilingual rule with a configuration switch, registered parameters,
+tests, and its effect in the run report (EXP-040). What stands now:
+`zoning-v2` drops employer and admin text that has no header above it (eleven
+content rules); `grouping-v2.4` reads the one work each phrase names, marks and
+cuts catch-all families, merges families that are the same work (Android + iOS
+become mobile; her decision), and gives a phrase that names only a general noun
+the area the tools of its SENTENCE point to ("application development" beside
+Kotlin is mobile). Since v2.4 a family is one work only when at least HALF of
+its postings name that work (it was a quarter: 46 families of run v10 passed
+with 25% to 50%, and two reviewers called them mixed; EXP-043). Three things she decided about that last rule (EXP-041): the
+tools of the sentence only, never of the whole posting (that reading was right
+about half the time); an area makes a general duty a competency of that area;
+frontend and backend are layers and are NOT folded into "web". No two review
+candidates on one level keep the same statement (`pernyataan_sama` until
+rewritten). Never call a run on today's sentence pool a "whole corpus" run: the
+study's corpus is still being collected; say "the postings collected so far".
+
+**A quality enters a statement only when it is said of the competency's own
+object** (`qualifiers-v4.1`, EXP-043). Two paid checks of formulation version 6
+wrote "scalable" into statements such as "analyse business processes": the word
+stood in a neighbouring list item (fixed in v3), or inside the phrase but in
+the noun phrase of another object ("... and convert them into scalable
+system designs"; fixed in v4). The first idea, a higher share threshold for
+qualities, was withdrawn before any paid run: it would also have removed
+fitting qualities ("reliable data pipelines", 17%), because the fault was the
+object, not the share. Do not bring a share bar back as the fix for an
+unfitting quality. A standard the statement itself names is not a standard of
+it either ("Build CI/CD pipelines" is not built "sesuai CI/CD").
+
+**A general duty is held back from the review candidates, and a pass bar written
+before a paid run is not lowered.** The researcher's decisions of 2026-11-23
+(EXP-045): a general duty that no tool places ("Develop solutions", "Improve
+systems") is moved out of the review candidates (`contract-v2`, blocker
+`statement_too_general`) and listed in the dashboard under "Tugas umum yang
+banyak diminta", never dropped; a general object of which the postings state a
+quality stays a competency ("Mengembangkan sistem yang skalabel"); a quality
+enters a statement from 10% of the competency's postings (she left the value
+to the developer; a registered starting value). She also left "Perform
+programming" (2,421 postings) to the developer, "whatever is scientifically
+best": the rule is applied to it like to every other statement, no exception
+for a popular item. Do not add exceptions by demand. The rule reads a rule
+statement as it reads a written one: an empty noun with a modifier that names
+its domain is specific ("data solutions", "test-driven development"); run v12
+had moved those out and is superseded by v13.
+Formulation version 6 was checked five times on 40 competencies against a bar
+written before any paid call (EXP-042); three checks were read by two
+independent reviewers. Twice the bar failed on one point and the cause was
+repaired upstream instead of the bar being lowered; the fifth check met it,
+and only then were the statements written for all 532 review candidates of
+run `e0_pool_all_v13` (495 accepted, $2.72; EXP-046). **Since 2026-12-03
+`e0_pool_all_v17` is the current engineering run and draft `2026-0-draf13` the
+current profile** (EXP-049, EXP-051). Known and not repaired: the English-word
+check is uneven, the marker sees about half of the mixed families, 27 written
+statements are marked not work, 17 of the 467 have no statement.
+
+**Nothing is a "kandidat tinjauan" until the researcher declares the corpus valid.**
+The audit of 2026-12-03 (EXP-051) compared the build with the approved proposal;
+its Tabel 3.8 gives "Korpus valid" as a condition of "kandidat tinjauan". Her
+decisions that day: `contract-v3` gives a competency that nothing blocks the status
+`eksploratif_menunggu_korpus` (a sub-label of "eksploratif") until SHE sets
+`StudyFacts.corpus_valid_for_indonesian_claim`; code that means "the working list"
+uses `competency.WORKING_STATUSES`, never a comparison with `"kandidat_tinjauan"`.
+Demand is also given per country group (`competency/strata.py`, side file
+`by_stratum.json`): she chose separate Indonesian figures and NO minimum, so no
+status may depend on them. A community-defined okupasi counts as mapped and is
+labelled "komunitas". The promotors' agreement is verbal and she needs no
+signature: do not ask again. Check new work against the proposal's own text
+(extract it from the `.docx`) before building; the audit report and the design
+specs of the items the proposal promises and nothing yet delivers are in
+`DATA/competency/method_scripts_2026-11/reviews_2026-12-02/`.
+
+**The future weight orders nothing until its table is checked against the report.**
+`competency/future.py` (side file `future_relevance.json`) links a competency's own
+skills and tools to the skills a published report lists and shows what the link
+rests on. The reference files in `competency/future/` are a DRAFT copied from the
+pre-approval `future_domains.csv` (hand-set scores, half of them not from WEF);
+unchecked rows give no lift by default. `priority_order_v2` sits beside the old
+order and is not the default. Never edit `future_domains.csv`: the old dashboards
+read it.
+
+**The Spektrum/CP reference is keyed but unchecked, and its coverage counts are not
+results.** `DATA/spektrum_keahlian/reference_v1/` (`spektrum-cp-v1`, EXP-055) holds the
+Teknologi Informasi rows of Kepmen 244/M/2024 Lampiran I and the 13 CP elements of
+Dasar-dasar PPLG (Fase E), RPL and Pengembangan Gim (Fase F) from Keputusan Kepala BSKAP
+046/H/KR/2025, verbatim with pages; every row is `verified: false` until SHE checks it,
+and the loader refuses it without `--allow-unverified`. The old stub
+(`spektrum_keahlian.json`, wrong programme names) stays byte-identical; a test pins it.
+The Kepmen gives names only, no task descriptions (proposal 2.4.1 assumed otherwise).
+`competency/reference_coverage.py` (`reference-coverage-v2`) writes the side file
+`<run>/coverage_spektrum_cp.json`; it records the hashes it was computed from, and
+`profile.build` refuses a stale one, so after any `competency.formulate` run it again.
+Its statuses swing with every switch (working list "tercakup jelas" 2 to 76 across the
+variants tried) and the embedder makes wrong matches on short clauses ("menganalisis
+perangkat keras komputer" attracts testing duties): never quote a count from it before
+the experts have scored a sample.
 
 **SKKNI titles show how a statement is FORMULATED; the competencies come from
 the market.** The promotors defined a competency on 2026-11-20 as a measurable
@@ -481,6 +604,14 @@ and force-pushed. The repo is **public**. Never commit:
 every path. Pre-rewrite history is preserved outside the repo at
 `D:\Projects\_skill-extraction-backup-2026-11-17\pre-purge-full.bundle`
 (226 MB, all 133 commits, `git bundle verify` passed) — **do not delete it.**
+
+**No posting id in any tracked file.** On 2026-11-22 the documenting of the method found 53 real
+posting ids (`u-` + 16 hex) in committed review notes, a README and a test, and one employer's name
+in two docstrings; they were removed (EXP-039). The researcher left the history question to the
+developer, who decided NOT to rewrite the history a second time: the ids are one-way hashes of
+posting links with no text, the name is a public company's, and a rewrite would change every
+commit id again. `tests/test_public_repo_hygiene.py` now fails on any id of a posting's shape in a
+tracked or new file; use invented ids (`u-0123456789abcdef`) in examples and tests.
 
 Still open: past public exposure is not undone (the data was reachable for ~6
 months; forks and caches keep it). A de-identified label release (hashed
