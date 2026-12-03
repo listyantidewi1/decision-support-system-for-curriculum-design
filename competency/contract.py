@@ -5,8 +5,14 @@ tinjauan, atau 'siap ditelaah formal') sesuai syarat keabsahan yang dipenuhi".
 
   eksploratif            something blocks it: the group is not valid, too few
                          postings, the statement is not grounded, no okupasi.
-  kandidat tinjauan      nothing in the evidence blocks it. It is worth an
-                         expert's time.
+  eksploratif, menunggu  nothing in the evidence blocks it, but the corpus is not
+  korpus valid           yet declared valid for the Indonesian claim. Tabel 3.8
+                         gives "Korpus valid" as a minimum condition of
+                         "kandidat tinjauan", so the status stays "eksploratif",
+                         with this sub-label (contract-v3; the researcher,
+                         2026-12-03, after the audit of EXP-051).
+  kandidat tinjauan      nothing in the evidence blocks it AND the corpus is
+                         valid. It is worth an expert's time.
   siap ditelaah formal   as above AND the corpus is valid for the Indonesian
                          claim AND experts reviewed it AND it is stable across
                          runs. The pipeline can never reach this status by
@@ -35,7 +41,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import STATUS_CANDIDATE, STATUS_EXPLORATORY, STATUS_READY, VALID
+from . import STATUS_AWAITING, STATUS_CANDIDATE, STATUS_EXPLORATORY, STATUS_READY, VALID
+
+
+GENERAL_DUTY_BLOCKER = "statement_too_general"
 
 
 @dataclass(frozen=True)
@@ -43,7 +52,18 @@ class ContractConfig:
     min_postings: int = 5
     min_grounding: float = 0.80
     thresholds_status: str = "starting values, not yet agreed"
-    version: str = "contract-v1"
+    # A general duty ("Develop solutions", "Improve systems": a general object that no
+    # tool places and of which the postings state no standard, quality or outcome) is not
+    # a competency yet: it is held back from the review candidates and listed as a general
+    # duty for the experts to elaborate, never dropped (the researcher, 2026-11-23: "move
+    # them out"). False = contract-v1: it stays a review candidate with a mark.
+    hold_back_general_duties: bool = True
+    # Tabel 3.8 of the approved proposal: "kandidat tinjauan" needs a valid corpus. Until a
+    # person sets `StudyFacts.corpus_valid_for_indonesian_claim`, a competency without any
+    # blocker is "eksploratif" with the sub-label STATUS_AWAITING (the researcher,
+    # 2026-12-03). False = contract-v2: such a competency is a "kandidat tinjauan" at once.
+    candidate_needs_a_valid_corpus: bool = True
+    version: str = "contract-v3"
 
 
 @dataclass(frozen=True)
@@ -57,7 +77,8 @@ class StudyFacts:
 def decide(*, group_status: str, n_postings: int, grounding: float,
            okupasi_mapped: bool | None, cfg: ContractConfig | None = None,
            facts: StudyFacts | None = None, grounding_passed: bool | None = None,
-           fragment: bool = False) -> dict:
+           fragment: bool = False, names_work: bool = True,
+           too_general: bool = False) -> dict:
     """`okupasi_mapped` is None when the mapping step was not run; that blocks
     too, because an unmapped competency was never shown to map anywhere.
     `grounding_passed`, when given, is the verdict of the statement writer's own
@@ -71,6 +92,14 @@ def decide(*, group_status: str, n_postings: int, grounding: float,
     if fragment:
         # the phrases were cut before their object: they name no work (EXP-030)
         core.append("statement_is_a_fragment")
+    if not names_work:
+        # a verb that only says "do it" on a noun that names a thing, not an activity
+        # ("Perform test plans"): a whole phrase, but no work (EXP-040, structure repair)
+        core.append("statement_names_no_work")
+    if too_general and cfg.hold_back_general_duties:
+        # a whole statement that names work, but work too general to teach or assess as
+        # one competency (competency.formulate.too_general); see ContractConfig
+        core.append(GENERAL_DUTY_BLOCKER)
     if grounding_passed is None:
         check = f"lexical>={cfg.min_grounding:.2f}"
         if grounding < cfg.min_grounding:
@@ -92,6 +121,8 @@ def decide(*, group_status: str, n_postings: int, grounding: float,
         readiness.append("stability_not_validated")
     if core:
         status = STATUS_EXPLORATORY
+    elif cfg.candidate_needs_a_valid_corpus and not facts.corpus_valid_for_indonesian_claim:
+        status = STATUS_AWAITING
     elif readiness:
         status = STATUS_CANDIDATE
     else:

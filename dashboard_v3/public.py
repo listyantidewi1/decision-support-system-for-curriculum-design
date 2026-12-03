@@ -62,10 +62,27 @@ with st.sidebar:
              "Pilih tingkat yang sesuai dengan jenjang lembaga Anda.") if level_options else []
     min_postings = st.number_input("Minimal jumlah lowongan", min_value=0, value=0, step=1)
     query = st.text_input("Cari dalam pernyataan")
+    show_marked = st.checkbox(
+        "Tampilkan juga yang terlalu umum / bukan pekerjaan", value=False,
+        help="Pernyataan dengan objek umum (aplikasi, fitur, solusi, proses...) adalah tugas "
+             "umum, belum kompetensi: perlu dirinci ahli (seberapa baik, standar apa, hasil apa). "
+             "Ditandai, tidak dihapus.")
     st.header("Urutkan")
-    order = st.radio("Urutan daftar", list(C.ORDER_LABEL), format_func=lambda k: C.ORDER_LABEL[k],
-                     help="Prioritas memakai bobot persistensi (permintaan terkini, tren, bidang "
-                          "masa depan). Jumlah lowongan mengurutkan menurut permintaan saja.")
+    # the second order is offered only when this profile carries it (a profile published
+    # before 2026-12-03 does not: it would show the first order under the second's caption)
+    order = st.radio("Urutan daftar", C.order_options(recs),
+                     format_func=lambda k: C.ORDER_LABEL[k],
+                     help="Prioritas: status, lalu bobot persistensi (permintaan pada periode "
+                          "terakhir dan arah di korpus; bagian untuk bidang masa depan belum "
+                          "diterapkan pada kompetensi, jadi tidak ikut mengurutkan). Jumlah "
+                          "lowongan: permintaan saja, semua status digabung."
+                          + (" Prioritas v2: status, lalu permintaan digabung dengan relevansi "
+                             "masa depan dari laporan eksternal (prior global, bukan bukti "
+                             "kebutuhan Indonesia; nilai awal). Keterangan di atas daftar "
+                             "menyebut apa isi urutan itu pada profil ini."
+                             if C.has_v2_order(recs) else
+                             " Profil ini diterbitkan sebelum urutan kedua (Prioritas v2) ada, "
+                             "sehingga pilihan itu tidak ditawarkan."))
 
 ident, corpus = profile["identity"], profile["corpus"]
 st.title(ident["title"])
@@ -77,16 +94,42 @@ c2.metric("Unit bukti", f"{corpus['n_evidence']:,}")
 c3.metric("Kelompok bukti", f"{corpus['grouping']['n_groups']:,}")
 c4.metric("Rekomendasi", f"{len(recs):,}")
 
-shown = [r for r in recs
-         if r["contract"]["status"] in status and r["stream"] in stream
-         and r["n_postings"] >= min_postings
-         and (C.level_code(r) is None or C.level_code(r) in levels)
-         and (not query or query.lower() in (C.statement_text(r) + " " + r["statement"]["text"]).lower())]
+# every filter but the status: the general duties are listed whatever their status
+# (they are held back from the review candidates since 2026-11-23)
+in_view = [r for r in recs
+           if r["stream"] in stream and r["n_postings"] >= min_postings
+           and (C.level_code(r) is None or C.level_code(r) in levels)
+           and (not query or query.lower() in (C.statement_text(r) + " " + r["statement"]["text"]).lower())]
+filtered = [r for r in in_view if r["contract"]["status"] in status]
+shown = [r for r in filtered if show_marked or not C.hidden_by_marks(r)]
+n_hidden_marked = len(filtered) - len(shown)
 shown = C.sort_recommendations(shown, order)
 
-tab_list, tab_map, tab_summary, tab_curriculum, tab_changes, tab_about = st.tabs(
-    ["Rekomendasi", "Peta pengetahuan & teknologi", "Ringkasan", "Kurikulum Anda",
-     "Catatan perubahan", "Tentang"])
+# the official references this profile carries a coverage status for: one column, one
+# detail and one chart each. The view "Peta CP" exists only when the profile carries the
+# coverage against the Spektrum Keahlian and the national Capaian Pembelajaran
+references = C.official_references(profile)
+has_cp_map = C.cp_map(profile) is not None
+tab_names = (["Rekomendasi", "Peta pengetahuan & teknologi", "Ringkasan"]
+             + (["Peta CP"] if has_cp_map else [])
+             + ["Cara kerja kerangka", "Kurikulum Anda", "Catatan perubahan", "Tentang"])
+tabs = dict(zip(tab_names, st.tabs(tab_names)))
+tab_list, tab_map, tab_summary = (tabs["Rekomendasi"], tabs["Peta pengetahuan & teknologi"],
+                                  tabs["Ringkasan"])
+tab_framework, tab_curriculum = tabs["Cara kerja kerangka"], tabs["Kurikulum Anda"]
+tab_changes, tab_about = tabs["Catatan perubahan"], tabs["Tentang"]
+
+if has_cp_map:
+    with tabs["Peta CP"]:
+        from dashboard_v3 import reference_view
+        reference_view.render(st, profile, recs)
+
+with tab_framework:
+    # the framework step by step, as the profile's run carried it out: what each step
+    # does and what it changed, and the checks run on it (the researcher, 2026-11-22:
+    # "the dashboard is to visualize and prove that the framework works")
+    from dashboard_v3 import framework_view
+    framework_view.render(st, profile, recs)
 
 with tab_map:
     map_path = Path(chosen["path"]).parent / "term_map.json"
@@ -98,20 +141,54 @@ with tab_map:
                 "dari run yang memuat `term_map.json` untuk melihatnya.")
 
 with tab_list:
-    st.caption(C.order_caption(order, len(shown), len(recs)))
+    st.caption(C.order_caption(order, len(shown), len(recs), profile))
+    if n_hidden_marked:
+        st.caption(f"{n_hidden_marked} pernyataan lain disembunyikan karena ditandai terlalu umum "
+                   f"atau bukan pekerjaan; centang \"Tampilkan juga yang terlalu umum / bukan "
+                   f"pekerjaan\" untuk melihatnya.")
+    # the hidden duties stay in sight: important ones must not be dropped, they are to
+    # be elaborated into competencies (the researcher, 2026-11-21)
+    duties = [] if show_marked else C.general_duties(in_view)
+    if duties:
+        with st.expander(f"Tugas umum yang banyak diminta ({len(duties)}): perlu dirinci "
+                         f"menjadi kompetensi"):
+            st.caption("Lowongan meminta tugas-tugas ini, tetapi objeknya umum dan lowongan "
+                       "tidak menyebut seberapa baik, standar apa, atau hasil apa, sehingga belum "
+                       "memenuhi definisi kompetensi. Tugas ini tidak masuk daftar kandidat "
+                       "tinjauan, tetapi tidak dibuang: frasa lowongan dan teknologi "
+                       "di sampingnya menunjukkan pekerjaan yang lebih rinci, bahan bagi ahli "
+                       "untuk merincinya menjadi kompetensi.")
+            st.dataframe([{"#": r["rank"], "Tugas umum": C.statement_text(r),
+                           "Lowongan": r["n_postings"], "Pangsa": f"{r['share_of_postings']:.1%}",
+                           "Bobot persistensi": C.weight_text(r),
+                           "Tingkat kognitif": C.level_text(r.get("cognitive")),
+                           "Frasa lowongan tersering": "; ".join(C.frequent_phrases(r)),
+                           "Teknologi tersering": ", ".join(
+                               t["text"] for t in (r.get("evidence") or {}).get("technologies", [])[:4])}
+                          for r in duties], width="stretch", hide_index=True)
     table = [{"#": r["rank"], "Pernyataan kompetensi": C.statement_text(r),
               "Tanda": ", ".join(C.mark_labels(r)),
               "SKKNI": ((r.get("formulated") or {}).get("skkni") or {}).get("kode") or "",
               "Status": C.STATUS_LABEL[r["contract"]["status"]],
               "Lowongan": r["n_postings"], "Pangsa": f"{r['share_of_postings']:.1%}",
+              **({"Lowongan Indonesia": r["by_stratum"]["indonesia"]["n_postings"],
+                  "Pangsa di Indonesia": f"{r['by_stratum']['indonesia']['share']:.1%}"}
+                 if (r.get("by_stratum") or {}).get("indonesia") else {}),
               "Bobot persistensi": C.weight_text(r),
+              # shown with the order that uses it, so the default list stays as it was
+              **({"# v2": r.get("rank_v2", ""),
+                  "Relevansi masa depan (prior eksternal)": C.future_value_text(r)}
+                 if order == "prioritas_v2" else {}),
               "Tingkat kognitif": C.level_text(r.get("cognitive")),
               "KKNI (usulan)": (f"{r['kkni']['level']}" + ("" if r["kkni"].get("confident") else " ?"))
               if r.get("kkni") and r["kkni"].get("level") else "",
-              "Rujukan resmi (usulan)": C.COVERAGE_LABEL.get(
-                  ((r.get("coverage") or {}).get("SKKNI") or {}).get("proposed", ""), "")}
+              # one column per official reference, never one merged "rujukan resmi"
+              **C.coverage_columns(r, references)}
              for r in shown]
     st.dataframe(table, width="stretch", hide_index=True)
+    if references:
+        st.caption("Kolom cakupan — " + " · ".join(
+            f"{ref['short']}: {ref['note']}" for ref in references) + ".")
     st.subheader("Bukti di balik satu rekomendasi")
     if shown:
         pick = st.selectbox("Pilih pernyataan", shown,
@@ -139,26 +216,65 @@ with tab_list:
                 else:
                     st.write("Di antara 8 unit SKKNI terdekat, tidak ada yang sama atau tumpang "
                              "tindih menurut penulis rumusan (belum diperiksa ahli).")
-                for flag in fm.get("flags", []):
-                    st.warning(C.flag_text(flag))
-                if fm.get("flags"):
-                    st.caption("Tanda tidak mengubah status: kompetensi yang ditandai tetap "
-                               "ditampilkan agar penelaah dapat memutuskan.")
                 st.caption(f"Pernyataan aturan (tanpa model bahasa): {pick['statement']['text']}")
+            else:
+                st.caption("Belum ada rumusan bergaya SKKNI untuk kompetensi ini (ditolak pemeriksa "
+                           "atau belum ditulis); yang tampil adalah pernyataan aturan.")
+            for flag in C.rec_flags(pick):
+                st.warning(C.flag_text(flag))
+            if C.rec_flags(pick):
+                st.caption("Tanda tidak mengubah status: kompetensi yang ditandai tetap tersedia "
+                           "agar penelaah dapat memutuskan.")
             st.write(f"Status: **{C.STATUS_LABEL[pick['contract']['status']]}**")
             if pick["contract"]["blockers"]:
                 st.write("Belum naik status karena: " + ", ".join(pick["contract"]["blockers"]))
             dem = pick.get("demand") or {}
+            # three signals, read apart and each under its own label: demand, the direction
+            # inside the corpus, and the future relevance from an external report
+            st.markdown("**Sinyal 1 · Permintaan**")
             st.write(f"Diminta oleh {pick['n_postings']} lowongan "
                      f"({pick.get('n_posting_groups', pick['n_postings'])} pemberi kerja/templat), "
                      f"{pick['share_of_postings']:.1%} dari lowongan yang dianalisis"
                      + (f" (selang kepercayaan 95%: {dem['ci95'][0]:.1%}–{dem['ci95'][1]:.1%})"
                         if dem.get("ci95") else "") + ".")
+            if C.stratum_text(pick):
+                st.write("Per kelompok negara — " + C.stratum_text(pick) + ".")
+                st.caption("Tiap pangsa dihitung terhadap lowongan kelompok negaranya sendiri. "
+                           "Angka Indonesia adalah dasar klaim untuk Indonesia; ASEAN dan OECD "
+                           "adalah pembanding. Tidak ada batas minimum yang ditetapkan.")
             if dem.get("rank"):
                 lo, hi = dem["rank_interval90"]
                 st.write(f"Peringkat menurut jumlah lowongan: **{dem['rank']}** "
                          f"(rentang 90% bila lowongan disampel ulang: {lo}–{hi}). Dua kompetensi "
                          f"yang rentangnya tumpang-tindih belum terbukti berbeda peringkat.")
+            st.markdown("**Sinyal 2 · Arah di korpus (eksploratif)**")
+            st.write("Arah pangsa lowongan antarjendela waktu: " + C.direction_text(pick) + ".")
+            st.caption("Eksploratif: arah ini dibaca dari sedikit jendela waktu, yang isinya "
+                       "bergantung pada putaran pengumpulan lowongan; belum dapat dibaca sebagai "
+                       "tren pasar"
+                       # the second order is named only where this profile offers it
+                       + (" dan tidak ikut mengurutkan pada Prioritas v2." if C.has_v2_order(recs)
+                          else "."))
+            st.markdown("**Sinyal 3 · Relevansi masa depan (prior eksternal)**")
+            st.write("Menurut laporan eksternal: " + C.future_text(pick) + ".")
+            if pick.get("future") is not None:
+                st.caption(C.FUTURE_NOTE + (" " + C.FUTURE_DRAFT_NOTE if (profile.get("future") or {})
+                                            .get("reference_is_a_draft") else ""))
+                # the three-part persistence weight of the proposal, with this signal as its
+                # prior part: reported here, used by no order
+                if C.persistence_text(pick):
+                    st.caption(C.persistence_text(pick))
+                basis = C.future_rows(pick, (profile.get("future") or {}).get("rows"))
+                if basis:
+                    with st.expander("Dasar relevansi masa depan: keterampilan penyusun, "
+                                     "sumber, dan pangsanya"):
+                        st.dataframe(basis, hide_index=True, width="stretch")
+                        if C.future_figures_text(pick):
+                            st.caption(C.future_figures_text(pick))
+                        st.caption("Tabel ini menyebut alat sebagai bukti di samping kompetensi; "
+                                   "pernyataan kompetensi tetap tidak menyebut alat. Tautan dari "
+                                   "alat atau istilah ke keterampilan pada laporan adalah "
+                                   "penilaian penyusun kerangka, belum ditelaah ahli.")
             cog = pick.get("cognitive")
             default_verb = pick["statement"].get("verb_source") == "default"
             fam = pick.get("family")
@@ -224,14 +340,25 @@ with tab_list:
                 st.write(f"Jenjang KKNI (usulan): **{kk['level']}**"
                          + ("" if kk.get("confident") else " — keyakinan rendah, menunggu telaah ahli"))
             if pick.get("okupasi"):
-                st.write("Okupasi terdekat: " + "; ".join(
-                    o.get("occupation_en") or "" for o in pick["okupasi"][:3]))
-            cov = (pick.get("coverage") or {}).get("SKKNI")
-            if cov:
-                st.write(f"Rujukan resmi (usulan, belum divalidasi ahli): "
+                st.write("Okupasi terdekat: " + C.okupasi_text(pick))
+                st.caption("resmi = dari skema okupasi nasional; komunitas = daftar okupasi yang "
+                           "disusun komunitas, belum divalidasi ahli (pemetaan eksploratif).")
+            for ref in references:               # each official reference under its own name
+                cov = (pick.get("coverage") or {}).get(ref["name"])
+                if not cov:
+                    continue
+                st.markdown(f"**Rujukan resmi · {ref['label']}**")
+                st.write(f"Cakupan ({ref['note']}): "
                          f"**{C.COVERAGE_LABEL.get(cov['proposed'], cov['proposed'])}**")
-                st.dataframe([{"Unit rujukan": m["title"], "Kemiripan": m["similarity"]}
-                              for m in cov["matches"]], hide_index=True, width="stretch")
+                if C.placement_text(pick, ref["name"]):
+                    st.write("Penempatan menurut elemen terdekat (usulan): "
+                             + C.placement_text(pick, ref["name"]) + ".")
+                if cov.get("text_compared"):
+                    st.caption(f"Teks kompetensi yang dibandingkan: {cov['text_compared']}."
+                               + (f" Rujukan: {ref['edition']}." if ref.get("edition") else ""))
+                if cov.get("matches"):
+                    st.dataframe(C.coverage_matches(pick, ref["name"]), hide_index=True,
+                                 width="stretch")
         with b:
             st.markdown("**Frasa dari lowongan**")
             st.dataframe([{"Frasa": m["text"], "Tag": m["tag"], "Lowongan": m["n_postings"]}
@@ -282,11 +409,11 @@ with tab_summary:
     if by_kkni:
         b.subheader("Jenjang KKNI (usulan)")
         b.bar_chart(dict(sorted(by_kkni.items())), horizontal=True, color=C.BLUE)
-    by_cov = C.counts(recs, lambda r: C.COVERAGE_LABEL.get(
-        ((r.get("coverage") or {}).get("SKKNI") or {}).get("proposed", ""), None))
-    if by_cov:
-        st.subheader("Cakupan oleh rujukan resmi (usulan, belum divalidasi ahli)")
-        st.bar_chart(by_cov, horizontal=True, color=C.BLUE)
+    for ref in references:                       # one chart per official reference
+        by_cov = C.counts(recs, lambda r, name=ref["name"]: C.coverage_label(r, name) or None)
+        if by_cov:
+            st.subheader(f"Cakupan oleh rujukan resmi: {ref['label']} ({ref['note']})")
+            st.bar_chart(by_cov, horizontal=True, color=C.BLUE)
 
 with tab_curriculum:
     st.write("Unggah dokumen kurikulum (teks atau PDF) untuk melihat kompetensi mana yang sudah "
@@ -336,6 +463,9 @@ with tab_changes:
 with tab_about:
     st.write(f"Sumber bukti: {corpus['evidence_source']}")
     st.write(f"Dibuat {ident['created']} dari run `{ident['source_run']}`.")
+    for ref in references:
+        st.write(f"Rujukan resmi: {ref['label']}"
+                 + (f" — {ref['edition']}" if ref["edition"] else "") + f" ({ref['note']}).")
     st.markdown(
         "- Setiap rekomendasi dapat ditelusuri ke kalimat lowongan yang menjadi buktinya.\n"
         "- Status kelayakan mengikuti kontrak rekomendasi: *eksploratif* hanya untuk pemantauan; "

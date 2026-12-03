@@ -56,8 +56,10 @@ statement and contract behind them.
 
 Also here: `termmap` (a map of knowledge terms and technologies grouped by what
 is asked for together, shown in the public dashboard), `temporal`, `coverage`,
-`delta`, `profile`, `endtoend`, `figures`. Not built: the education-level
-distribution.
+`delta`, `profile`, `endtoend`, `figures`; `reference` (the second official
+reference: Spektrum Keahlian with the national Capaian Pembelajaran) and
+`reference_coverage` (the coverage of a finished run against it, as a side
+file). Not built: the education-level distribution.
 """
 from __future__ import annotations
 
@@ -75,5 +77,13 @@ GROUP_STATUS = {
 VALID = "sahih"
 
 STATUS_EXPLORATORY = "eksploratif"
+# Still "eksploratif" by Tabel 3.8 of the proposal: the competency meets every other minimum
+# condition of "kandidat tinjauan", and waits only for the corpus to be declared valid
+# (contract-v3; the researcher, 2026-12-03). A sub-label, not a fourth status of the proposal.
+STATUS_AWAITING = "eksploratif_menunggu_korpus"
 STATUS_CANDIDATE = "kandidat_tinjauan"
 STATUS_READY = "siap_ditelaah_formal"
+# the working list: what the statement writer writes, the experts are shown and the
+# comparisons between runs follow
+WORKING_STATUSES = (STATUS_AWAITING, STATUS_CANDIDATE, STATUS_READY)
+STATUS_RANK = {STATUS_EXPLORATORY: 0, STATUS_AWAITING: 1, STATUS_CANDIDATE: 2, STATUS_READY: 3}

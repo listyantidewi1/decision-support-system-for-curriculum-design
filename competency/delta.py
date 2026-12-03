@@ -29,12 +29,33 @@ statistical trend test is reported beside it when the time analysis has one.
 
 Ordering: among recommendations with the same status, the persistence weight
 decides the order. It never changes a status.
+
+A second order, "priority-v2", stands BESIDE that one and replaces nothing
+(`priority_order_v2`): status first; inside a status the demand of the
+competency combined with its future relevance, the lift of `competency.future`
+(proposal §3.3.4: a competency that holds a skill the report lists as rising
+"naik prioritasnya pada pemeringkatan"). The corpus trend enters only behind a
+switch that is off. The external prior enters ONE order once: priority-v2 never
+reads the persistence weight (which holds a prior of its own), and the old
+order never reads the lift.
+
+priority-v2 is NOT yet the order of proposal §3.6.5. That section names four
+components for the core technical competencies ("prevalensi pada lowongan,
+jumlah lowongan sumber, skor keterpautan bukti, dan bobot kepentingan masa
+depan") and computes the score per class ("berdasarkan masing-masing
+golongannya"). priority-v2 holds two of the four, and inside one run they are
+ONE quantity: the percentile of the number of postings is the percentile of
+the share. It has no grounding term (skor keterpautan bukti), and it orders
+all classes in one list. Both gaps are open and belong to the class-aware
+ranking item; no switch is added for them here before that is designed. §3.6.5
+names no corpus trend among its components.
 """
 from __future__ import annotations
 
-from typing import Sequence
+from dataclasses import dataclass
+from typing import Mapping, Sequence
 
-from . import STATUS_CANDIDATE, STATUS_EXPLORATORY, STATUS_READY
+from . import STATUS_EXPLORATORY, STATUS_RANK
 from .coverage import COVERED, MISSING, PARTIAL, UPDATE_INPUT
 
 ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE = ("menambah", "memperdalam", "meninjau_ulang_jenjang",
@@ -42,7 +63,7 @@ ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE = ("menambah", "memperdalam", "meninjau_
 DELTA_TYPES = (ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE)
 MONITOR = "pemantauan"
 DELTA_VERSION = "delta-v1"
-_RANK = {STATUS_EXPLORATORY: 0, STATUS_CANDIDATE: 1, STATUS_READY: 2}
+_RANK = STATUS_RANK
 
 
 def falls_in_every_window(shares: Sequence[float] | None, min_windows: int = 3) -> bool:
@@ -113,5 +134,84 @@ def priority_order(competencies: Sequence[dict]) -> list[dict]:
         status = (c.get("delta") or {}).get("effective_status") or c["contract"]["status"]
         weight = (c.get("temporal") or {}).get("persistence_weight")
         return (-_RANK.get(status, 0), -(weight if weight is not None else -1.0),
+                -c.get("n_postings", 0), c["competency_id"])
+    return sorted(competencies, key=key)
+
+
+PRIORITY_VERSION = "priority-v2"
+
+
+@dataclass(frozen=True)
+class PriorityConfig:
+    """Every value is a STARTING VALUE no promotor or expert has seen."""
+    # the share of the score given to the future relevance; the rest is the demand
+    lambda_future: float = 0.25
+    # False = the ablation "tanpa future weight": exactly the demand order inside a status
+    use_future: bool = True
+    # the corpus trend takes part only when this is on AND the caller says the time data
+    # are adequate (proposal §1.4 and §3.3.4: until then the trend is exploratory and the
+    # external weighting is the main mechanism)
+    use_trend: bool = False
+    lambda_trend: float = 0.25
+    # the percentile of the demand is taken among the competencies of the same status
+    # (False: among all competencies passed in)
+    percentile_within_status: bool = True
+    version: str = PRIORITY_VERSION
+
+
+def _status_of(c: Mapping) -> str:
+    return (c.get("delta") or {}).get("effective_status") or c["contract"]["status"]
+
+
+def priority_scores_v2(competencies: Sequence[Mapping], cfg: PriorityConfig | None = None, *,
+                       future: Mapping[str, float | None] | None = None,
+                       time_data_adequate: bool = False) -> dict[str, dict]:
+    """competency id -> {"score", "demand_percentile", "lift", "trend_percentile"}.
+
+    score = (1 - lambda) x percentile of the demand + lambda x lift. The demand is the number
+    of postings: inside one run its percentile is the percentile of the demand share. The
+    lift is 0..1, or None for a competency no report lists (it then adds nothing; a listing
+    never lowers a competency below an unlisted one of the same demand). `future`: id ->
+    lift; when it is not given, the lift is read from each record's own "future" block."""
+    from .temporal import _percentile_rank
+    cfg = cfg or PriorityConfig()
+    lam = cfg.lambda_future if cfg.use_future else 0.0
+    with_trend = cfg.use_trend and time_data_adequate
+    lam_t = cfg.lambda_trend if with_trend else 0.0
+    groups: dict[str, list[Mapping]] = {}
+    for c in competencies:
+        groups.setdefault(_status_of(c) if cfg.percentile_within_status else "", []).append(c)
+    out: dict[str, dict] = {}
+    for members in groups.values():
+        demand = _percentile_rank([m.get("n_postings", 0) for m in members])
+        slopes = [(m.get("temporal") or {}).get("relative_slope") for m in members]
+        known = [i for i, s in enumerate(slopes) if s is not None]
+        trend = [0.5] * len(members)        # no time row: "cannot tell", neither up nor down
+        if with_trend and known:
+            for i, r in zip(known, _percentile_rank([slopes[i] for i in known])):
+                trend[i] = r
+        for m, d, t in zip(members, demand, trend):
+            if future is not None:
+                lift = future.get(m["competency_id"])
+            else:
+                lift = (m.get("future") or {}).get("lift")
+            value = 0.0 if lift is None or not cfg.use_future else max(-1.0, min(1.0, float(lift)))
+            out[m["competency_id"]] = {
+                "score": (1.0 - lam - lam_t) * d + lam * value + lam_t * t,
+                "demand_percentile": d, "lift": lift,
+                "trend_percentile": t if with_trend else None}
+    return out
+
+
+def priority_order_v2(competencies: Sequence[dict], cfg: PriorityConfig | None = None, *,
+                      future: Mapping[str, float | None] | None = None,
+                      time_data_adequate: bool = False) -> list[dict]:
+    """Status first; inside a status the priority-v2 score; then postings; then id.
+    The lift orders, it never promotes: no status is read from it or written by it."""
+    scores = priority_scores_v2(competencies, cfg, future=future,
+                                time_data_adequate=time_data_adequate)
+
+    def key(c):
+        return (-_RANK.get(_status_of(c), 0), -scores[c["competency_id"]]["score"],
                 -c.get("n_postings", 0), c["competency_id"])
     return sorted(competencies, key=key)

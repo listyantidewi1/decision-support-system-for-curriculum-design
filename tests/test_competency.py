@@ -173,6 +173,24 @@ def test_every_group_gets_one_of_the_six_statuses_of_the_proposal():
     assert len(GROUP_STATUS) == 6 and GROUP_STATUS["valid_cluster"] == VALID
 
 
+def _families(ev, n_postings, assign, status=VALID):
+    """Families built directly from the SH units (`assign(unit)` -> family id or None),
+    described exactly as the grouping stage describes a group."""
+    from competency.grouping import Describer
+    describer = Describer(ev, n_postings, GroupingConfig())
+    units = defaultdict(list)
+    for e in ev:
+        if e.tag == "SH" and assign(e):
+            units[assign(e)].append(e)
+    out = []
+    for gid, us in units.items():
+        g = Group(group_id=gid, stream="technical", label=gid, top_terms=[gid], cohesion=0.9,
+                  **describer.describe(us))
+        g.status = status
+        out.append(g)
+    return sorted(out, key=lambda g: (-g.n_postings, g.group_id))
+
+
 # ------------------------------------------------------------------- statement
 def _group(members, technologies=(), stream="technical", knowledge=()):
     return Group("g1", stream, members[0]["text"], [], list(members), [],
@@ -254,7 +272,7 @@ def test_llm_statement_is_checked_and_falls_back_when_it_adds_things():
                          "technologies": []}), "grounding"),
             ("I think the statement is ...", "not JSON")]:
         st = S.llm_statement(g, lambda messages, raw=raw: raw)
-        assert st.method == "deterministic-v1", raw
+        assert st.method == S.RULE_METHOD, raw
         assert any(why in n for n in st.notes), (why, st.notes)
     msgs = S.build_llm_messages(g, "en")
     payload = json.loads(msgs[1]["content"])
@@ -266,10 +284,10 @@ def test_llm_statement_may_name_at_most_three_technologies():
     many = json.dumps({"statement": "Develop REST APIs using Java, Python, Docker, AWS and Git",
                        "technologies": ["Java", "Python", "Docker", "AWS", "Git"]})
     st = S.llm_statement(g, lambda messages: many)
-    assert st.method == "deterministic-v1" and any("more than 3" in n for n in st.notes)
+    assert st.method == S.RULE_METHOD and any("more than 3" in n for n in st.notes)
     hidden = json.dumps({"statement": "Develop REST APIs using Java, Python, Docker and AWS",
                          "technologies": ["Java"]})          # under-declared: counted in the text
-    assert S.llm_statement(g, lambda messages: hidden).method == "deterministic-v1"
+    assert S.llm_statement(g, lambda messages: hidden).method == S.RULE_METHOD
     three = json.dumps({"statement": "Develop REST APIs using Java, Python and Docker",
                         "technologies": ["Java", "Python", "Docker"]})
     assert S.llm_statement(g, lambda messages: three).method == "llm"
@@ -708,10 +726,188 @@ def test_shared_object_is_found_across_differently_worded_phrases():
     rows += [("p20", ["membangun"], ST.object_chunk("aplikasi web dan mobile", True), True),
              ("p21", ["mengembangkan"], ST.object_chunk("aplikasi web berbasis Laravel", True), True)]
     found = ST.shared_objects(rows, 10, cfg)
+    # a quality adjective does not lengthen the object (structure v2, EXP-038): "efficient
+    # code" is the object "code"; the quality is the formulation's
     assert [(k["text"], k["n_postings"]) for k in found] == [
-        ("REST APIs", 4), ("efficient code", 2), ("aplikasi web", 2)]
+        ("REST APIs", 4), ("code", 2), ("aplikasi web", 2)]
     assert found[0]["verbs"] == ["build"] and found[2]["verbs"] == ["membangun", "mengembangkan"]
     assert all(k["tagged_knowledge"] is False for k in found)
+    assert [k["text"] for k in ST.shared_objects(rows, 10, ST.LEGACY)][:2] == [
+        "REST APIs", "efficient code"]                                      # v1
+
+
+def test_spelling_variants_of_a_modifier_count_as_one_for_the_object():
+    """The researcher, 2026-11-28 (EXP-049): a general duty takes the more specific work most
+    of its postings name. "Implement architectures" in run v14: 18 of 22 postings wrote
+    microservices, microservice or microservices-based architectures, each form alone short
+    of the majority."""
+    from competency import structure as ST
+    cfg = ST.StructureConfig()
+    objs = (["microservices architectures"] * 4 + ["microservice architectures"] * 3
+            + ["microservices-based architectures"] * 3 + ["cloud architectures"] * 2)
+    rows = [(f"p{i}", ["implement"], ST.object_chunk(o, False), False) for i, o in enumerate(objs)]
+    assert ST.shared_objects(rows, 12, cfg)[0]["text"] == "microservices architectures"
+    off = ST.StructureConfig(merge_modifier_variants=False)
+    assert ST.shared_objects(rows, 12, off)[0]["text"] == "architectures"
+    # a quality word is still no part of the object, whatever its spelling, also one written
+    # with a hyphen (run v15 made "Deliver high-quality software" of "Deliver software")
+    rows = [(f"q{i}", ["build"], ST.object_chunk(o, False), False)
+            for i, o in enumerate(["scalable APIs"] * 3 + ["Scalable APIs"] * 2 + ["APIs"])]
+    assert ST.shared_objects(rows, 6, cfg)[0]["text"] == "APIs"
+    rows = [(f"h{i}", ["deliver"], ST.object_chunk(o, False), False)
+            for i, o in enumerate(["high-quality software"] * 4 + ["High-quality software"] * 2
+                                  + ["high-performance storage"] * 4 + ["software"])]
+    found = {k["text"] for k in ST.shared_objects(rows, 11, cfg)}
+    assert "software" in found and "storage" in found and not any("high" in f for f in found)
+    assert ST._gram(["high-quality", "software"], 2, False, True, True) == ("high-quality", "software")
+    # one spelling for a modifier: area suffixes, hyphens, plurals
+    assert ST._gram(["LLM-powered", "applications"], 2, False, True, True) == ("llm", "application")
+    assert ST._gram(["back-end", "services"], 2, False, True, True) == ("backend", "service")
+    assert ST._gram(["aplikasi", "web"], 2, True, True, True) == ("aplikasi", "web")   # Indonesian
+
+
+def test_a_participation_verb_gives_way_to_the_work_the_part_names():
+    """The researcher, 2026-11-28 (EXP-049): "Support integrations" (357 postings, 199 of them
+    integrate) is integrating systems; "Support data migration" is data migration; "Support
+    analytics" and "Support implementation" stay general duties (her examples of 2026-11-23)."""
+    from types import SimpleNamespace
+    known = [{"text": "integrations", "verbs": ["support", "maintain"]},
+             {"text": "systems", "verbs": ["integrate", "deliver"]}]
+    verbs = [{"verb": "integrate", "n_postings": 199}, {"verb": "support", "n_postings": 50},
+             {"verb": "mengintegrasikan", "n_postings": 29}, {"verb": "deliver", "n_postings": 9}]
+    g = SimpleNamespace(n_postings=357, verbs=verbs)
+    verb, obj, source, note = S._work_behind_participation(g, "support", "integrations", "apply",
+                                                            {}, known)
+    assert (verb, obj, source) == ("integrate", "systems", "evidence") and "names no work" in note
+    # without a verb naming the work in half of the postings, an activity noun on the level
+    g = SimpleNamespace(n_postings=31, verbs=[{"verb": "support", "n_postings": 25},
+                                              {"verb": "migrate", "n_postings": 2}])
+    assert S._work_behind_participation(g, "support", "data migration", "apply", {}, [])[:3] == (
+        "perform", "data migration", "light verb")
+    # a noun of an activity on ANOTHER level does not stand in ("Support testing", C3: testing
+    # is evaluate), nor a word that names no activity ("Support analytics")
+    g = SimpleNamespace(n_postings=404, verbs=[{"verb": "support", "n_postings": 86},
+                                               {"verb": "implement", "n_postings": 63}])
+    assert S._work_behind_participation(g, "support", "testing", "apply", {}, []) is None
+    assert S._work_behind_participation(g, "support", "analytics", "apply", {}, []) is None
+    # a verb that does not name specific work by itself never stands in ("Deliver customers")
+    g = SimpleNamespace(n_postings=18, verbs=[{"verb": "deliver", "n_postings": 9}])
+    assert S._work_behind_participation(g, "support", "customers", "apply", {}, []) is None
+    # through the statement: a part whose phrases are mostly "deploy ..."
+    members = ([_m("deploy applications", "SH", 6), _m("Deploy applications to AWS", "SH", 3)]
+               + [_m("support deployments", "SH", 4)])
+    grp = _group(members)
+    grp.verbs = [{"verb": "deploy", "n_postings": 9}, {"verb": "support", "n_postings": 4}]
+    grp.knowledge_objects = [{"text": "deployments", "n_postings": 4, "share": 0.31,
+                              "verbs": ["support"]},
+                             {"text": "applications", "n_postings": 9, "share": 0.69,
+                              "verbs": ["deploy"]}]
+    grp.n_postings = 13
+    st = S.deterministic_statement(grp)
+    assert st.text in ("Deploy applications", "Deploy applications to AWS"), st.text
+    assert st.gave_way_from == "support"           # recorded for the writer (v2.3)
+    off = S.ReadingConfig(participation_verb_gives_way=False)
+    assert "participation_verb_gives_way" in S.dataclasses.asdict(S.LEGACY_READING) and \
+        S.LEGACY_READING.participation_verb_gives_way is False
+    assert off.participation_verb_gives_way is False
+
+
+
+def test_the_light_verb_stands_in_only_for_an_activity_with_a_named_object():
+    """The blind check of EXP-049 (2026-12-02): "Support integration" (11 postings: data, system
+    and monitoring integration) had become "Perform integration", which both reviewers called
+    a general duty; "Support data migration" -> "Perform data migration" was right. A bare
+    activity after a participation verb is mostly the purpose of another task. Two adversarial
+    checks: a word counts only when it names what is worked on; a noun of an activity directly
+    at the head names its kind ("integration testing": her call of 2026-11-28); a general noun
+    counts only with an activity that is specific work; the light verb never sets the level."""
+    from types import SimpleNamespace
+    g = SimpleNamespace(n_postings=11, verbs=[{"verb": "support", "n_postings": 9}])
+
+    def wp(obj, verb="support", level="apply", **kw):
+        return S._work_behind_participation(g, verb, obj, level, {}, [], **kw)
+    for bare in ("integration", "delivery", "implementation", "management",
+                 "the implementation", "its implementation", "this implementation",
+                 "integration and delivery", "integration & delivery", "integration / delivery",
+                 "timely delivery", "on time delivery", "smooth integration",
+                 "end-to-end delivery", "end to end delivery", "practical implementation",
+                 "seamless integration", "system implementation", "successful project delivery",
+                 "day-to-day management", "24/7 management", "2 integration",
+                 "continuous integration"):
+        assert wp(bare) is None, bare
+    for named in ("data migration", "incident management", "migration of legacy data",
+                  "integration of payment systems", "integration with payment gateways",
+                  "configuration management", "application deployment", "system integration"):
+        assert wp(named)[:2] == ("perform", named), named
+    assert S._activity_and_named_object(["integration", "testing"], False) == ("testing", True)
+    # the switch off is v2.2: a one-word activity takes the light verb
+    assert wp("integration", named_object=False)[:3] == ("perform", "integration", "light verb")
+    # Indonesian: the activity comes first; a "yang" or "secara" clause, a demonstrative and a
+    # plain adjective name no object
+    for bare in ("implementasi", "implementasi yang baik", "implementasi sistem",
+                 "implementasi ini", "integrasi mulus", "implementasi secara efektif",
+                 "pengelolaan harian"):
+        assert wp(bare, verb="mendukung") is None, bare
+    assert wp("integrasi data", verb="mendukung")[:2] == ("melakukan", "integrasi data")
+    # every declined light verb is recorded; the light verb never sets the level
+    notes = []
+    assert wp("delivery", notes=notes) is None and "names no object" in notes[-1]
+    assert wp("data migration", level=None, notes=notes) is None and \
+        "never sets one" in notes[-1]
+    assert wp("data migration", level="evaluate", notes=notes) is None and \
+        "another level" in notes[-1]
+    n = len(notes)
+    assert wp("customers", level=None, notes=notes) is None and len(notes) == n   # no activity
+    assert wp("data migration", level=None, needs_level=False)[:2] == ("perform", "data migration")
+    # the majority path does not depend on either: "Support integrations" -> "Integrate systems"
+    known = [{"text": "systems", "verbs": ["integrate"]}]
+    big = SimpleNamespace(n_postings=357, verbs=[{"verb": "integrate", "n_postings": 199},
+                                                 {"verb": "support", "n_postings": 50}])
+    assert S._work_behind_participation(big, "support", "integrations", "apply", {}, known)[:2] == (
+        "integrate", "systems")
+    # a phrase that keeps its own verb, on a part WITH a level: that verb, and a verb joined
+    # to it, is no word of the object
+    def written(*phrases):
+        grp = _group([_m(p, "SH", 5 - i) for i, p in enumerate(phrases)])
+        grp.verbs = [{"verb": "support", "n_postings": 5}]
+        grp.cognitive = {"level": "apply", "code": "C3"}
+        return S.deterministic_statement(grp)
+    st = written("support data migration", "data migration", "migration planning")
+    if st.verb_source == "light verb":             # only when the phrase path was taken
+        assert st.text == "Perform data migration" and st.gave_way_from == "support", st.text
+    st = written("support delivery", "agile delivery", "delivery management")
+    assert not st.text.lower().startswith("perform"), st.text
+    st = written("support and maintain integration", "integration", "system integration")
+    assert "and maintain" not in st.text.lower() or st.verb_source != "light verb", st.text
+    for flag in ("light_verb_needs_a_named_object", "light_verb_never_sets_the_level"):
+        assert getattr(S.READING, flag) is True and getattr(S.LEGACY_READING, flag) is False
+
+
+def test_the_run_report_counts_what_the_participation_rule_did():
+    from competency.pipeline import _participation_report
+
+    def st(text, verb, source, gave="", notes=()):
+        return {"statement": {"text": text, "verb": verb, "verb_source": source,
+                              "method": S.RULE_METHOD, "gave_way_from": gave,
+                              "notes": list(notes)}}
+    rep = _participation_report([
+        st("Integrate systems", "integrate", "evidence", "support"),
+        st("Perform data migration", "perform", "light verb", "support"),
+        st("Support delivery", "support", "evidence",
+           notes=["'support' kept: 'delivery' names no object of the activity 'delivery', so"]),
+        st("Support onboarding", "support", "evidence",
+           notes=["'support' kept: the part's postings state no level, and the light "
+                  "verb never sets one"]),
+        st("Support acceptance testing", "support", "evidence",
+           notes=["'support' kept: the activity 'testing' is on another level ('evaluate') "
+                  "than the part ('apply')"]),
+        st("Develop APIs", "develop", "evidence")])
+    assert rep["n_rewritten_to_a_verb_that_names_the_work"] == 1
+    assert rep["n_rewritten_with_a_light_verb"] == 1
+    assert rep["n_kept_on_a_participation_verb"] == 3
+    assert rep["n_light_verb_declined_no_named_object"] == 1
+    assert rep["n_light_verb_declined_no_level"] == 1
+    assert rep["n_light_verb_declined_activity_on_another_level"] == 1
 
 
 def test_term_map_groups_terms_that_are_asked_for_together():
@@ -744,7 +940,17 @@ def test_term_map_groups_terms_that_are_asked_for_together():
 # -------------------------------------------------------------------- contract
 def test_contract_statuses_and_their_blockers():
     ok = dict(group_status=VALID, n_postings=10, grounding=0.9, okupasi_mapped=True)
-    assert decide(**ok)["status"] == STATUS_CANDIDATE
+    # contract-v3 (the researcher, 2026-12-03; Tabel 3.8 of the proposal): "kandidat
+    # tinjauan" needs a valid corpus. Without it a competency that nothing blocks is still
+    # "eksploratif", with the sub-label "menunggu korpus valid"
+    from competency import STATUS_AWAITING, WORKING_STATUSES
+    from competency.contract import ContractConfig as _CC
+    assert decide(**ok)["status"] == STATUS_AWAITING == "eksploratif_menunggu_korpus"
+    assert STATUS_AWAITING.startswith(STATUS_EXPLORATORY) and STATUS_AWAITING in WORKING_STATUSES
+    assert "corpus_not_yet_valid_for_indonesian_claim" in decide(**ok)["blockers_to_formal_review"]
+    valid = StudyFacts(corpus_valid_for_indonesian_claim=True)
+    assert decide(**ok, facts=valid)["status"] == STATUS_CANDIDATE
+    assert decide(**ok, cfg=_CC(candidate_needs_a_valid_corpus=False))["status"] == STATUS_CANDIDATE
     assert decide(**ok)["blockers"] == []
     for change, blocker in [({"group_status": "perlu_dipecah"}, "group_status=perlu_dipecah"),
                             ({"n_postings": 2}, "postings<5"),
@@ -753,6 +959,21 @@ def test_contract_statuses_and_their_blockers():
                             ({"okupasi_mapped": None}, "okupasi_mapping_not_run")]:
         d = decide(**{**ok, **change})
         assert d["status"] == STATUS_EXPLORATORY and blocker in d["blockers"], change
+    # a whole phrase that names a thing, not a work ("Perform test plans"), is held back
+    # under its own name, apart from a cut phrase (2026-11-22, the structure repair)
+    d = decide(**ok, names_work=False)
+    assert d["status"] == STATUS_EXPLORATORY and d["blockers"] == ["statement_names_no_work"]
+    # (the researcher, 2026-11-23) a general duty is held back the same way, and the
+    # switch gives contract-v1 back
+    from competency.contract import ContractConfig, GENERAL_DUTY_BLOCKER
+    ok = dict(group_status=VALID, n_postings=50, grounding=1.0, okupasi_mapped=True)
+    g = decide(**ok, too_general=True)
+    assert g["status"] == STATUS_EXPLORATORY and g["blockers"] == [GENERAL_DUTY_BLOCKER]
+    assert g["contract_version"] == "contract-v3" and GENERAL_DUTY_BLOCKER == "statement_too_general"
+    v1 = decide(**ok, too_general=True, cfg=ContractConfig(hold_back_general_duties=False))
+    assert v1["status"] != STATUS_EXPLORATORY and v1["blockers"] == []
+    assert decide(**ok)["blockers"] == []
+    assert "statement_is_a_fragment" in decide(**ok, fragment=True)["blockers"]
 
 
 def test_kkni_is_information_only_and_never_changes_status_or_order():
@@ -774,7 +995,8 @@ def test_a_generator_statement_is_judged_by_the_generators_evidence_filter():
     ok = dict(group_status=VALID, n_postings=10, grounding=0.1, okupasi_mapped=True)
     assert decide(**ok)["status"] == STATUS_EXPLORATORY          # lexical check: too abstract
     d = decide(**ok, grounding_passed=True)
-    assert d["status"] == STATUS_CANDIDATE and d["grounding_check"] == "generator_evidence_filter"
+    assert d["status"] == "eksploratif_menunggu_korpus" and d["blockers"] == [] and \
+        d["grounding_check"] == "generator_evidence_filter"
     d = decide(**{**ok, "grounding": 0.95}, grounding_passed=False)
     assert d["status"] == STATUS_EXPLORATORY
     assert d["blockers"] == ["statement_evidence_filter_failed"]
@@ -796,17 +1018,10 @@ def test_two_families_that_give_the_same_statement_on_the_same_level_become_one(
     add("Experience in web application development.", "web application development", 5)
     add("Maintain databases.", "Maintain databases", 3)
     ev = E.build_evidence(preds, sents)
-
-    def by_wording(items, cfg):                       # the clusterer splits by wording
-        verb = [i for i in items if i.text.startswith("Develop")]
-        noun = [i for i in items if i.text.startswith("web")]
-        db = [i for i in items if i.text.startswith("Maintain")]
-        return [SimpleNamespace(id=k, stream="hard_plus_knowledge", items=v, summary_label=k,
-                                top_terms=[k], cohesion_score=0.9)
-                for k, v in (("verb", verb), ("noun", noun), ("db", db))], {}
-    families, _ = group_evidence(ev, n[0], clusterer=by_wording)
-    for f in families:
-        f.status = VALID
+    # the families as a clusterer that splits by wording would give them (built directly:
+    # the grouping stage has its own tests and its own merging)
+    families = _families(ev, n[0], lambda e: ("verb" if e.text.startswith("Develop") else
+                                              "noun" if e.text.startswith("web") else "db"))
     parts, _ = ST.split_by_level(families, ev, n[0])
     assert sorted(S.deterministic_statement(p).text for p in parts if p.level == "create") == [
         "Develop web applications", "Develop web applications"]
@@ -829,11 +1044,33 @@ def test_two_families_that_give_the_same_statement_on_the_same_level_become_one(
         assert not ST.names_specific_work(generic), generic
 
 
+def test_demand_is_also_given_per_country_group_without_any_minimum():
+    """The researcher, 2026-12-03 (EXP-051): separate Indonesian figures beside the pooled
+    one; no minimum of Indonesian evidence, and no status depends on it."""
+    from competency import strata as SR
+    where = {**{f"i{k}": "indonesia" for k in range(10)}, **{f"a{k}": "asean" for k in range(5)},
+             **{f"o{k}": "oecd" for k in range(5)}}
+    out = SR.compute({"c1": ["i0", "i1", "o0"], "c2": ["a0", "o1", "o2", "x9"]}, where, where,
+                     {"c1": "eksploratif_menunggu_korpus", "c2": "eksploratif_menunggu_korpus"})
+    assert out["denominators"] == {"indonesia": 10, "asean": 5, "oecd": 5, "all": 20}
+    c1 = out["competencies"]["c1"]
+    assert c1["indonesia"]["n_postings"] == 2 and c1["indonesia"]["share"] == 0.2
+    assert c1["asean"]["n_postings"] == 0 and c1["oecd"]["share"] == 0.2
+    assert 0 < c1["indonesia"]["ci95"][0] < 0.2 < c1["indonesia"]["ci95"][1]
+    c2 = out["competencies"]["c2"]
+    assert c2["indonesia"]["n_postings"] == 0 and c2["unknown"] == {"n_postings": 1}
+    assert out["summary"]["candidates_with_no_indonesian_posting"] == 1
+    assert out["summary"]["candidates_with_fewer_than_5_indonesian_postings"] == 2
+    assert "no minimum" in out["rule"]
+
+
 def test_a_fragment_statement_cannot_be_a_candidate():
     ok = dict(group_status=VALID, n_postings=10, grounding=0.9, okupasi_mapped=True)
     d = decide(**ok, fragment=True)
     assert d["status"] == STATUS_EXPLORATORY and d["blockers"] == ["statement_is_a_fragment"]
-    assert decide(**ok)["status"] == STATUS_CANDIDATE
+    assert decide(**ok)["status"] == "eksploratif_menunggu_korpus"
+    assert decide(**ok, facts=StudyFacts(corpus_valid_for_indonesian_claim=True))["status"] == \
+        STATUS_CANDIDATE
 
 
 def test_formal_review_is_never_reached_without_the_three_human_facts():
@@ -1053,7 +1290,7 @@ def test_the_generator_describes_the_family_and_the_competencies_keep_their_own_
     (c,) = comps
     # the competency of the level keeps its verb + knowledge statement ...
     assert c["statement"]["text"] == "Develop REST APIs" and c["statement"]["method"] == \
-        "deterministic-v1"
+        S.RULE_METHOD == "deterministic-v2.3"
     # ... and the generator's paragraph describes the family it belongs to
     d = c["family"]["description"]
     assert d["text"].startswith("Develop REST APIs for internal services")
@@ -1101,7 +1338,8 @@ def test_two_stage_grouping_clusters_frequent_phrases_and_attaches_rare_ones():
     two = report["two_stage"]
     assert (two["n_tail_phrases"], two["n_phrases_attached"], two["n_evidence_attached"]) == (2, 1, 1)
     assert two["n_evidence_in_stage_1"] == 4 and report["n_evidence_left_ungrouped"] == 1
-    one_stage, r1 = group_evidence(ev, 6, GroupingConfig(), clusterer=_key_clusterer)
+    # grouping-v2 (EXP-038): the same-work merge joins the scalable variant; this line checks one stage only
+    one_stage, r1 = group_evidence(ev, 6, GroupingConfig(merge_same_work=False), clusterer=_key_clusterer)
     assert r1["two_stage"] is None and len(one_stage) == 3
 
 
@@ -1168,6 +1406,16 @@ def test_coverage_proposes_one_of_four_statuses_and_never_validates_itself():
     assert set(CV.COVERAGE_STATUSES) == {"tercakup_jelas", "tercakup_sebagian", "belum_tercakup",
                                          "masukan_pembaruan"}
     assert "not calibrated" in CV.CoverageConfig().thresholds_status
+    # coverage-v2 (2026-12-03): its switches are off by default, so SKKNI is audited as
+    # coverage-v1 audited it (tests/test_reference_coverage.py compares the two in full)
+    d = CV.CoverageConfig()
+    assert (d.text_source, d.match_on, d.version) == ("rule", "element", "coverage-v2")
+    assert d.capability_rule is False and d.update_input_from == "working_list"
+    assert s["coverage_version"] == "coverage-v2"
+    assert set(comps[0]["coverage"]["SKKNI"]) == {"proposed", "best_similarity", "matches",
+                                                  "validated_by_expert"}
+    assert set(comps[0]["coverage"]["SKKNI"]["matches"][0]) == {"ref_id", "title", "group",
+                                                                "similarity"}
 
 
 def test_school_curriculum_never_gets_the_update_input_status_and_empty_reference_is_safe():
@@ -1177,6 +1425,19 @@ def test_school_curriculum_never_gets_the_update_input_status_and_empty_referenc
     s = CV.audit(comps, [], "kosong", embedder=_TopicEmbedder())
     assert comps[0]["coverage"]["kosong"]["proposed"] == CV.MISSING and s["n_reference_units"] == 0
     assert CV.load_skkni_units() and CV.load_skkni_units()[0]["title"]
+    # a domain that stores its titles only in English is read too: until 2026-11-22 such
+    # rows were skipped and the audit saw 156 of the 446 units (EXP-039)
+    import json as _json
+    import tempfile as _tempfile
+    from pathlib import Path as _Path
+    with _tempfile.TemporaryDirectory() as d:
+        f = _Path(d) / "skkni.json"
+        f.write_text(_json.dumps({"a": [{"unit_code": "J.1", "unit_title": "Merancang basis data"}],
+                                  "b": [{"unit_code": "J.2", "unit_title_en": "Designing games"},
+                                        {"unit_code": "J.3"}]}), encoding="utf-8")
+        units = CV.load_skkni_units(f)
+    assert [(u["ref_id"], u["title"]) for u in units] == [("J.1", "Merancang basis data"),
+                                                          ("J.2", "Designing games")]
 
 
 def _with_cov(c, proposed, sim=0.5):
@@ -1359,7 +1620,7 @@ def test_unchecked_statement_is_used_but_its_problems_are_recorded():
     st = S.unchecked_llm_statement(g, lambda messages: raw)
     assert st.method == "llm-unchecked" and st.text == "Develop REST APIs using Kubernetes"
     assert st.grounding < 1.0 and any("would have been rejected" in n for n in st.notes)
-    assert S.llm_statement(g, lambda messages: raw).method == "deterministic-v1"
+    assert S.llm_statement(g, lambda messages: raw).method == S.RULE_METHOD
 
 
 # --------------------------------------------------------------------- figures
@@ -1435,6 +1696,892 @@ def test_lexicon_v2_is_v1_plus_traceable_onet_entries():
     assert [e for e, _ in B.derive("Atlassian JIRA")] == ["Atlassian JIRA", "JIRA !cs"]
     assert B.derive("C") == [] and B.is_generic_kind("Web application framework")
     assert not B.is_generic_kind("Cascading style sheets CSS")
+
+
+# ---------------------------------------------- structure reading v2 (EXP-038)
+# Every phrase below is invented for the test; none is taken from a posting.
+def _corpus(items):
+    """Evidence from (sentence, [(span, tag)], times[, group]) items: each time is one
+    posting; postings that share `group` belong to one employer/template group."""
+    sents, preds, groups = {}, {}, {}
+    n = 0
+    for item in items:
+        text, spans, times = item[:3]
+        for _ in range(times):
+            n += 1
+            pid = f"u-{n:016x}"
+            sid = f"{pid}#000"
+            sents[sid] = {"text": text, "posting_id": pid}
+            preds[sid] = [make_pred(text, text.index(s), text.index(s) + len(s), t)
+                          for s, t in spans]
+            groups[pid] = item[3] if len(item) > 3 else pid
+    return E.build_evidence(preds, sents), n, groups
+
+
+def test_a_run_of_verbs_continues_only_across_a_joiner():
+    f = S.split_verb_object
+    # a verb form right after a verb opens the object: "test suites" is one noun
+    assert f("review and execute test suites") == (["review", "execute"], "test suites")
+    assert f("Design, build, and maintain automated test rigs") == (
+        ["design", "build", "maintain"], "automated test rigs")
+    assert f("Build secure and fast payment APIs") == (["build"], "secure and fast payment APIs")
+    # the reading of deterministic-v1 is one switch away (the ablation)
+    old = S.LEGACY_READING
+    assert f("review and execute test suites", rules=old) == (
+        ["review", "execute", "test"], "suites")
+    assert f("Build secure and fast payment APIs", rules=old)[0] == ["build", "secure"]
+    # a past participle that opens a phrase is a modifier, not the verb
+    assert f("automated reporting") == ([], "automated reporting")
+    assert f("automated reporting", rules=old) == (["automate"], "reporting")
+    # after a joiner, a word shaped like the run's verbs is a verb the table does not know
+    assert f("Troubleshoot and remedy outages") == (["troubleshoot"], "outages")
+    assert f("Troubleshoot and remedy outages", rules=old) == (["troubleshoot"], "remedy outages")
+    assert f("plan and refine together") == (["plan"], "together")
+    assert f("Build and continuously refine data pipelines") == (["build"], "data pipelines")
+    assert f("Membangun dan memaintain layanan internal") == (["membangun"], "layanan internal")
+    assert f("Develop and/or maintain internal portals") == (["develop", "maintain"],
+                                                            "internal portals")
+    # ... but not a noun: its suffix, or its different ending, says so
+    assert f("monitoring and traceability dashboards") == (["monitor"],
+                                                            "traceability dashboards")
+    # a noun made from a verb, joined to the verbs and followed by "of", is one more verb
+    assert f("Design and implementation of payment gateways") == (["design", "implement"],
+                                                                  "payment gateways")
+    # ... and one that ends the phrase is one more activity, not the object
+    assert f("Design and implementation") == ([], "Design and implementation")
+    assert f("Design and implementation", rules=old) == (["design"], "implementation")
+    assert f("Build and deployment scripts") == (["build"], "deployment scripts")
+    assert f("Plan, build and test") == ([], "Plan, build and test")      # no object
+    v = S.ReadingConfig()
+    assert v.version == S.RULE_METHOD == "deterministic-v2.3"
+    assert S.LEGACY_READING.version == "deterministic-v1"
+
+
+def test_an_indonesian_light_verb_keeps_its_language_and_no_verb_is_said_twice():
+    from competency import structure as ST
+    r = S.read_phrase("Melakukan review, pengujian, dan validasi data")
+    assert (r.verbs, r.how, r.light, r.nominal) == (("review",), "light+deverbal", "melakukan",
+                                                    "review")
+    # an English noun phrase ends at an Indonesian word
+    r = S.read_phrase("Melakukan ledger review sesuai jadwal")
+    assert (r.verbs, r.modifier, r.nominal) == (("review",), "ledger", "ledger review")
+    ev, n, _ = _corpus([("Tugas: Melakukan review terhadap modul.", [("Melakukan review", "SH")],
+                         4)])
+    fams = _families(ev, n, lambda e: "rev")
+    parts, _ = ST.split_by_level(fams, ev, n)
+    (part,) = parts
+    st = S.deterministic_statement(part)
+    assert st.text == "Melakukan review" and st.krathwohl == "evaluate"
+    # v1 read "review" as a second verb, found no object, read the phrase as English and
+    # put the default verb in front of the light verb
+    old, _ = ST.split_by_level(fams, ev, n, cfg=ST.LEGACY, reading=S.LEGACY_READING)
+    assert S.deterministic_statement(old[0], rules=S.LEGACY_READING).text == \
+        "Perform Melakukan review"
+    # a phrase that opens with a verb of its own is never given the default verb
+    g = _group([_m("Develop and maintain", "SH", 6), _m("dashboards", "SH", 2)])
+    st = S.deterministic_statement(g)
+    assert st.text == "Develop and maintain" and st.verb_source == "phrase as written"
+    assert S.is_fragment(st.text) and st.krathwohl == "not stated"
+    assert S.deterministic_statement(g, rules=S.LEGACY_READING).text == \
+        "Perform Develop and maintain"
+    # a knowledge term that opens like a verb keeps its default verb
+    assert S.deterministic_statement(_group([_m("design patterns", "KN")])).text == \
+        "Explain design patterns"
+
+
+def test_a_pair_the_corpus_writes_as_an_object_is_a_compound_noun():
+    from competency import structure as ST
+    ev, n, groups = _corpus([
+        ("Write test suites for the billing module.", [("Write test suites", "SH")], 3),
+        ("Maintain test suites daily.", [("Maintain test suites", "SH")], 2),
+        ("Strong test suites are a plus.", [("test suites", "SH")], 3),
+        ("Test applications before release.", [("Test applications", "SH")], 3)])
+    reader = ST.Reader(ev, ST.StructureConfig(), groups)
+    assert ("test", "suite") in reader.compounds and ("test", "application") not in reader.compounds
+    # (posting groups writing it as an object, opening a phrase where a verb is expected,
+    # ... where a noun is expected); after "Strong" the sentence does not say, so the pair
+    # decides: written as an object by 5 groups, opening a duty in none
+    assert reader.compound_support[("test", "suite")] == (5, 0, 0)
+    assert reader.noun_keys == {"test suites"}
+    assert reader.row("test suites") == ((), [], False, "none")          # no verb
+    assert reader.row("Test applications")[0] == ("test",)              # a verb and its object
+    assert ST.Reader(ev, ST.LEGACY).row("test suites")[0] == ("test",)    # v1
+    fams = _families(ev, n, lambda e: "tests")
+    parts, rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    by = {p.group_id: p for p in parts}
+    # "test suites" alone makes no evaluate-level competency "Test suites"
+    assert S.deterministic_statement(by["tests@C5"]).text == "Test applications"
+    assert by["tests@C5"].n_postings == 3
+    assert S.deterministic_statement(by["tests@C6"]).text == "Write test suites"
+    none = by["tests@none"]
+    assert none.cognitive["compound_nouns"] == ["test suite"]
+    assert none.cognitive["compound_noun_phrases"] == ["test suites"]
+    assert S.deterministic_statement(none).text == "Perform test suites"
+    assert rep["compound_nouns"]["n_pairs_written_as_an_object"] == 1
+    assert rep["compound_nouns"]["n_phrases_read_as_noun_phrases"] == 1
+    assert rep["compound_nouns"]["most_supported"][0]["pair"] == "test suite"
+    acted = rep["reading_rules_that_acted"]
+    assert acted["the phrase opens with a compound noun the corpus writes as an object"][
+        "n_units"] == 3
+    # a pair written as an object in fewer than `min_compound_groups` groups is no compound
+    strict = ST.StructureConfig(min_compound_groups=6)
+    assert ("test", "suite") not in ST.Reader(ev, strict, groups).compounds
+    assert ST.Reader(ev, strict, groups).row("test suites")[0] == ("test",)
+
+
+def test_a_compound_noun_is_read_by_where_its_phrase_stands_in_the_sentence():
+    from competency import structure as ST
+    ev, n, groups = _corpus([
+        # the pair is written as the object of other verbs by four employers
+        ("Build and maintain design kits for the team.", [("Build and maintain design kits",
+                                                           "SH")], 4),
+        # "design kits" stands where a noun is expected: after a preposition, in a list
+        ("Experience with design kits is a plus.", [("design kits", "SH")], 3),
+        ("Knowledge of icons, design kits and tokens.", [("design kits", "SH")], 2),
+        # a heading or a label is a noun phrase
+        ("Design Kits: shared components.", [("Design Kits", "SH")], 1),
+        # at the start of a duty, or after "you", it keeps its verb ("design" + "kits")
+        ("Design kits that scale across products.", [("Design kits that scale", "SH")], 3),
+        ("You design kits for every release.", [("design kits for every release", "SH")], 2),
+        # the same phrase as above, but where a verb is expected: read unit by unit
+        ("We design kits.", [("design kits", "SH")], 1)])
+    reader = ST.Reader(ev, ST.StructureConfig(), groups)
+    assert ("design", "kit") in reader.compounds
+    assert reader.noun_keys == {"design kits"}
+    # (groups where a verb is expected, groups where a noun is): "We" against "with" and
+    # the heading; the list ("icons, design kits") does not say, it follows the vote
+    assert reader.noun_key_votes["design kits"] == (1, 4)
+    assert reader.compound_support[("design", "kit")] == (4, 6, 4)
+    units = [e for e in ev if e.key == "design kits"]
+    assert sorted(reader.noun_reading(e) for e in units) == [False] + [True] * 6
+    we = next(e for e in units if e.sentence_text.startswith("We"))
+    assert reader.row(we.text, reader.noun_reading(we))[0] == ("design",)
+    assert reader.row("design kits")[0] == ()                         # a noun phrase
+    assert reader.row("Design Kits")[0] == ()
+    assert reader.row("Design kits that scale")[0] == ("design",)     # a verb and its object
+    assert reader.row("design kits for every release")[0] == ("design",)
+    # the switch off: every one of them is a verb and its object
+    off = ST.Reader(ev, ST.StructureConfig(compound_nouns=False), groups)
+    assert off.row("design kits")[0] == ("design",) and not off.noun_keys
+    pos = {(e.text, e.sentence_text[:4]): ST.phrase_position(e) for e in ev}
+    assert pos[("Build and maintain design kits", "Buil")] == "verb"
+    assert pos[("Design Kits", "Desi")] == "noun"
+    assert pos[("design kits for every release", "You ")] == "verb"
+    assert pos[("design kits", "Expe")] == "noun" and pos[("design kits", "Know")] == "?"
+    # after "to" a phrase may be an infinitive or follow a preposition, and after a
+    # preposition an -ing form may be a gerund: the sentence does not say
+    ev2, _, _ = _corpus([("Ability to design kits.", [("design kits", "SH")], 1),
+                         ("Experience in testing kits.", [("testing kits", "SH")], 1),
+                         ("Review the design kits.", [("design kits", "SH")], 1)])
+    assert [ST.phrase_position(e) for e in ev2] == ["?", "?", "noun"]
+    # the statement of the part without a level reads only the voted phrases as nouns
+    fams = _families(ev, n, lambda e: "kits")
+    parts, rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    by = {p.group_id: p for p in parts}
+    assert by["kits@none"].cognitive["compound_noun_phrases"] == ["design kits"]
+    assert "compound_noun_phrases" not in by["kits@C6"].cognitive
+    assert S.deterministic_statement(by["kits@C6"]).text == "Design kits"
+    assert by["kits@C6"].n_postings == 10               # 4 + 3 + 2 + 1: verb-led phrases only
+    assert rep["compound_nouns"]["n_units_read_as_noun_phrases"] == 6
+
+
+def test_the_object_reads_past_of_after_a_word_of_part_and_keeps_terms_with_as():
+    from competency import structure as ST
+    oc = ST.object_chunk
+    assert oc("parts of the onboarding process", False) == ["onboarding", "process"]
+    assert oc("a wide range of payment options", False) == ["payment", "options"]
+    # a noun of knowing is not read past (review of EXP-038): the verb does not act on what
+    # is known; "of compilers" stays its complement
+    assert oc("deep knowledge of compilers", False) == ["deep", "knowledge", "of", "compilers"]
+    assert oc("the causes of outages and their impact", False) == ["causes", "of", "outages"]
+    # a determiner after "of" is not part of the complement, which is an object's length
+    assert oc("the integrity of our ledger process", False) == [
+        "integrity", "of", "ledger", "process"]
+    assert oc("causes of slow nightly ledger batch jobs", False) == [
+        "causes", "of", "nightly", "ledger", "batch", "jobs"]
+    assert oc("infrastructure as code with modules", False) == ["infrastructure", "as", "code"]
+    assert oc("features as needed", False) == ["features"]
+    assert oc("of the ledger services", False) == ["ledger", "services"]
+    assert oc("infrastruktur sebagai kode", True) == ["infrastruktur", "sebagai", "kode"]
+    # v1 cut at the first "of" and "as"
+    assert oc("parts of the onboarding process", False, ST.LEGACY) == ["parts"]
+    assert oc("infrastructure as code with modules", False, ST.LEGACY) == ["infrastructure"]
+    cfg = ST.StructureConfig()
+    rows = [(f"p{i}", ["analyze"], oc("the causes of outages", False), False) for i in range(3)]
+    rows += [("p9", ["analyze"], oc("causes", False), False)]
+    rows += [(f"q{i}", ["implement"], oc("infrastructure as code", False), False)
+             for i in range(2)]
+    found = ST.shared_objects(rows, 10, cfg)
+    assert [(k["text"], k["n_postings"]) for k in found] == [("causes of outages", 4),
+                                                             ("infrastructure as code", 2)]
+    # the head is the word before "of": the complement does not count as the head
+    assert ST.shared_objects(rows[:4], 10, ST.LEGACY)[0]["text"] == "causes"
+
+
+def test_the_shared_object_is_counted_by_posting_groups_with_conjuncts_and_plurals():
+    from competency import structure as ST
+    cfg = ST.StructureConfig()
+    oc, conj = ST.object_chunk, ST.object_conjuncts
+    # one employer's template in six postings against four employers
+    rows = [(f"t{i}", ["build"], oc("billing widgets", False), False, "employer-T") for i in range(6)]
+    rows += [(f"e{i}", ["build"], oc("payment dashboards", False), False, f"employer-{i}")
+             for i in range(4)]
+    assert ST.shared_objects(rows, 10, cfg)[0]["text"] == "payment dashboards"
+    assert ST.shared_objects(rows, 10, cfg)[0]["n_posting_groups"] == 4
+    assert ST.shared_objects(rows, 10, ST.LEGACY)[0]["text"] == "billing widgets"     # v1
+    # singular and plural are one head
+    rows = [(f"a{i}", ["design"], oc("ledger", False), False) for i in range(2)]
+    rows += [(f"b{i}", ["design"], oc("ledgers", False), False) for i in range(2)]
+    rows += [(f"c{i}", ["design"], oc("widgets", False), False) for i in range(3)]
+    got = ST.shared_objects(rows, 10, cfg)[0]
+    assert (got["text"], got["n_postings"]) in (("ledger", 4), ("ledgers", 4))
+    assert ST.shared_objects(rows, 10, ST.LEGACY)[0]["text"] == "widgets"
+    # a coordinated object is credited to each conjunct that is a noun phrase of its own
+    assert conj("REST endpoints and partner webhooks", False) == [["REST", "endpoints"],
+                                                                  ["partner", "webhooks"]]
+    assert conj("ledger logic and endpoints", False) == [["ledger", "logic"], ["endpoints"]]
+    assert conj("web and desktop clients", False) == [["web", "and", "desktop", "clients"]]
+    assert conj("clean, tested and documented code", False) == [
+        ["clean", "tested", "and", "documented", "code"]]
+    assert conj("REST endpoints and partner webhooks", False, ST.LEGACY) == [
+        ["REST", "endpoints", "and", "partner", "webhooks"]]
+    rows = [(f"t{i}", ["build"], c, False, "employer-T") for i in range(5)
+            for c in conj("REST endpoints and partner webhooks", False)]
+    rows += [(f"o{i}", ["build"], oc("REST endpoints", False), False, f"other-{i}") for i in range(2)]
+    first = ST.shared_objects(rows, 7, cfg)[0]
+    assert (first["text"], first["n_posting_groups"], first["n_postings"]) == (
+        "REST endpoints", 3, 7)
+    # an object that ends in an adjective was cut before its noun: no object
+    assert oc("well-structured, detailed", False) == [] and oc("clean", False) == []
+    assert oc("clean, tested and documented code", False)[-1] == "code"
+    assert oc("detailed", False, ST.LEGACY) == ["detailed"]
+    assert S.is_fragment("Create detailed") and not S.is_fragment("Build distributed systems")
+    assert not S.is_fragment("Create detailed", rules=S.LEGACY_READING)
+    assert not S.is_fragment("Optimize page speed")
+    # the words before an object are listed by groups: they tell kinds of it apart
+    rows = [(f"w{i}", ["build"], oc("web portals", False), False, f"g{i}") for i in range(3)]
+    rows += [(f"m{i}", ["build"], oc("partner portals", False), False, f"h{i}") for i in range(2)]
+    rows += [(f"a{i}", ["build"], oc("admin portals", False), False, f"k{i}") for i in range(2)]
+    obj = ST.shared_objects(rows, 7, cfg)[0]
+    assert obj["text"] == "portals" and obj["modifiers"][0] == {
+        "text": "web", "n_posting_groups": 3, "n_postings": 3, "form": "web"}
+    assert [m["text"] for m in obj["modifiers"]] == ["web", "admin", "partner"]
+
+
+def test_a_noun_label_names_the_statement_only_where_nouns_are_most_of_the_units():
+    from competency import structure as ST
+    # the label's four postings are one template: it does not outnumber the objects' groups
+    items = [("Experience in pipeline scripting.", [("pipeline scripting", "SH")], 4, "tmpl"),
+             ("Write deployment manifests.", [("Write deployment manifests", "SH")], 2),
+             ("Write release checklists.", [("Write release checklists", "SH")], 2),
+             ("Write onboarding guides.", [("Write onboarding guides", "SH")], 2)]
+    ev, n, groups = _corpus(items)
+    fams = _families(ev, n, lambda e: "scripts")
+    (part,), rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    label = part.cognitive["nominal_label"]
+    assert label["text"] == "pipeline scripting" and label["names_the_statement"] is False
+    assert label["share_of_units_named_by_a_noun"] == 0.4
+    assert S.deterministic_statement(part).text.startswith("Write ")
+    assert rep["noun_labels_not_naming_the_statement"]["n"] == 1
+    # v1: the label won because its postings outnumber those of any one object
+    (old,), _ = ST.split_by_level(fams, ev, n, posting_group=groups, cfg=ST.LEGACY)
+    assert S.deterministic_statement(old).text == "Perform pipeline scripting"
+    # where noun units are the majority, the label names the statement
+    ev2, n2, groups2 = _corpus([items[0][:2] + (7,)] + items[1:])
+    fams2 = _families(ev2, n2, lambda e: "scripts")
+    (part2,), _ = ST.split_by_level(fams2, ev2, n2, posting_group=groups2)
+    assert S.deterministic_statement(part2).text == "Perform pipeline scripting"
+    # (review of EXP-038) a label in at least twice the posting groups of the first object
+    # names the statement even where noun units are fewer: 4 groups against 2
+    ev3, n3, groups3 = _corpus([items[0][:3]] + items[1:])
+    fams3 = _families(ev3, n3, lambda e: "scripts")
+    (part3,), rep3 = ST.split_by_level(fams3, ev3, n3, posting_group=groups3)
+    lab = part3.cognitive["nominal_label"]
+    assert lab["share_of_units_named_by_a_noun"] == 0.4 and lab["names_it_by_its_posting_groups"]
+    assert S.deterministic_statement(part3).text == "Perform pipeline scripting"
+    assert rep3["n_noun_labels_naming_the_statement_by_posting_groups"] == 1
+    (part4,), _ = ST.split_by_level(fams3, ev3, n3, posting_group=groups3,
+                                    cfg=ST.StructureConfig(noun_label_wins_by_groups=False))
+    assert S.deterministic_statement(part4).text.startswith("Write ")
+    # ... and, when the first object names no work ("expertise"), a label in half its groups
+    ev5, n5, groups5 = _corpus([
+        ("Experience in ledger migration.", [("ledger migration", "SH")], 2),
+        ("Apply expertise daily.", [("Apply expertise", "SH")], 3),
+        ("Apply rules to ledgers.", [("Apply rules", "SH")], 1)])
+    fams5 = _families(ev5, n5, lambda e: "recon")
+    (part5,), _ = ST.split_by_level(fams5, ev5, n5, posting_group=groups5)
+    assert part5.knowledge_objects[0]["text"] == "expertise"
+    assert part5.cognitive["nominal_label"]["names_it_by_its_posting_groups"]
+    assert S.deterministic_statement(part5).text == "Perform ledger migration"
+
+
+def test_a_general_statement_links_no_families():
+    from competency import structure as ST
+    for general in ("Maintain standards", "Build relationships", "Develop skills",
+                    "Optimize performance", "Perform essential functions", "Support team",
+                    "Improve user experience", "Build scalable systems", "Create culture"):
+        assert not ST.names_specific_work(general), general
+    for specific in ("Develop web applications", "Maintain databases", "Write code",
+                     "Analyse requirements", "Perform unit testing"):
+        assert ST.names_specific_work(specific), specific
+    # v1's narrower list let these through
+    assert ST.names_specific_work("Maintain standards", wide=False) is True
+    assert ST.names_specific_work("Build relationships", wide=False) is True
+    assert ST.names_specific_work("Develop solutions", wide=False) is False
+    assert ST.GENERIC_NOUNS < ST.WIDE_GENERAL_NOUNS
+    ev, n, _ = _corpus([("Build relationships with vendors.", [("Build relationships", "SH")], 3),
+                        ("Build relationships across units.", [("Build relationships", "SH")], 3)])
+    fams = _families(ev, n, lambda e: "a" if "vendors" in e.sentence_text else "b")
+    parts, _ = ST.split_by_level(fams, ev, n)
+    merged, rep = ST.merge_same_statement(fams, parts, ev, n)
+    assert len(merged) == 2 and rep["n_families_merged_away"] == 0
+    assert rep["n_parts_whose_statement_is_too_general_to_link"] == 2
+    assert rep["statements_too_general_to_link"][0]["statement"] == "Build relationships"
+    old, rep_old = ST.merge_same_statement(fams, parts, ev, n, cfg=ST.LEGACY)
+    assert len(old) == 1 and rep_old["n_families_merged_away"] == 1          # v1 merged them
+
+
+def _cand(cid, text, obj, *, mods=(), tools=(), code="C6", status=STATUS_CANDIDATE,
+          groups=30, language="en"):
+    return {"competency_id": cid, "cognitive": {"code": code},
+            "statement": {"text": text, "verb": text.split()[0].lower(), "object": obj,
+                          "object_source": "knowledge", "language": language, "notes": []},
+            "contract": {"status": status},
+            "evidence": {"knowledge_objects": [{
+                "text": obj, "n_postings": groups + 5, "n_posting_groups": groups,
+                "verbs": [text.split()[0].lower()],
+                "modifiers": [{"text": m, "n_posting_groups": g, "n_postings": g}
+                              for m, g in mods]}],
+                "technologies": [{"text": t, "n_postings": k} for t, k in tools]}}
+
+
+def test_two_review_candidates_on_one_level_do_not_keep_the_same_statement():
+    from competency import structure as ST
+    comps = [
+        # told apart by a modifier its own phrases share and the others' do not
+        _cand("a", "Develop applications", "applications",
+              mods=[("web", 9), ("scalable", 12), ("java-based", 10)]),
+        # its modifiers are a tool name and a quality word: told apart by its tools' area
+        _cand("b", "Develop applications", "applications", mods=[("java-based", 8)],
+              tools=[("MySQL", 10), ("MongoDB", 6)]),
+        # nothing tells it apart: it keeps the plain statement, now its own
+        _cand("c", "Develop applications", "applications"),
+        # an exploratory competency is not a review candidate: untouched
+        _cand("x", "Develop applications", "applications", mods=[("web", 9)],
+              status=STATUS_EXPLORATORY),
+        # two more candidates with nothing of their own: they stay equal and are recorded
+        _cand("d", "Maintain portals", "portals", code="C3"),
+        _cand("e", "Maintain portals", "portals", code="C3")]
+    rep = ST.distinguish_same_statements(comps)
+    by = {c["competency_id"]: c["statement"] for c in comps}
+    assert by["a"]["text"] == "Develop web applications"
+    assert by["a"]["distinguished_by"]["modifier"] == "web"
+    assert by["a"]["text_before"] == "Develop applications"
+    # the modifier becomes part of the statement's object; the area of the tools does not
+    assert (by["a"]["object"], by["a"]["object_before"]) == ("web applications", "applications")
+    assert by["b"]["text"] == "Develop applications (database management system)"
+    assert by["b"]["object"] == "applications" and "object_before" not in by["b"]
+    assert by["b"]["distinguished_by"]["onet_commodity_title"] == \
+        "Data base management system software"
+    assert by["c"]["text"] == "Develop applications" and "same_statement_as" not in by["c"]
+    assert by["x"]["text"] == "Develop applications"
+    assert by["d"]["same_statement_as"] == ["e"] and by["e"]["same_statement_as"] == ["d"]
+    assert (rep["n_sets_with_the_same_statement"], rep["n_competencies_in_them"]) == (2, 5)
+    assert (rep["n_told_apart_by_a_modifier"], rep["n_told_apart_by_the_area_of_their_tools"],
+            rep["n_left_equal"]) == (1, 1, 2)
+    assert rep["pairs_left_equal"] == [{"statement": "Maintain portals", "level": "C3",
+                                        "competency_ids": ["d", "e"]}]
+    # a new statement that another candidate already has is not used
+    comps = [_cand("f", "Develop web applications", "web applications"),
+             _cand("g", "Develop applications", "applications", mods=[("web", 9), ("kiosk", 5)]),
+             _cand("h", "Develop applications", "applications")]
+    ST.distinguish_same_statements(comps)
+    assert comps[1]["statement"]["text"] == "Develop kiosk applications"
+    # an Indonesian object takes the modifier after its head
+    comps = [_cand("i", "Mengembangkan aplikasi", "aplikasi", mods=[("seluler", 6)],
+                   language="id"),
+             _cand("j", "Mengembangkan aplikasi", "aplikasi", language="id")]
+    ST.distinguish_same_statements(comps)
+    assert comps[0]["statement"]["text"] == "Mengembangkan aplikasi seluler"
+    # switched off: nothing changes, the sets are listed in the report only
+    comps = [_cand("k", "Develop applications", "applications", mods=[("web", 9)]),
+             _cand("l", "Develop applications", "applications")]
+    rep = ST.distinguish_same_statements(comps, ST.LEGACY)
+    assert [c["statement"]["text"] for c in comps] == ["Develop applications"] * 2
+    assert rep["n_sets_with_the_same_statement"] == 1 and rep["n_told_apart_by_a_modifier"] == 0
+    assert "same_statement_as" not in comps[0]["statement"]
+    # the modifier is written as the postings most often write it; a competency whose
+    # statement is a noun label (no object of its own) is compared without failing
+    comps = [_cand("u1", "Integrate applications", "applications", mods=[("llm-powered", 6)]),
+             _cand("u2", "Integrate applications", "applications")]
+    comps[0]["evidence"]["knowledge_objects"][0]["modifiers"][0]["form"] = "LLM-powered"
+    comps[1]["statement"]["object_source"] = "noun phrase"
+    ST.distinguish_same_statements(comps)
+    assert comps[0]["statement"]["text"] == "Integrate LLM-powered applications"
+    assert comps[0]["statement"]["distinguished_by"]["modifier"] == "llm-powered"
+
+
+def test_the_area_of_the_tools_does_not_make_a_goal_name_work():
+    from competency import STATUS_READY
+    from competency import structure as ST
+    # "Maintain standards" twice, with tools of different O*NET areas: the area would make a
+    # goal look like specific work, so both stay equal and are recorded
+    comps = [_cand("s1", "Maintain standards", "standards", code="C3",
+                   tools=[("MySQL", 10), ("MongoDB", 6)]),
+             _cand("s2", "Maintain standards", "standards", code="C3", tools=[("Linux", 9)])]
+    rep = ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == ["Maintain standards"] * 2
+    assert rep["n_not_given_an_area_because_the_object_names_no_work"] == 2
+    assert rep["n_left_equal"] == 2 and comps[0]["statement"]["same_statement_as"] == ["s2"]
+    # an object that names a made thing takes the area of its tools
+    comps = [_cand("p1", "Maintain portals", "portals", code="C3",
+                   tools=[("MySQL", 10), ("MongoDB", 6)]),
+             _cand("p2", "Maintain portals", "portals", code="C3", tools=[("Tableau", 9)])]
+    rep = ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == [
+        "Maintain portals (database management system)",
+        "Maintain portals (business intelligence and data analysis)"]
+    # ... when its tools are named in enough of its postings: 16 tool mentions do not make
+    # a 400-posting competency database work
+    comps = [_cand("q1", "Maintain portals", "portals", code="C3",
+                   tools=[("MySQL", 10), ("MongoDB", 6)]),
+             _cand("q2", "Maintain portals", "portals", code="C3", tools=[("Tableau", 9)])]
+    comps[0]["n_postings"] = 400
+    ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == [
+        "Maintain portals", "Maintain portals (business intelligence and data analysis)"]
+    # a class of tools used in any software work, or one that mixes areas, names no area:
+    # languages (Java), version control (Git), operating systems (iOS beside Linux)
+    comps = [_cand("w1", "Maintain portals", "portals", code="C3",
+                   tools=[("Java", 20), ("Git", 12)]),
+             _cand("w2", "Maintain portals", "portals", code="C3",
+                   tools=[("iOS", 9), ("Linux", 9)])]
+    rep = ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == ["Maintain portals"] * 2
+    assert "Operating system software" in rep["settings"]["classes_left_out"]
+    assert rep["n_left_equal"] == 2
+    # ... but its tools still count in the share: a few web tools beside many mobile
+    # platform mentions do not make the work web work
+    comps = [_cand("m1", "Maintain portals", "portals", code="C3",
+                   tools=[("iOS", 9), ("Android", 8), ("React", 5)]),
+             _cand("m2", "Maintain portals", "portals", code="C3", tools=[("MySQL", 10)])]
+    ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == [
+        "Maintain portals", "Maintain portals (database management system)"]
+    # the area step has its own switch: off, only a competency's own modifiers tell it apart
+    comps = [_cand("o1", "Maintain portals", "portals", code="C3", tools=[("Tableau", 9)]),
+             _cand("o2", "Maintain portals", "portals", code="C3", tools=[("MySQL", 10)])]
+    rep = ST.distinguish_same_statements(
+        comps, ST.StructureConfig(distinguish_by_tool_area=False))
+    assert [c["statement"]["text"] for c in comps] == ["Maintain portals"] * 2
+    assert rep["n_left_equal"] == 2
+    # a competency ready for formal review is a review candidate too
+    comps = [_cand("r1", "Build kiosks", "kiosks", status=STATUS_READY, mods=[("payment", 6)]),
+             _cand("r2", "Build kiosks", "kiosks")]
+    rep = ST.distinguish_same_statements(comps)
+    assert rep["n_candidates"] == 2 and comps[0]["statement"]["text"] == "Build payment kiosks"
+    # an O*NET title keeps the capitals of its acronym
+    assert ST.area_words("Enterprise resource planning ERP software") == \
+        "enterprise resource planning ERP"
+
+
+def test_the_head_of_an_object_is_a_noun_and_adverbs_are_not_part_of_it():
+    from competency import structure as ST
+    oc = ST.object_chunk
+    assert oc("ledger tasks effectively", False) == ["ledger", "tasks"]
+    assert oc("ledger tasks quickly and effectively", False) == ["ledger", "tasks"]
+    assert oc("together", False) == [] and oc("independently", False) == []
+    assert oc("the causes of outages promptly", False) == ["causes", "of", "outages"]
+    assert oc("product family", False) == ["product", "family"]     # a noun in -ly
+    # a quality noun is a noun ("ledger quality"); a quality adjective is not ("ledger clean")
+    assert oc("ledger quality", False) == ["ledger", "quality"]
+    assert oc("ledger reliability", False) == ["ledger", "reliability"]
+    assert oc("high-quality", False) == [] and oc("ledger clean", False) == []
+    assert oc("ledger tasks effectively", False, ST.LEGACY) == ["ledger", "tasks", "effectively"]
+    # "plan and refine together": the unknown verb is not the object, nor is the adverb
+    ev, n, groups = _corpus([
+        ("We plan and refine together.", [("plan and refine together", "SH")], 4, "tpl"),
+        ("Plan sprint backlogs.", [("Plan sprint backlogs", "SH")], 2)])
+    fams = _families(ev, n, lambda e: "plan")
+    parts, _ = ST.split_by_level(fams, ev, n, posting_group=groups)
+    (part,) = [p for p in parts if p.level]
+    assert [k["text"] for k in part.knowledge_objects] == ["sprint backlogs"]
+    assert S.deterministic_statement(part).text == "Plan sprint backlogs"
+    # a capitalised word after a joiner is a name, not a verb the table does not know
+    assert S.split_verb_object("design and Quillo dashboards") == (["design"], "Quillo dashboards")
+    assert S.split_verb_object("design and refine dashboards") == (["design"], "dashboards")
+    # ... and a list of verbs the table does not all know names no work: a fragment
+    assert S.is_fragment("Plan and refine") and S.is_fragment("Designing or refining")
+    assert not S.is_fragment("Plan and refine", rules=S.LEGACY_READING)
+    assert not S.is_fragment("Plan and refine dashboards")
+    assert not S.is_fragment("Design and test software")
+    # a verb of the table that is also a work-noun is a verb right after a joiner: a list
+    # of verbs as written names no work ("Train and support", "Plan and design") ...
+    for verbs_only in ("Train and support", "Plan and design", "Analyse and design"):
+        assert S.is_fragment(verbs_only), verbs_only
+        assert not S.is_fragment(verbs_only, rules=S.LEGACY_READING), verbs_only
+    # ... but the word right after a joined verb opens its object
+    assert not S.is_fragment("Review and approve schemas")
+    assert not S.is_fragment("Manage design and development")      # work-nouns name work
+    assert not S.is_fragment("Perform debugging, troubleshooting")
+    assert S.is_fragment("Creates, reviews, tunes, debugs")
+    assert S.is_fragment("Write and maintain clean")                 # cut before its noun
+
+
+def test_a_noun_phrase_takes_its_modifier_as_object_only_when_the_corpus_says_so_often():
+    from competency import structure as ST
+    ev, n, groups = _corpus([
+        # 120 postings write the noun phrase; two cut spans write verb + modifier
+        ("Budget for partner development.", [("partner development", "SH")], 120),
+        ("We develop partner.", [("develop partner", "SH")], 2),
+        # 5 postings write the noun phrase, 3 the verb with the same object
+        ("Experience in kiosk development.", [("kiosk development", "SH")], 5),
+        ("Develop kiosks for stores.", [("Develop kiosks", "SH")], 3)])
+    reader = ST.Reader(ev, ST.StructureConfig(), groups)
+    assert reader.row("partner development") == (("develop",), [], False, "unconfirmed")
+    assert reader.row("kiosk development") == (("develop",), ["kiosks"], False, "confirmed")
+    assert reader.too_rare_to_confirm == 1
+    # v1 confirmed the modifier from any two postings
+    assert ST.Reader(ev, ST.LEGACY).row("partner development")[1:] == (
+        ["partner"], False, "confirmed")
+    fams = _families(ev, n, lambda e: "dev")
+    parts, rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    (part,) = [p for p in parts if p.level]
+    assert S.deterministic_statement(part).text == "Perform partner development"
+    assert rep["n_noun_phrases_not_confirmed_by_too_few_verb_object_spans"] == 1
+
+
+def test_a_compound_noun_is_an_english_pair_of_content_words():
+    from competency import structure as ST
+    ev, n, groups = _corpus([
+        ("Write test suites daily.", [("Write test suites", "SH")], 2),
+        ("Maintain test suites.", [("Maintain test suites", "SH")], 2),
+        # after an Indonesian verb the noun phrase is head-first: not an English compound
+        ("Melakukan review modul secara rutin.", [("Melakukan review modul", "SH")], 4),
+        # a preposition is never the second word of a compound
+        ("Create designs based on sketches.", [("Create designs based on sketches", "SH")], 4)])
+    reader = ST.Reader(ev, ST.StructureConfig(), groups)
+    assert ("test", "suite") in reader.compounds
+    assert ("review", "modul") not in reader.compounds
+    assert ("designs", "based") not in reader.compounds
+
+
+def test_every_reading_repair_off_gives_back_the_v1_statements():
+    """The ablation: structure.LEGACY with statement.LEGACY_READING is the previous
+    reading (on run e0_pool_all_v9 it gave back all 943 stored statements, EXP-038)."""
+    from competency import structure as ST
+    ev, n, groups = _corpus([
+        ("Review and execute test suites.", [("Review and execute test suites", "SH")], 3),
+        ("Strong test suites.", [("test suites", "SH")], 2),
+        ("Write test suites.", [("Write test suites", "SH")], 2)])
+    fams = _families(ev, n, lambda e: "t")
+    old, _ = ST.split_by_level(fams, ev, n, posting_group=groups, cfg=ST.LEGACY,
+                               reading=S.LEGACY_READING)
+    new, rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    old_st = {p.group_id: S.deterministic_statement(p, rules=S.LEGACY_READING).text for p in old}
+    new_st = {p.group_id: S.deterministic_statement(p).text for p in new}
+    # v1: "test" was a third verb, so every phrase lost its object to "suites" and all of
+    # them made an evaluate-level "Test suites"
+    assert old_st == {"t@C6": "Write suites", "t@C5": "Test suites", "t@C3": "Execute suites"}
+    assert new_st == {"t@C6": "Write test suites", "t@C5": "Review test suites",
+                      "t@C3": "Execute test suites", "t@none": "Perform test suites"}
+    assert rep["structure_version"] == ST.STRUCTURE_VERSION == "verb-knowledge-v2.1"
+    assert rep["counted_by"] == "posting groups"
+    rep_a = ST.annotate(fams, ev, posting_group=groups)
+    assert rep_a["objects_counted_by"] == "posting groups" and rep_a["switches"][
+        "compound_nouns"] is True
+    assert ST.annotate(fams, ev, ST.LEGACY)["objects_counted_by"] == "postings"
+    assert ST.LEGACY.version == "verb-knowledge-v1"
+
+
+def test_an_object_ends_where_a_clause_begins_and_a_pronoun_is_no_object():
+    from competency import structure as ST
+    oc = ST.object_chunk
+    # a subject pronoun, a relative word or a subordinating conjunction opens a clause: its
+    # verb is never the object (EXP-038, rule c)
+    assert oc("the way they render", False) == ["way"]
+    assert oc("ledger widgets once they ship", False) == ["ledger", "widgets"]
+    assert oc("kiosks you love", False) == ["kiosks"]
+    assert oc("modul kami", True) == ["modul"]
+    # a pronoun points to something named elsewhere: no object
+    for pronoun in ("them", "it", "everything", "what's next", "how we work"):
+        assert oc(pronoun, False) == [], pronoun
+    assert oc("IT", False) == ["IT"]                  # written in capitals: a field, a name
+    off = ST.StructureConfig(pronoun_or_clause_is_not_an_object=False)
+    assert oc("them", False, off) == ["them"]
+    assert oc("the way they render", False, ST.LEGACY) == ["way", "they", "render"]
+    # through a family: "Benchmark them" gives no object, so it cannot name the statement
+    ev, n, groups = _corpus([("Benchmark them weekly.", [("Benchmark them", "SH")], 5),
+                             ("Benchmark ledger rules.", [("Benchmark ledger rules", "SH")], 3)])
+    fams = _families(ev, n, lambda e: "bench")
+    (part,), rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    assert S.deterministic_statement(part).text == "Benchmark ledger rules"
+    assert rep["reading_rules_that_acted"]["a pronoun is not an object"]["n_units"] == 5
+    (old,), _ = ST.split_by_level(fams, ev, n, posting_group=groups, cfg=ST.LEGACY)
+    assert S.deterministic_statement(old).text == "Benchmark them"                # v1
+
+
+def test_an_object_of_one_adjective_shaped_word_was_cut_before_its_noun():
+    from competency import structure as ST
+    oc = ST.object_chunk
+    for cut in ("manual", "conceptual", "seamless", "native", "strong", "next", "the future"):
+        assert oc(cut, False) == [], cut
+    # nouns with an adjective's ending, plurals, objects of two words and technology names
+    # are objects
+    for kept in ("initiative", "deliverable", "archive", "portals", "user manual", "Ansible",
+                 "analytics"):
+        assert oc(kept, False) != [], kept
+    assert ST.looks_like_an_adjective("continuous")
+    assert not ST.looks_like_an_adjective("objectives") and not ST.looks_like_an_adjective("ansible")
+    assert oc("manual", False, ST.StructureConfig(lone_adjective_is_not_an_object=False)) == [
+        "manual"]
+    assert oc("manual", False, ST.LEGACY) == ["manual"]
+    # through a family: a span cut after its adjective no longer names the statement
+    ev, n, groups = _corpus([
+        ("Perform comparative and statistical checks.", [("Perform comparative", "SH")], 5),
+        ("Perform ledger audits.", [("Perform ledger audits", "SH")], 3)])
+    fams = _families(ev, n, lambda e: "perform")
+    (part,), rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    assert S.deterministic_statement(part).text == "Perform ledger audits"
+    acted = rep["reading_rules_that_acted"]
+    assert acted["an object of one adjective-shaped word was cut before its noun"]["n_units"] == 5
+    (old,), _ = ST.split_by_level(fams, ev, n, posting_group=groups, cfg=ST.LEGACY)
+    assert S.deterministic_statement(old).text == "Perform comparative"           # v1
+    # the statement side: a verb and one adjective-shaped word or adverb is a fragment
+    for cut in ("Build strong", "Perform functional", "Apply today", "Operate global"):
+        assert S.is_fragment(cut) and not S.is_fragment(cut, rules=S.LEGACY_READING), cut
+    for whole in ("Develop firmware", "Perform debugging", "Improve reliability",
+                  "Manage initiatives", "Configure Ansible", "Maintain archive",
+                  "Mengembangkan aplikasi"):
+        assert not S.is_fragment(whole), whole
+
+
+def test_a_kind_noun_tells_two_competencies_apart_and_relatives_show_the_new_statement():
+    from competency import structure as ST
+    comps = [_cand("k1", "Troubleshoot issues", "issues", code="C4",
+                   mods=[("software", 9), ("existing", 12)]),
+             _cand("k2", "Troubleshoot issues", "issues", code="C4", mods=[("database", 6)])]
+    relatives = [{"competency_id": "k1", "statement": "Troubleshoot issues"},
+                 {"competency_id": "k2", "statement": "Troubleshoot issues"}]
+    for c in comps:
+        c["family"] = {"competencies": relatives}
+    rep = ST.distinguish_same_statements(comps)
+    # "software" names a kind of artefact: it tells them apart; "existing" never does
+    assert [c["statement"]["text"] for c in comps] == [
+        "Troubleshoot software issues", "Troubleshoot database issues"]
+    assert [r["statement"] for r in relatives] == [
+        "Troubleshoot software issues", "Troubleshoot database issues"]
+    assert "software" in rep["settings"]["kind_nouns_that_may_tell_apart"]
+    # nor does a plain adjective ("intelligent", "digital")
+    comps = [_cand("e1", "Troubleshoot issues", "issues", code="C4",
+                   mods=[("existing", 12), ("intelligent", 8)]),
+             _cand("e2", "Troubleshoot issues", "issues", code="C4")]
+    rep = ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == ["Troubleshoot issues"] * 2
+    assert comps[0]["statement"]["same_statement_as"] == ["e2"] and rep["n_left_equal"] == 2
+    # a manner, an ability, an idea or a bare component names no work: it links no families
+    for general in ("Improve way", "Apply expertise", "Develop capabilities", "Share insights",
+                    "Develop components", "Deliver digital solutions"):
+        assert not ST.names_specific_work(general), general
+    assert ST.names_specific_work("Develop payment components")
+
+
+def test_an_adverb_in_a_run_of_verbs_is_skipped_and_a_noun_in_ly_is_no_adverb():
+    assert S.is_adverb("continuously") and S.is_adverb("today") and S.is_adverb("together")
+    assert not any(S.is_adverb(w) for w in ("supply", "family", "assembly", "apply"))
+    assert S.split_verb_object("Plan and continuously refine roadmaps") == (["plan"], "roadmaps")
+    assert S.split_verb_object("Plan and continuously refine roadmaps",
+                               rules=S.LEGACY_READING) == (["plan"], "continuously refine roadmaps")
+
+
+# ---------------------------------------------- repairs after the review of 2026-11-22
+def test_a_noun_of_knowing_is_not_read_past_and_a_participle_after_a_noun_ends_the_object():
+    from collections import Counter
+    from competency import structure as ST
+    oc = ST.object_chunk
+    v, o = S.split_verb_object("develop an understanding of ledger flows")
+    assert v == ["develop"] and oc(o, False) == ["understanding", "of", "ledger", "flows"]
+    assert oc("the use of cluster quotas", False) == ["use", "of", "cluster", "quotas"]
+    assert oc("parts of the intake process", False) == ["intake", "process"]   # a part word
+    # "issues related to X": the participle opens a clause, the object ends before it
+    assert oc("issues related to rendering", False) == ["issues"]
+    assert oc("code developed by peers", False) == ["code"]
+    assert oc("ledger widgets deployed in staging", False) == ["ledger", "widgets"]
+    # after an adjective or an adverb the chunk was cut before its noun: still no object
+    assert oc("richly detailed", False) == [] and oc("detailed", False) == []
+    assert oc("clean, tested and documented code", False)[-1] == "code"
+    off = ST.StructureConfig(participle_after_a_noun_ends_the_object=False)
+    assert oc("issues related to rendering", False, off) == []
+    trace = Counter()
+    oc("issues related to rendering", False, trace=trace)
+    assert trace["a participle after a noun opens a clause: the object ends before it"] == 1
+
+
+def test_a_gerund_written_with_its_noun_as_an_object_is_a_modifier_after_a_joiner():
+    from competency import structure as ST
+    f = S.split_verb_object
+    pairs = {("spooling", "gauge")}
+    assert f("monitoring and spooling gauges") == (["monitor"], "gauges")
+    assert f("monitoring and spooling gauges", modifiers=pairs) == (
+        ["monitor"], "spooling gauges")
+    # a known verb form (trace) is read the same way when its pair is written as an object
+    assert f("monitoring and tracing gauges", modifiers={("tracing", "gauge")}) == (
+        ["monitor"], "tracing gauges")
+    off = S.ReadingConfig(gerund_before_an_object_noun_is_a_modifier=False)
+    assert f("monitoring and spooling gauges", rules=off, modifiers=pairs) == (
+        ["monitor"], "gauges")
+    # (v2.1, EXP-043) a phrase that opens with an -ing word, a joiner and a noun phrase is
+    # a noun phrase when the corpus writes the -ing word with the closing noun as an object
+    # ("monitoring gauges"): "monitoring and observability gauges" names gauges, not the
+    # work of monitoring them
+    both = {("monitoring", "gauge")}
+    assert f("monitoring and observability gauges", modifiers=both) == (
+        [], "monitoring and observability gauges")
+    assert f("Monitoring and spooling gauges for ledgers", modifiers=both) == (
+        [], "Monitoring and spooling gauges for ledgers")
+    assert f("monitoring and observability gauges") == (["monitor"], "observability gauges")
+    # one word after the joiner is the object; two verbs before an object are verbs
+    assert f("monitoring and observability", modifiers=both) == (["monitor"], "observability")
+    assert f("building and improving gauges", modifiers=both) == (["build", "improve"], "gauges")
+    v2 = S.ReadingConfig(joined_gerunds_describe_their_noun=False)
+    assert f("monitoring and observability gauges", rules=v2, modifiers=both) == (
+        ["monitor"], "observability gauges")
+    assert S.closing_noun(["observability", "gauges", "for", "ledgers"]) == "gauges"
+    assert S.closing_noun(["observability"]) == ""
+    # an -ing word whose pair is not written as an object stays a verb of the run
+    assert f("troubleshooting and resolving ledger faults", modifiers=pairs) == (
+        ["troubleshoot"], "ledger faults")
+    # the Reader finds the pairs in the corpus: written as the object of other verbs in at
+    # least `min_compound_groups` posting groups
+    items = [("Use spooling gauges daily.", [("Use spooling gauges", "SH")], 2),
+             ("Configure spooling gauges.", [("Configure spooling gauges", "SH")], 1),
+             ("Monitoring and spooling gauges for ledgers.",
+              [("Monitoring and spooling gauges", "SH")], 2)]
+    ev, n, groups = _corpus(items)
+    reader = ST.Reader(ev, ST.StructureConfig(), groups)
+    assert ("spooling", "gauge") in reader.gerund_pairs
+    assert reader.row("Monitoring and spooling gauges")[:2] == (
+        ("monitor",), ["spooling", "gauges"])
+    fams = _families(ev, n, lambda e: "gauges")
+    parts, rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    assert rep["compound_nouns"]["n_ing_noun_pairs_written_as_an_object"] == 1
+    assert any("spooling gauge" in p.cognitive.get("gerund_modifiers", []) for p in parts)
+
+
+def test_a_verb_list_with_a_comma_left_out_a_preposition_after_an_unknown_verb_and_id_prefixes():
+    f = S.split_verb_object
+    assert f("design implement and maintain ledger APIs") == (
+        ["design", "implement", "maintain"], "ledger APIs")
+    off = S.ReadingConfig(missing_comma_in_a_verb_list=False)
+    assert f("design implement and maintain ledger APIs", rules=off) == (
+        ["design"], "implement and maintain ledger APIs")
+    # a verb form before a noun, not before a joined verb, still opens the object
+    assert f("create and execute test ledgers") == (["create", "execute"], "test ledgers")
+    # "report on", "working with": the preposition belongs to the verb the table lacks
+    assert f("monitor and report on ledger KPIs") == (["monitor"], "ledger KPIs")
+    assert f("designing and working with relational vaults") == (["design"], "relational vaults")
+    off = S.ReadingConfig(preposition_after_an_unknown_verb_joins_it=False)
+    assert f("monitor and report on ledger KPIs", rules=off) == (["monitor"], "on ledger KPIs")
+    # Indonesian: only the meN- and ber- forms are verbs; "metode", "berbagai" are not
+    assert f("mengembangkan dan metode kalibrasi") == (["mengembangkan"], "metode kalibrasi")
+    assert f("mengembangkan dan berbagai modul kasir") == (
+        ["mengembangkan"], "berbagai modul kasir")
+    assert f("mengembangkan dan memelihara modul kasir") == (
+        ["mengembangkan", "memelihara"], "modul kasir")
+
+
+def _object_of(phrase):
+    from competency import structure as ST
+    _, o = S.split_verb_object(phrase)
+    return ST.object_chunk(o, False)
+
+
+def test_a_light_verb_on_a_noun_that_names_a_thing_is_marked_and_a_default_names_no_tool():
+    # "Perform" only says "do it": the noun after it must name an activity
+    # a verb of the table used as a noun is not enough: "test plans" name a document
+    for thing in ("Perform test cases", "Perform operating systems", "Perform ledger dashboards",
+                  "Perform test plans"):
+        assert S.light_verb_names_no_work(thing), thing
+        assert not S.is_fragment(thing), thing          # whole, not cut: a separate flag
+    for work in ("Perform unit testing", "Perform code reviews", "Perform maintenance",
+                 "Perform ledger assessments", "Melakukan pengujian",
+                 "Melakukan perancangan basis data",
+                 "Melakukan konfigurasi server", "Develop ledger dashboards"):
+        assert not S.light_verb_names_no_work(work), work
+    assert S.light_verb_names_no_work("Melakukan perangkat keras")
+    assert not S.light_verb_names_no_work("Melakukan audit benchmarking")
+    assert S.light_verb_names_no_work("Melakukan perangkat keras untuk pengujian")
+    g = _group([_m("ledger dashboards", "SH", 6), _m("payment widgets", "SH", 2)])
+    st = S.deterministic_statement(g)
+    assert st.text == "Perform ledger dashboards" and st.names_work is False
+    assert st.verb_source == "default" and any("names no work" in x for x in st.notes)
+    off = S.ReadingConfig(light_verb_needs_a_work_noun=False)
+    assert S.deterministic_statement(g, rules=off).names_work is True
+    # the default statement is built from the most frequent phrase naming no tool
+    g = _group([_m("Quillo based development", "SH", 6), _m("ledger development", "SH", 3)],
+               ["Quillo"])
+    assert S.deterministic_statement(g).text == "Perform ledger development"
+    off = S.ReadingConfig(default_phrase_names_no_tool=False)
+    assert S.deterministic_statement(g, rules=off).text == "Perform Quillo based development"
+    # a name in -ly is not an adverb; nor is a noun with an adjective's ending the field uses
+    assert not S.is_adverb("Plotly") and S.is_adverb("independently")
+    assert not S.is_fragment("Use Plotly") and S.is_fragment("Operate fearlessly")
+    assert _object_of("configure serverless") == ["serverless"]
+    assert _object_of("build the executable") == ["executable"]
+
+
+def test_an_object_that_names_work_is_preferred_over_one_that_names_none():
+    from collections import Counter
+    from competency import structure as ST
+    oc = ST.object_chunk
+    rows = [(f"n{i}", ["support"], oc("needs", False), False, f"a{i}") for i in range(3)]
+    rows += [(f"s{i}", ["support"], oc("payment integration", False), False, f"b{i}")
+             for i in range(2)]
+    trace = Counter()
+    got = ST.shared_objects(rows, 5, ST.StructureConfig(), trace=trace)
+    assert got[0]["text"] == "payment integration" and got[0]["preferred_over"] == "needs"
+    assert trace["first object names no work"] == 1
+    assert trace["an object that names work preferred"] == 1
+    off = ST.StructureConfig(prefer_object_that_names_work=False)
+    assert ST.shared_objects(rows, 5, off)[0]["text"] == "needs"
+    # too few groups (1 < 0.5 x 5): the first object stays
+    rows2 = [(f"n{i}", ["support"], oc("needs", False), False, f"a{i}") for i in range(5)]
+    rows2 += [("s0", ["support"], oc("payment integration", False), False, "b0"),
+              ("s1", ["support"], oc("payment integration", False), False, "b0")]
+    assert ST.shared_objects(rows2, 7, ST.StructureConfig())[0]["text"] == "needs"
+    assert ST.object_names_work("system integration") and not ST.object_names_work("expertise")
+
+
+def test_the_tool_area_is_not_given_to_an_indonesian_statement_and_brackets_are_reported():
+    from competency import structure as ST
+    comps = [_cand("i1", "Mengembangkan aplikasi", "aplikasi", language="id",
+                   tools=[("MySQL", 10), ("MongoDB", 6)]),
+             _cand("i2", "Mengembangkan aplikasi", "aplikasi", language="id")]
+    rep = ST.distinguish_same_statements(comps)
+    assert [c["statement"]["text"] for c in comps] == ["Mengembangkan aplikasi"] * 2
+    assert rep["n_left_equal"] == 2 and rep["n_told_apart_by_the_area_of_their_tools"] == 0
+    # tool rows that carry posting groups are counted by them: two groups of mentions are
+    # fewer than `distinguish_min_tool_mentions`
+    comps = [_cand("e1", "Develop applications", "applications"),
+             _cand("e2", "Develop applications", "applications")]
+    comps[0]["evidence"]["technologies"] = [
+        {"text": "MySQL", "n_postings": 10, "n_posting_groups": 1},
+        {"text": "MongoDB", "n_postings": 6, "n_posting_groups": 1}]
+    rep = ST.distinguish_same_statements(comps)
+    assert rep["n_told_apart_by_the_area_of_their_tools"] == 0
+    comps[0]["evidence"]["technologies"][0]["n_posting_groups"] = 5
+    comps[1]["statement"].pop("same_statement_as", None)
+    comps[0]["statement"].pop("same_statement_as", None)
+    rep = ST.distinguish_same_statements(comps)
+    assert rep["n_told_apart_by_the_area_of_their_tools"] == 1
+    # a modifier that cannot stand before the object is added in brackets, and said so
+    comps = [_cand("m1", "Develop applications", "the applications", mods=[("kiosk", 9)]),
+             _cand("m2", "Develop applications", "applications")]
+    comps[0]["evidence"]["knowledge_objects"][0]["text"] = "the applications"
+    rep = ST.distinguish_same_statements(comps)
+    assert comps[0]["statement"]["text"] == "Develop applications (kiosk)"
+    assert comps[0]["statement"]["distinguished_by"]["by"] == "modifier, in brackets"
+    assert rep["n_modifiers_added_in_brackets"] == 1 and rep["n_told_apart_by_a_modifier"] == 1
 
 
 def _run_standalone() -> int:

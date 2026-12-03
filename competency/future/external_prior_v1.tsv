@@ -1,0 +1,41 @@
+# External prior, version 1: DRAFT. One row per row of the pre-approval future_domains.csv
+# (SHA-256 c9ec3eb31d911124..., line endings normalised). Made by competency.future.draft_rows().
+# NOTHING here has been checked against a report: published_figure and locator are empty on
+# purpose, score is the hand-set value of future_domains.csv (score_rule legacy-hand-set), and
+# report_skill is that file's own name for the row, not yet the report's wording.
+# Columns, tab-separated:
+#   row_id            the domain_id of future_domains.csv
+#   source            the report the row cites; only the sources in FutureConfig.sources_in_order order
+#   report_skill      the skill as the report names it (draft: the name used in future_domains.csv)
+#   direction         rising | declining (a declining row is a label; it never lowers)
+#   published_figure  the report's own figure for the skill, in percent (empty until checked)
+#   locator           page or figure number in the report (empty until checked)
+#   score             0..1; for a checked row it must equal score_rule applied to published_figure
+#   score_rule        legacy-hand-set (draft) | figure-percent-v1 (figure / 100, kept inside 0..1)
+#   checked           yes | no: has a person compared the row with the report?
+# See SOURCES.md. A changed row is a new version of the file.
+row_id	source	report_skill	direction	published_figure	locator	score	score_rule	checked	horizon_year	note
+WEF01	WEF_FutureOfJobs_2025	AI & Machine Learning	rising			1	legacy-hand-set	no	2030	
+WEF02	WEF_FutureOfJobs_2025	Big Data & Analytics	rising			0.9	legacy-hand-set	no	2030	
+WEF03	WEF_FutureOfJobs_2025	Networks & Cybersecurity	rising			0.9	legacy-hand-set	no	2030	
+WEF04	WEF_FutureOfJobs_2025	Cloud Computing & Infrastructure	rising			0.85	legacy-hand-set	no	2030	not among the ten report skills the generator's docstring names; check that the report lists it as a skill before it orders
+WEF05	WEF_FutureOfJobs_2025	Digital Platforms & E-commerce	rising			0.7	legacy-hand-set	no	2030	not among the ten report skills the generator's docstring names; check
+WEF06	WEF_FutureOfJobs_2025	Environmental & Sustainability Technology	rising			0.6	legacy-hand-set	no	2035	
+WEF07	WEF_FutureOfJobs_2025	Human-AI Collaboration	rising			0.95	legacy-hand-set	no	2030	not among the ten report skills the generator's docstring names; check
+WEF08	WEF_FutureOfJobs_2025	Technological Literacy & Digital Fluency	rising			0.85	legacy-hand-set	no	2030	
+ONET01	ONET_BrightOutlook_2024	Software Development & Engineering	rising			0.65	legacy-hand-set	no	2034	
+ONET02	ONET_BrightOutlook_2024	Database & Systems Administration	rising			0.5	legacy-hand-set	no	2034	
+ONET03	ONET_BrightOutlook_2024	UX/UI & Digital Design	rising			0.55	legacy-hand-set	no	2034	
+ONET04	ONET_BrightOutlook_2024	Game Development & Interactive Media	rising			0.6	legacy-hand-set	no	2034	
+ONET05	ONET_BrightOutlook_2024	Quality Assurance & Testing	rising			0.55	legacy-hand-set	no	2034	
+ONET06	ONET_BrightOutlook_2024	Blockchain & Distributed Systems	rising			0.5	legacy-hand-set	no	2034	
+MCK01	McKinsey_FutureOfWork_2025	Process Automation & RPA	rising			0.5	legacy-hand-set	no	2030	
+MCK02	McKinsey_FutureOfWork_2025	Advanced Communication & Collaboration	rising			0.4	legacy-hand-set	no	2030	trend_label Moderate_Growth, trend_tier Stable in future_domains.csv
+MCK03	McKinsey_FutureOfWork_2025	Leadership & People Development	rising			0.55	legacy-hand-set	no	2030	the generator's docstring maps two report skills of WEF to this row, but its source is McKinsey: not in the order
+MCK04	WEF_FutureOfJobs_2025	Critical, Analytical & Creative Thinking	rising			0.85	legacy-hand-set	no	2030	the id says MCK, the row cites WEF (kept as in future_domains.csv)
+MCK05	WEF_FutureOfJobs_2025	Resilience, Adaptability & Lifelong Learning	rising			0.8	legacy-hand-set	no	2030	the id says MCK, the row cites WEF (kept as in future_domains.csv)
+ESCO01	ESCO_v1.2_2024	Project Management & Agile Methodologies	rising			0.55	legacy-hand-set	no	2030	
+ESCO02	ESCO_v1.2_2024	Business Analysis & Requirements Engineering	rising			0.5	legacy-hand-set	no	2030	
+DEC01	WEF_FutureOfJobs_2025	Routine Data Entry & Clerical	declining			0.6	legacy-hand-set	no	2030	the generator's docstring derives it from declining ROLES, not from a skill
+DEC02	Expert_consensus	Legacy Web Development	declining			0.4	legacy-hand-set	no	2028	
+DEC03	WEF_FutureOfJobs_2025	Routine Maintenance Coding	declining			0.3	legacy-hand-set	no	2030	the generator's docstring derives it from a declining role; check

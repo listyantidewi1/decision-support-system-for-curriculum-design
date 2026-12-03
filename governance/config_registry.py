@@ -66,6 +66,10 @@ def collect() -> list[dict]:
         "docs/experiments/PREREG_test_scoring_rule.md")
     add(area, "bootstrap iterations / seed", [iaa.BOOTSTRAP_ITERS, iaa.BOOTSTRAP_SEED], DESIGN,
         "gold_standard/iaa.py")
+    from gold_standard import spans
+    add(area, "span-end rule (page, IAA, model-span verifier)", spans.TRIM_VERSION, DESIGN,
+        "gold_standard/spans.py", "guideline rule 6.7; brackets and quotes added after the "
+        "researcher's practice annotation, 2026-12-03 (EXP-053), before any real annotation")
 
     # ---- labelling
     import labeling
@@ -111,6 +115,15 @@ def collect() -> list[dict]:
         f"{len(e0_rules.QUALITY_MODIFIERS)} words", STARTING, "fivetag/e0_rules.py",
         "the developer's list, its most frequent words taken from the words that ended the cut "
         "phrases of run e0_pool_all_v8 (EXP-035)")
+    add(area, "E0 rules v3: the rules that follow the guideline where v2 departed from it",
+        {f.name: f.default for f in dataclasses.fields(e0_rules.RulesConfig)}, DESIGN,
+        "fivetag/e0_rules.py", "one switch per rule; all off gives e0-rules-v2 exactly "
+        "(root-cause trace EXP-038; repairs EXP-040)")
+    add(area, "E0 rules v3: rule-level word lists (SHA-256)", e0_rules.RULE_LISTS_SHA256, DESIGN,
+        "fivetag/e0_rules.py", "the lists themselves are the developer's and are starting values")
+    add(area, "E0 rules v3: words an object needs before a purpose clause / longest self-development object",
+        [e0_rules.MIN_OBJECT_WORDS_BEFORE_PURPOSE, e0_rules.MAX_SELF_DEV_OBJECT], STARTING,
+        "fivetag/e0_rules.py")
     add(area, "E0 rule scores (dictionary / activity / head / verb / suffix)",
         [e0_rules.SCORE_DICT, e0_rules.SCORE_ACTIVITY, e0_rules.SCORE_HEAD, e0_rules.SCORE_VERB,
          e0_rules.SCORE_SUFFIX], STARTING, "fivetag/e0_rules.py",
@@ -182,6 +195,26 @@ def collect() -> list[dict]:
         "the generator's own evidence filter, not the lexical share", STARTING,
         "competency/contract.py", "the developer's choice; see EXP-026")
     g = {f.name: f.default for f in dataclasses.fields(GroupingConfig)}
+    from competency import grouping as _grouping, qualifiers as _qualifiers
+    add(area, "grouping version", _grouping.GROUPING_VERSION, DESIGN, "competency/grouping.py",
+        "v2: catch-all families are detected and split by the work they name; families that "
+        "are the same work (other tools, other language) are merged (the researcher, 2026-11-22)")
+    add(area, "grouping v2: word lists of the work reader (SHA-256)",
+        _grouping.word_lists_sha256()[:16], STARTING, "competency/grouping.py",
+        "general nouns, vague words, quality words, verbs that name specific work, "
+        "Indonesian-English heads: the developer's lists")
+    add(area, "qualifier reader version", _qualifiers.QUALIFIERS_VERSION, DESIGN,
+        "competency/qualifiers.py", "v2: a standard counts only when it governs the phrase, "
+        "not as a neighbouring list item; qualities pooled by ISO/IEC 25010 characteristic. "
+        "v3: a quality counts only in the phrase or its own list item. v4: and only when "
+        "said of the competency's own object (EXP-043)")
+    add(area, "qualifier reader settings",
+        {f.name: f.default for f in dataclasses.fields(_qualifiers.QualifierConfig)
+         if f.name != "version"}, STARTING, "competency/qualifiers.py")
+    add(area, "rule statement method", statement.RULE_METHOD, DESIGN, "competency/statement.py")
+    add(area, "phrase reader settings",
+        {f.name: f.default for f in dataclasses.fields(statement.ReadingConfig)}, STARTING,
+        "competency/statement.py", "the switches of the structure repair (EXP-040)")
     add(area, "grouping settings", g, STARTING, "competency/grouping.py",
         "cohesion floor carried over from the pre-approval clusterer")
     add(area, "verb table", statement.VERB_TABLE_VERSION, STARTING,
@@ -205,6 +238,11 @@ def collect() -> list[dict]:
         "weak labels from section headers plus a classifier; not validated against people; "
         "the cut-off 0.5 was set from the developer's reading of 64 sentences (EXP-030)")
     add(area, "sentence filter version", zoning.ZONING_VERSION, DESIGN, "governance/zoning.py")
+    add(area, "sentence filter v2: content rules for employer and admin text without a header",
+        [r.name for r in zoning.CONTENT_RULES], STARTING, "governance/zoning.py",
+        "linguistic patterns, English and Indonesian; a stated duty or requirement of the "
+        "candidate spares a sentence; precision read by the developer's agents on samples, not "
+        "validated against people (EXP-040)")
     add(area, "intervals, pooled level mix, rank ranges", smoothing.SMOOTHING_VERSION, DESIGN,
         "competency/smoothing.py",
         f"{smoothing.BOOTSTRAP_ROUNDS} bootstrap rounds, seed {smoothing.BOOTSTRAP_SEED}; the "
@@ -252,6 +290,23 @@ def collect() -> list[dict]:
          "with at least postings": formulate.FormulateConfig.repeated_sentence_min_postings},
         STARTING, "competency/formulate.py",
         "on e0_pool_all_v8 the 10 review candidates at or below 0.3 were all employer text (EXP-034)")
+    add(area, "statements too general to be a competency are marked, hidden and listed",
+        "marked 'terlalu umum', kept out of the default public list, listed as general duties "
+        "for the experts to elaborate; never dropped", DECIDED, 
+        "dashboard_v3/common.py", "the researcher, 2026-11-21 (draft 8: 'too broad'; "
+        "'kompetensi yang penting tidak boleh dibuang')")
+    import hashlib
+    _tg = {"empty nouns": sorted(formulate.EMPTY_OBJECTS),
+           "category nouns": sorted(formulate.CATEGORY_OBJECTS),
+           "verbs naming specific work": sorted(formulate.SPECIFIC_VERBS),
+           "plain modifiers": sorted(formulate.PLAIN_MODIFIERS),
+           "vague modifiers": sorted(formulate.VAGUE_MODIFIERS)}
+    add(area, "what counts as 'terlalu umum' (word lists)",
+        {**{k: len(v) for k, v in _tg.items()},
+         "sha256": hashlib.sha256(json.dumps(_tg, sort_keys=True).encode()).hexdigest()[:16]},
+        STARTING, "competency/formulate.py",
+        "the developer's lists, revised four times on 2026-11-21; read on the written Indonesian "
+        "statement head first (EXP-037)")
     fc = {f.name: f.default for f in dataclasses.fields(formulate.FormulateConfig)}
     add(area, "when a standard, quality or outcome enters a statement",
         {k: v for k, v in fc.items() if k != "version"}, STARTING, "competency/formulate.py")
@@ -285,21 +340,225 @@ def collect() -> list[dict]:
     add(area, "contract: minimum postings / minimum grounding",
         [k["min_postings"], k["min_grounding"]], STARTING, "competency/contract.py",
         "to be agreed with the promotor before any release")
+    add(area, "contract version", k["version"], DESIGN, "competency/contract.py",
+        "v2: a general duty is held back from the review candidates; v3: 'kandidat "
+        "tinjauan' needs a valid corpus")
+    add(area, "'kandidat tinjauan' needs a valid corpus (Tabel 3.8 of the proposal)",
+        {"candidate_needs_a_valid_corpus": k["candidate_needs_a_valid_corpus"]}, DECIDED,
+        "competency/contract.py",
+        "the researcher, 2026-12-03, after the audit of EXP-051: until she declares the "
+        "corpus valid, a competency nothing blocks is 'eksploratif' with the sub-label "
+        "'memenuhi syarat lain, menunggu korpus valid' (status eksploratif_menunggu_korpus)")
+    from competency import strata as _strata
+    add(area, "demand per country group beside the pooled figure", _strata.STRATA_VERSION,
+        DECIDED, "competency/strata.py",
+        "the researcher, 2026-12-03: separate Indonesian figures (share of the group's own "
+        "postings, 95% Wilson interval); no minimum of Indonesian evidence is set and no "
+        "status depends on it")
+    add(area, "a community-defined okupasi counts as mapped and is labelled as such",
+        {"community_okupasi_counts": True}, DECIDED, "dashboard_v3/common.py",
+        "the researcher, 2026-12-03 (\"Yes, but label them as such\"): shown as 'resmi' or "
+        "'komunitas' beside each okupasi")
+    add(area, "a general duty no tool places is held back from the review candidates",
+        {"hold_back_general_duties": k["hold_back_general_duties"]}, DECIDED,
+        "competency/contract.py",
+        "the researcher, 2026-11-23 (\"move them out\"): listed as a general duty for the "
+        "experts, never dropped; a general object of which the postings state a quality "
+        "stays a competency (her second answer of that day)")
+    add(area, "share of its postings from which a quality enters a statement",
+        formulate.FormulateConfig().quality_min_share, STARTING, "competency/formulate.py",
+        "the researcher left the value to the developer, 2026-11-23; two reviewers "
+        "questioned qualities written from 6% to 8% and none from 12% up (EXP-043, EXP-044)")
     add(area, "KKNI step", mapping.KKNI_STEP_VERSION, STARTING, "competency/mapping.py",
         "confident on 1 of 445 statements (EXP-024); needs another method")
     v = {f.name: f.default for f in dataclasses.fields(coverage.CoverageConfig)}
     add(area, "coverage thresholds (partial / covered)", [v["partial_at"], v["covered_at"]],
         STARTING, "competency/coverage.py", "not calibrated against expert judgement")
+    add(area, "coverage audit version", v["version"], DESIGN, "competency/coverage.py",
+        "coverage-v2 lets a second official reference stand beside SKKNI; with its two "
+        "switches at their defaults every figure is the one coverage-v1 gave (a test holds it)")
+    add(area, "coverage audit: text compared and unit of matching (defaults, as for SKKNI)",
+        {"text_source": v["text_source"], "match_on": v["match_on"],
+         "capability_rule": v["capability_rule"],
+         "update_input_from": v["update_input_from"]}, STARTING,
+        "competency/coverage.py",
+        "'rule' = the rule statement and its five most frequent phrases; 'element' = the "
+        "whole text of a reference unit. The SKKNI audit of a run uses these, so SKKNI is "
+        "audited as in coverage-v1: any uncovered competency of the working list (today all "
+        "'eksploratif_menunggu_korpus') is proposed as 'masukan pembaruan'. The CP audit "
+        "does not do that (see below); whether SKKNI should follow is open for the researcher")
+    # ---- the second official reference: Spektrum Keahlian with the national CP (2026-12-03)
+    from competency import reference as _reference
+    from competency import reference_coverage as _refcov
+    _ref, _ref_problems = _reference.read()
+    _ref_ok = _ref is not None and _ref.verified
+    _ref_note = ("checked by the researcher against the PDF" if _ref_ok else
+                 "keyed by the developer's agent from the PDF text, NOT yet checked by the "
+                 "researcher: every row carries verified: false, an engineering run may use it "
+                 "only when asked by name, and a profile for release refuses it; see "
+                 "DATA/spektrum_keahlian/reference_v1/SOURCES.md")
+    _ref_hash = _reference.reference_sha256()
+    add(area, "official reference Spektrum Keahlian + Capaian Pembelajaran: version",
+        _reference.REFERENCE_VERSION, DESIGN, "competency/reference.py",
+        "the decree on the Spektrum is a table of names (it places a competency); the unit of "
+        "comparison is the CP element. A newer CP edition is a new reference version")
+    add(area, "official reference Spektrum/CP: editions",
+        {} if _ref is None else {k: f"{s.get('number')} ({s.get('date')})"
+                                 for k, s in _ref.sources.items()},
+        DESIGN if _ref_ok else STARTING, "DATA/spektrum_keahlian/reference_v1/SOURCES.md",
+        "the decree numbers and dates as the documents print them; " + _ref_note)
+    add(area, "official reference Spektrum/CP: index file (SHA-256)",
+        _ref_hash[_reference.INDEX_FILE], DESIGN if _ref_ok else STARTING,
+        "DATA/spektrum_keahlian/reference_v1/spektrum_ti.json",
+        "bidang Teknologi Informasi of Kepmen 244/M/2024, Lampiran I; " + _ref_note)
+    add(area, "official reference Spektrum/CP: units file (SHA-256)",
+        _ref_hash[_reference.UNITS_FILE], DESIGN if _ref_ok else STARTING,
+        "DATA/spektrum_keahlian/reference_v1/cp_units.json",
+        "one unit per CP element of the three subjects the researcher named; " + _ref_note)
+    add(area, "official reference Spektrum/CP: entries checked by a person",
+        {"verified": bool(_ref_ok),
+         "unchecked_entries": None if _ref is None else len(_ref.unverified_rows),
+         "problems": len(_ref_problems)}, DESIGN, "competency/reference.py",
+        "the loader fails closed: a structural problem or an unchecked entry stops it; "
+        "allow_unverified is the engineering path and labels its output "
+        f"'{_reference.UNVERIFIED_LABEL}'")
+    rc = {f.name: f.default for f in dataclasses.fields(_refcov.ReferenceCoverageConfig)}
+    add(area, "coverage against Spektrum/CP: version", rc["version"], DESIGN,
+        "competency/reference_coverage.py",
+        "a side file beside a finished run (coverage_spektrum_cp.json), carried into the "
+        "profile; no status of the contract and no order reads it; KKNI plays no part")
+    add(area, "coverage against Spektrum/CP: scope",
+        {"konsentrasi_scope": list(rc["konsentrasi_scope"]),
+         "include_programme_basics": rc["include_programme_basics"]}, STARTING,
+        "competency/reference_coverage.py",
+        "Rekayasa Perangkat Lunak and Pengembangan Gim (proposal 1.4) with the Fase E subject "
+        "of their programme; the other konsentrasi of Teknologi Informasi are in the index "
+        "only. The developer's recommended default: the researcher has not yet decided it")
+    add(area, "coverage against Spektrum/CP: text compared and unit of matching",
+        {k: rc[k] for k in ("text_source", "match_on", "segment_rule", "use_element_title",
+                            "use_element_description")}, STARTING,
+        "competency/reference_coverage.py",
+        "the accepted Indonesian statement where a competency has one, else the coverage-v1 "
+        "text; the best part of an element's outcome, cut at sentences and semicolons "
+        "(segments-v1) and, by segments-v2, before every further clause a verb opens. The "
+        "element's title is an ablation only since reference-coverage-v2 (an independent "
+        "review found it carried 53 of the 66 'tercakup jelas' of the first rehearsal). On "
+        "run e0_pool_all_v17 the proposed statuses change strongly with each of these "
+        "switches, so none of them is settled before experts have scored a sample")
+    from competency.statement import VERB_TABLE_VERSION as _verbs
+    add(area, "coverage against Spektrum/CP: 'tercakup jelas' and placement only on a part "
+              "that states a capability",
+        {"capability_rule": rc["capability_rule"], "rule": coverage.CAPABILITY_RULE,
+         "verb_table": _verbs}, STARTING, "competency/coverage.py",
+        "capability-part-v1: a part states a capability when it holds a verb of the verb "
+        "table with its object; only a part of the outcome can. A title or a verbless part "
+        "gives at most 'tercakup sebagian' and places nothing, and the reference view counts "
+        "the competencies near an element only through such a part apart. The developer's "
+        "repair after the review of 2026-12-03; the researcher has not decided it")
+    add(area, "coverage against Spektrum/CP: uncovered competencies proposed as 'masukan "
+              "pembaruan'",
+        {"update_input_from": rc["update_input_from"]}, STARTING, "competency/coverage.py",
+        "only a competency at 'kandidat tinjauan' or higher (evidence the contract calls "
+        "strong, Tabel 3.8); an uncovered competency below that is 'belum tercakup', and "
+        "whether it is input for revising the national CP is the expert's judgement (sheet "
+        "C-2, item M5). The developer's repair after the review of 2026-12-03; until the "
+        "researcher declares the corpus valid no competency is proposed as 'masukan "
+        "pembaruan' of the CP")
+    add(area, "coverage against Spektrum/CP thresholds (partial / covered)",
+        [rc["partial_at"], rc["covered_at"]], STARTING, "competency/reference_coverage.py",
+        "the same starting values as for SKKNI; not calibrated against expert judgement")
+    add(area, "coverage against Spektrum/CP: reference view and delta against the national CP",
+        {"reference_view": rc["reference_view"],
+         "delta_against_reference": rc["delta_against_reference"]}, STARTING,
+        "competency/reference_coverage.py",
+        "per CP element: who reaches it, with postings pooled and per country group; an "
+        "element nothing reaches is 'tidak terlihat pada lowongan', never obsolete. The delta "
+        "against the national CP is OFF: the proposal ties a delta to the curriculum document "
+        "analysed, so turning it on is the researcher's and the promotors' decision")
     t = {f.name: f.default for f in dataclasses.fields(temporal.TemporalConfig)}
     add(area, "time analysis settings", {x: t[x] for x in t if x not in (
         "thresholds_status", "version")}, STARTING, "competency/temporal.py",
         "the proposal requires expert validation of these")
     add(area, "time analysis version", temporal.TemporalConfig.version, DESIGN,
         "competency/temporal.py")
+    add(area, "time analysis v2: the prior of the persistence weight and the direction cut",
+        {"prior": "per item with its source, kept inside 0..1; not listed = no prior part",
+         "parts stored": ["prevalence", "trend", "prior"],
+         "direction_cut": t["direction_cut"]}, STARTING, "competency/temporal.py",
+        "a run that passes no prior is numerically temporal-v1; the cut was a number inside "
+        "the code until v2; the formula awaits expert validation (proposal 3.3.4). For a "
+        "competency the three-part weight with the future relevance as its prior is computed "
+        "after the run (competency.future) and REPORTED beside the weight of the run; no "
+        "order reads it")
+    # ---- future relevance from an external report, and the second order (2026-12-03)
+    from competency import future as _future
+    fu = {f.name: f.default for f in dataclasses.fields(_future.FutureConfig)}
+    hashes = _future.reference_sha256()
+    add(area, "future relevance version", fu["version"], STARTING, "competency/future.py",
+        "member skills rebuilt from a run's evidence, matched to a versioned reference file, "
+        "aggregated to the competency; a side file, no status depends on it")
+    add(area, "future relevance: external prior file (SHA-256)",
+        hashes[_future.PRIOR_FILE.name], STARTING, "competency/future/external_prior_v1.tsv",
+        "DRAFT: the rows of the pre-approval future_domains.csv, none checked against the "
+        "report, no published figure; see competency/future/SOURCES.md")
+    add(area, "future relevance: concordance file (SHA-256)",
+        hashes[_future.CONCORDANCE_FILE.name], STARTING, "competency/future/concordance_v1.tsv",
+        "DRAFT: every link unreviewed; a link is a judgement the report did not make")
+    add(area, "future relevance: which parts of a competency are its member skills",
+        list(fu["member_scopes"]), STARTING, "competency/future.py",
+        "its own phrases and knowledge objects, and the tools and knowledge terms of the same "
+        "sentence (the sentence rule of 2026-11-22); soft skills and terms that only share a "
+        "posting are not members")
+    add(area, "future relevance: aggregation and member floor",
+        {k: fu[k] for k in ("aggregation", "min_member_share", "min_member_postings",
+                            "mean_honours_floor", "floor_level")}, STARTING,
+        "competency/future.py",
+        "the proposal names the maximum and the prevalence-weighted mean and leaves the choice "
+        "to development; both are stored. The mean is over ALL member skills (an unlisted "
+        "member adds nothing); the mean over the listed members only is stored under its own "
+        "name. The floor is the developer's: a share AND a number of postings, because the "
+        "share alone is one or two postings in a small competency; under the mean a member "
+        "below the floor adds nothing either (mean_honours_floor)")
+    add(area, "future relevance: sources that may order", list(fu["sources_in_order"]), STARTING,
+        "competency/future.py",
+        "other reports are shown with their name and order nothing; a row without a published "
+        "source is a suggestion and never orders")
+    add(area, "future relevance: raise-only, matching and draft switches",
+        {k: fu[k] for k in ("allow_lowering", "use_category_links", "use_embedding",
+                            "match_compound_terms_inside", "checked_rows_only",
+                            "lexicon_version")}, STARTING,
+        "competency/future.py",
+        "a declining row is a label; not listed = no value, never 0.5; embedding matching is "
+        "not built; a term of two or more runs of letters or digits ('ci/cd') is found inside "
+        "a key like a phrase of two words, a term of one run only as an exact key; "
+        "checked_rows_only is ON: a row nobody compared with its report gives no lift, so the "
+        "draft file lifts nothing, and an exercise on unchecked rows is written under another "
+        "file name that no profile reads")
+    add(area, "future relevance: rule for the score of a checked row", _future.FIGURE_RULE,
+        STARTING, "competency/future.py",
+        "the report's published figure in percent divided by 100; which figure is used is the "
+        "researcher's decision; no row uses it yet")
+    pr = {f.name: f.default for f in dataclasses.fields(delta.PriorityConfig)}
+    add(area, "second order (priority-v2) version", pr["version"], STARTING,
+        "competency/delta.py",
+        "beside the first order, which stays the default: status, then demand combined with "
+        "the future relevance, then postings. It holds two of the four components of proposal "
+        "3.6.5 (and inside one run those two are one quantity); the grounding score and the "
+        "ranking per class are open and belong to the class-aware ranking item")
+    add(area, "second order (priority-v2): share of the future relevance and switches",
+        {k: v for k, v in pr.items() if k != "version"}, STARTING, "competency/delta.py",
+        "use_future off is the ablation 'tanpa future weight' (the demand order); the corpus "
+        "trend enters only with use_trend on and adequate time data; the prior never enters "
+        "one order twice (a test holds it)")
     add(area, "delta rule version", delta.DELTA_VERSION, DESIGN, "competency/delta.py",
         "'mengurangi penekanan' capped at eksploratif by the proposal")
     add(area, "profile: same-competency overlap (Jaccard)", profile.MATCH_JACCARD, STARTING,
-        "competency/profile.py")
+        "competency/profile.py", "an identical statement pairs only when it is unique in both "
+        "lists and a phrase is shared (since 2026-11-21, EXP-036 review)")
+    from competency import robustness
+    add(area, "robustness checks version", robustness.ROBUSTNESS_VERSION, DESIGN,
+        "competency/robustness.py", "pairing by phrases and by evidence sentences; time check "
+        "with the run's denominators and a no-change null (EXP-036)")
     add(area, "end-to-end models (extraction / statements)",
         [endtoend.EXTRACTION_MODEL, endtoend.STATEMENT_MODEL], STARTING, "competency/endtoend.py",
         "rehearsal choices, not registered")

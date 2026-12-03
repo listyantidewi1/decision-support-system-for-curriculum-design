@@ -62,6 +62,66 @@ def test_registry_reads_values_from_the_code_not_from_itself():
     assert len(by["lexicon v1 (SHA-256)"]) == 64
 
 
+def test_the_second_official_reference_is_registered_with_its_hashes_and_switches():
+    """Spektrum Keahlian + Capaian Pembelajaran (2026-12-03): the reference version, the
+    hashes of its two files, whether a person has checked it, and every switch of the audit."""
+    from competency import reference as RF
+    from competency import reference_coverage as RC
+    by = {r["name"]: r for r in ROWS}
+    assert by["coverage audit version"]["value"] == "coverage-v2"
+    assert by["official reference Spektrum Keahlian + Capaian Pembelajaran: version"][
+        "value"] == RF.REFERENCE_VERSION
+    hashes = RF.reference_sha256()
+    for name, key in (("official reference Spektrum/CP: index file (SHA-256)", RF.INDEX_FILE),
+                      ("official reference Spektrum/CP: units file (SHA-256)", RF.UNITS_FILE)):
+        assert by[name]["value"] == hashes[key] and len(hashes[key]) == 64
+    ref, problems = RF.read()
+    assert problems == []
+    checked = by["official reference Spektrum/CP: entries checked by a person"]["value"]
+    assert f'"verified": {"true" if ref.verified else "false"}' in checked
+    # a reference nobody has checked is never registered as settled
+    for name in ("official reference Spektrum/CP: index file (SHA-256)",
+                 "official reference Spektrum/CP: units file (SHA-256)",
+                 "official reference Spektrum/CP: editions"):
+        assert by[name]["status"] == (R.DESIGN if ref.verified else R.STARTING), name
+        if not ref.verified:
+            assert "NOT yet checked by the researcher" in by[name]["note"]
+    d = RC.ReferenceCoverageConfig()
+    assert by["coverage against Spektrum/CP: version"]["value"] == d.version
+    scope = by["coverage against Spektrum/CP: scope"]["value"]
+    assert '"4.1.1"' in scope and '"4.1.2"' in scope and '"include_programme_basics": true' in scope
+    switches = by["coverage against Spektrum/CP: text compared and unit of matching"]
+    for key in ("text_source", "match_on", "use_element_title", "use_element_description",
+                "segment_rule"):
+        assert f'"{key}"' in switches["value"], key
+    assert switches["status"] == R.STARTING
+    assert by["coverage against Spektrum/CP thresholds (partial / covered)"]["value"] == (
+        f"[{d.partial_at}, {d.covered_at}]")
+    view = by["coverage against Spektrum/CP: reference view and delta against the national CP"]
+    assert '"delta_against_reference": false' in view["value"]
+    # the repairs after the review of 2026-12-03: named, switchable, not yet decided by her
+    cap = by["coverage against Spektrum/CP: 'tercakup jelas' and placement only on a part "
+             "that states a capability"]
+    assert '"capability_rule": true' in cap["value"] and "capability-part-v1" in cap["value"]
+    assert cap["status"] == R.STARTING
+    upd = by["coverage against Spektrum/CP: uncovered competencies proposed as 'masukan "
+             "pembaruan'"]
+    assert '"update_input_from": "kandidat_tinjauan"' in upd["value"] and upd["status"] == R.STARTING
+    assert '"segment_rule": "segments-v2"' in switches["value"]
+    assert '"use_element_title": false' in switches["value"]
+    skkni = by["coverage audit: text compared and unit of matching (defaults, as for SKKNI)"]
+    assert '"capability_rule": false' in skkni["value"]
+    assert '"update_input_from": "working_list"' in skkni["value"]
+    # every field of the step's settings is in the registry
+    registered = " ".join(r["value"] for r in ROWS if r["name"].startswith("coverage against"))
+    import dataclasses
+    for f in dataclasses.fields(RC.ReferenceCoverageConfig):
+        if f.name in ("embedder_model", "thresholds_status", "top_matches", "version",
+                      "covered_at", "partial_at"):
+            continue
+        assert f'"{f.name}"' in registered, f.name
+
+
 def _run_standalone() -> int:
     """Plain-python runner (the repo has no pytest). Pytest-compatible too."""
     fns = {n: f for n, f in sorted(globals().items())

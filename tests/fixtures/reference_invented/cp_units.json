@@ -1,0 +1,139 @@
+{
+ "schema": "spektrum-cp-reference/1",
+ "kind": "cp_units",
+ "reference_version": "invented-v0",
+ "_note": "INVENTED for the tests of competency.reference. No decree, no programme and no learning outcome in this folder exists.",
+ "source": {
+  "short_name": "Keputusan Rekaan",
+  "document": "Keputusan Rekaan Nomor 91/X/2000 tentang Capaian Rekaan",
+  "number": "91/X/2000",
+  "number_page": 1,
+  "title_as_printed": "CAPAIAN REKAAN UNTUK PENGUJIAN",
+  "title_page": 1,
+  "date_as_printed": "pada tanggal 2 Januari 2000",
+  "date": "2000-01-02",
+  "date_page": 1,
+  "pdf_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "pdf_pages": 4
+ },
+ "keyed": {
+  "by": "invented",
+  "on": "2000-01-01"
+ },
+ "checked": {
+  "by": "invented",
+  "on": "2000-01-02"
+ },
+ "subjects": [
+  {
+   "subject_id": "DR",
+   "name": "Dasar-dasar Program Rekaan",
+   "heading_as_printed": "X.1. CAPAIAN PEMBELAJARAN DASAR-DASAR PROGRAM REKAAN",
+   "fase": "E",
+   "spektrum_code": "90.1",
+   "pages": [
+    2,
+    2
+   ],
+   "verified": true
+  },
+  {
+   "subject_id": "RA",
+   "name": "Konsentrasi Rekaan A",
+   "heading_as_printed": "X.2. CAPAIAN PEMBELAJARAN KONSENTRASI REKAAN A",
+   "fase": "F",
+   "spektrum_code": "90.1.1",
+   "pages": [
+    3,
+    3
+   ],
+   "verified": true
+  },
+  {
+   "subject_id": "RB",
+   "name": "Konsentrasi Rekaan B",
+   "heading_as_printed": "X.3. CAPAIAN PEMBELAJARAN KONSENTRASI REKAAN B",
+   "fase": "F",
+   "spektrum_code": "90.1.2",
+   "pages": [
+    4,
+    4
+   ],
+   "verified": true
+  }
+ ],
+ "units": [
+  {
+   "ref_id": "CP-E-DR-1",
+   "subject_id": "DR",
+   "fase": "E",
+   "spektrum_code": "90.1",
+   "element_no": 1,
+   "element": "Dasar network",
+   "text": "Menerapkan dasar network; menganalisis perangkat rekaan.",
+   "pages": [
+    2
+   ],
+   "description_element": "Dasar Network",
+   "description": "Meliputi network rekaan.",
+   "description_pages": [
+    2
+   ],
+   "verified": true
+  },
+  {
+   "ref_id": "CP-F-RA-1",
+   "subject_id": "RA",
+   "fase": "F",
+   "spektrum_code": "90.1.1",
+   "element_no": 1,
+   "element": "Database",
+   "text": "Menerapkan perancangan database rekaan. Menerapkan api rekaan dalam proyek sederhana.",
+   "pages": [
+    3
+   ],
+   "description_element": "Database",
+   "description": "Meliputi database dan api rekaan.",
+   "description_pages": [
+    3
+   ],
+   "verified": true
+  },
+  {
+   "ref_id": "CP-F-RA-2",
+   "subject_id": "RA",
+   "fase": "F",
+   "spektrum_code": "90.1.1",
+   "element_no": 2,
+   "element": "Uji rekaan",
+   "text": "Menerapkan testing rekaan pada proyek sederhana.",
+   "pages": [
+    3
+   ],
+   "description_element": "Uji Rekaan",
+   "description": "Meliputi testing rekaan.",
+   "description_pages": [
+    3
+   ],
+   "verified": true
+  },
+  {
+   "ref_id": "CP-F-RB-1",
+   "subject_id": "RB",
+   "fase": "F",
+   "spektrum_code": "90.1.2",
+   "element_no": 1,
+   "element": "Suara rekaan",
+   "text": "Menerapkan perekaman suara rekaan.",
+   "pages": [
+    4
+   ],
+   "description_element": "Suara Rekaan",
+   "description": "Meliputi suara rekaan.",
+   "description_pages": [
+    4
+   ],
+   "verified": true
+  }
+ ]
+}

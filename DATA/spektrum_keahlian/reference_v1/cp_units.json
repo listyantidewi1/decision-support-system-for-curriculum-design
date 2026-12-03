@@ -1,0 +1,322 @@
+{
+ "schema": "spektrum-cp-reference/1",
+ "kind": "cp_units",
+ "reference_version": "spektrum-cp-v1",
+ "source": {
+  "short_name": "Keputusan Kepala BSKAP",
+  "document": "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan Dasar dan Menengah Nomor 046/H/KR/2025 tentang Capaian Pembelajaran pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah",
+  "number": "046/H/KR/2025",
+  "number_page": 1,
+  "title_as_printed": "CAPAIAN PEMBELAJARAN PADA PENDIDIKAN ANAK USIA DINI, JENJANG PENDIDIKAN DASAR, DAN JENJANG PENDIDIKAN MENENGAH",
+  "title_page": 1,
+  "date_as_printed": "pada tanggal 16 Juli 2025",
+  "date": "2025-07-16",
+  "date_page": 6,
+  "annex_as_printed": "LAMPIRAN III",
+  "annex_page": 348,
+  "annex": "Lampiran III, Capaian Pembelajaran pada SMK/MAK (from page 348; Lampiran IV starts on page 1191)",
+  "revokes": "Keputusan Kepala BSKAP Nomor 32/H/KR/2024 (diktum KETUJUH, page 5)",
+  "pdf_sha256": "f8e5f478de4dc1790bfc800104135f992c8fe6cb2d8f770f46b616932a2aec34",
+  "pdf_pages": 1691,
+  "text_extract_sha256": "a35a66061abfef4e4bccd389ba1c4997486b2a69c10d41c2a2095182e6d606db",
+  "page_numbers": "a page is the page of the PDF file (1 = its first page), the number the extract prints as '===== PAGE n ====='; the extract shows no page number of the document's own"
+ },
+ "keyed": {
+  "by": "the developer's agent (Claude), cut by a script from the page texts extracted from the PDF; no text was retyped",
+  "on": "2026-12-03"
+ },
+ "checked": {
+  "by": null,
+  "on": null
+ },
+ "scope": "the three subjects the researcher named on 2026-12-03: Dasar-dasar Pengembangan Perangkat Lunak dan Gim (Fase E), Rekayasa Perangkat Lunak (Fase F), Pengembangan Gim (Fase F)",
+ "unit": "one unit per element of section D (Capaian Pembelajaran) of a subject: 'text' is the outcome printed under the element's number and title; 'description' is the row of the same element in the table 'Elemen / Deskripsi' of section C",
+ "link_to_the_spektrum": "the CP prints no Spektrum code. A subject is linked to a code by its name: the Fase E subject 'Dasar-dasar <programme>' to the programme, a Fase F subject to the konsentrasi of the same name. That link is the keyer's.",
+ "subjects": [
+  {
+   "subject_id": "DPPLG",
+   "name": "Dasar-dasar Pengembangan Perangkat Lunak dan Gim",
+   "heading_as_printed": "V.21. CAPAIAN PEMBELAJARAN DASAR-DASAR PENGEMBANGAN PERANGKAT LUNAK DAN GIM",
+   "fase": "E",
+   "spektrum_code": "4.1",
+   "spektrum_level": "program_keahlian",
+   "pages": [
+    452,
+    457
+   ],
+   "lead_as_printed": "Pada akhir Fase E, murid memiliki kemampuan sebagai berikut.",
+   "lead_page": 456,
+   "verified": false
+  },
+  {
+   "subject_id": "RPL",
+   "name": "Rekayasa Perangkat Lunak",
+   "heading_as_printed": "VI.63. CAPAIAN PEMBELAJARAN REKAYASA PERANGKAT LUNAK",
+   "fase": "F",
+   "spektrum_code": "4.1.1",
+   "spektrum_level": "konsentrasi_keahlian",
+   "pages": [
+    855,
+    858
+   ],
+   "lead_as_printed": "Pada akhir Fase F, murid memiliki kemampuan sebagai berikut.",
+   "lead_page": 858,
+   "verified": false
+  },
+  {
+   "subject_id": "PG",
+   "name": "Pengembangan Gim",
+   "heading_as_printed": "VI.64. CAPAIAN PEMBELAJARAN PENGEMBANGAN GIM",
+   "fase": "F",
+   "spektrum_code": "4.1.2",
+   "spektrum_level": "konsentrasi_keahlian",
+   "pages": [
+    859,
+    863
+   ],
+   "lead_as_printed": "Pada akhir Fase F, murid memiliki kemampuan sebagai berikut.",
+   "lead_page": 862,
+   "verified": false
+  }
+ ],
+ "units": [
+  {
+   "ref_id": "CP-E-DPPLG-1",
+   "subject_id": "DPPLG",
+   "fase": "E",
+   "spektrum_code": "4.1",
+   "element_no": 1,
+   "element": "Wawasan dunia kerja bidang pengembangan perangkat lunak dan gim",
+   "text": "Menganalisis langkah-langkah kerja dalam pengembangan perangkat lunak dan gim dengan metode yang menerapkan prinsip sesuai kebutuhan pelanggan; menganalisis perkembangan teknologi di bidang perangkat lunak, jaringan komputer, cloud computing, dan gim; menganalisis berbagai profesi serta peluang kewirausahaan di bidang tersebut; serta menyimpulkan pentingnya personal branding untuk membangun rencana karier, mentransfer minat dan semangat ke dalam upaya berkarir atau berwirausaha di industri perangkat lunak dan gim.",
+   "pages": [
+    456,
+    457
+   ],
+   "description_element": "Wawasan Dunia Kerja Bidang Pengembangan Perangkat Lunak dan Gim",
+   "description": "Meliputi perkembangan teknologi di bidang pengembangan perangkat lunak dan gim, jaringan komputer, serta cloud computing, pengenalan jenis-jenis profesi dan kewirausahaan (job-profile and technopreneurship), personal branding, peluang usaha di bidang perangkat lunak dan gim, budaya mutu, manajemen proyek serta pemahaman terhadap kebutuhan pelanggan, dan validasi perangkat lunak dan gim sesuai dengan User Experience (UX).",
+   "description_pages": [
+    455
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-E-DPPLG-2",
+   "subject_id": "DPPLG",
+   "fase": "E",
+   "spektrum_code": "4.1",
+   "element_no": 2,
+   "element": "Kecakapan kerja dasar (basic job skills), K3, dan budaya kerja",
+   "text": "Menerapkan prinsip K3, budaya kerja, prosedur kerja, dan pencegahan kecelakaan kerja, pengelolaan penggunaan tools pengembangan perangkat lunak dan gim, pengelolaan aset, pengembangan antarmuka pengguna (User Interface), serta menganalisis algoritma pemrograman dalam proses pengembangan dengan tepat dan efisien.",
+   "pages": [
+    457
+   ],
+   "description_element": "Kecakapan Kerja Dasar (Basic Job Skills), K3, dan Budaya Kerja",
+   "description": "Meliputi penerapan K3 dan budaya kerja, seperti cara bekerja yang aman, identifikasi bahaya di tempat kerja, penerapan budaya kerja 5R, serta prosedur kerja untuk mencegah kecelakaan. Selain itu, dibutuhkan pemahaman dasar tentang cara menggunakan peralatan atau teknologi yang biasa digunakan dalam bidang pengembangan perangkat lunak dan gim, pengelolaan aset, desain antarmuka pengguna (grafis, tipografi, warna, audio, video, dan interaksi pengguna), serta mempelajari prinsip dasar algoritma pemrograman.",
+   "description_pages": [
+    455,
+    456
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-E-DPPLG-3",
+   "subject_id": "DPPLG",
+   "fase": "E",
+   "spektrum_code": "4.1",
+   "element_no": 3,
+   "element": "Teknologi jaringan komputer",
+   "text": "Menerapkan dasar-dasar jaringan komputer; menganalisis perangkat keras komputer; membandingkan jenis topologi dan perangkat jaringan; serta menyusun dan memecahkan masalah dasar dalam pengaturan konektivitas jaringan sesuai dengan kebutuhan dan konteks penggunaannya.",
+   "pages": [
+    457
+   ],
+   "description_element": "Teknologi Jaringan Komputer",
+   "description": "Meliputi ragam sistem operasi, pengenalan perangkat keras komputer (hardware), perangkat jaringan, topologi jaringan, TCP/IP, dan IP Address.",
+   "description_pages": [
+    456
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-E-DPPLG-4",
+   "subject_id": "DPPLG",
+   "fase": "E",
+   "spektrum_code": "4.1",
+   "element_no": 4,
+   "element": "Pemrograman terstruktur",
+   "text": "Menerapkan prinsip-prinsip pemrograman terstruktur dalam proyek sederhana pengembangan perangkat lunak dan gim serta menganalisis dan memecahkan masalah terkait logika program untuk menghasilkan solusi yang efektif dan efisien.",
+   "pages": [
+    457
+   ],
+   "description_element": "Pemrograman Terstruktur",
+   "description": "Meliputi konsep atau sudut pandang pemrograman yang membagi-bagi program berdasarkan fungsi atau prosedur yang dibutuhkan program komputer, pengenalan struktur data yang terdiri dari data statis (array baik dimensi, panjang, tipe data, pengurutan) dan data dinamis (list, stack), penggunaan tipe data, struktur kontrol perulangan dan percabangan.",
+   "description_pages": [
+    456
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-E-DPPLG-5",
+   "subject_id": "DPPLG",
+   "fase": "E",
+   "spektrum_code": "4.1",
+   "element_no": 5,
+   "element": "Pemrograman berorientasi objek",
+   "text": "Menerapkan konsep dasar pemrograman berorientasi objek pada proyek sederhana pengembangan perangkat lunak dan gim, serta menganalisis dan memecahkan masalah dengan memanfaatkan prinsip enkapsulasi, pewarisan, dan polimorfisme untuk menghasilkan solusi pemrograman yang tepat.",
+   "pages": [
+    457
+   ],
+   "description_element": "Pemrograman Berorientasi Objek",
+   "description": "Meliputi penggunaan prosedur dan fungsi, class, objek, method, package, access modifier, enkapsulasi, interface, pewarisan, dan polymorphism.",
+   "description_pages": [
+    456
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-RPL-1",
+   "subject_id": "RPL",
+   "fase": "F",
+   "spektrum_code": "4.1.1",
+   "element_no": 1,
+   "element": "Basis data",
+   "text": "Menerapkan perancangan dan pembuatan basis data serta penggunaan SQL (Structured Query Language).",
+   "pages": [
+    858
+   ],
+   "description_element": "Basis Data",
+   "description": "Meliputi konsep dan implementasi perancangan basis data serta penggunaan SQL (Structured Query Language).",
+   "description_pages": [
+    857
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-RPL-2",
+   "subject_id": "RPL",
+   "fase": "F",
+   "spektrum_code": "4.1.1",
+   "element_no": 2,
+   "element": "Pemrograman berbasis teks, grafis, dan multimedia",
+   "text": "Menerapkan perintah eksekusi bahasa pemrograman yang mengimplementasikan pemrograman terstruktur, pemrograman berorientasi objek lanjutan, pemodelan perangkat lunak, pemrograman antarmuka GUI (Graphical User Interface), dan pemanfaatan pustaka (library).",
+   "pages": [
+    858
+   ],
+   "description_element": "Pemrograman Berbasis Teks, Grafis, dan Multimedia",
+   "description": "Meliputi perintah eksekusi bahasa pemrograman yang mengimplementasikan pemrograman terstruktur, pemrograman berorientasi objek lanjutan, pemodelan perangkat lunak, pemrograman antarmuka GUI (Graphical User Interface), dan pemanfaatan pustaka (library).",
+   "description_pages": [
+    857
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-RPL-3",
+   "subject_id": "RPL",
+   "fase": "F",
+   "spektrum_code": "4.1.1",
+   "element_no": 3,
+   "element": "Pemrograman web",
+   "text": "Menerapkan bahasa pemrograman server-side, framework, dan pendokumentasian pada pembuatan web statis dan dinamis untuk beragam kebutuhan yang kontekstual.",
+   "pages": [
+    858
+   ],
+   "description_element": "Pemrograman Web",
+   "description": "Meliputi bahasa pemrograman server-side, framework dan pendokumentasian pada pembuatan web statis dan dinamis.",
+   "description_pages": [
+    858
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-RPL-4",
+   "subject_id": "RPL",
+   "fase": "F",
+   "spektrum_code": "4.1.1",
+   "element_no": 4,
+   "element": "Pemrograman perangkat bergerak",
+   "text": "Menerapkan bahasa pemrograman bergerak, IDE (Integrated Development Environment), framework, basis data, API (Application Programming Interface), dan pendokumentasian pada aplikasi perangkat bergerak untuk beragam kebutuhan yang kontekstual.",
+   "pages": [
+    858
+   ],
+   "description_element": "Pemrograman Perangkat Bergerak",
+   "description": "Meliputi penggunaan bahasa pemrograman, IDE (Integrated Development Environment), framework, basis data dan API (Application Programming Interface) pada pengembangan aplikasi perangkat bergerak dan pendokumentasian aplikasi perangkat bergerak.",
+   "description_pages": [
+    858
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-PG-1",
+   "subject_id": "PG",
+   "fase": "F",
+   "spektrum_code": "4.1.2",
+   "element_no": 1,
+   "element": "Pemodelan gim",
+   "text": "Menganalisis game concept, game design document, game mechanic concept, game system concept, game technical concept, game level concept, game narrative concept, game user research concept, game design prototype, dan game design balancing.",
+   "pages": [
+    862
+   ],
+   "description_element": "Pemodelan Gim",
+   "description": "Meliputi konsep perancangan video game yang mencakup ide konsep gim (game concept), dokumen desain gim (game design document), desain mekanika gim (game mechanic concept), desain sistem gim (game system concept), desain teknik gim (game technical concept), desain level gim (game level concept), desain narasi gim (game narrative concept), riset pengguna gim (game user research concept), desain purwarupa gim (game design prototype), desain keseimbangan gim (game design balancing), dan implementasinya.",
+   "description_pages": [
+    861
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-PG-2",
+   "subject_id": "PG",
+   "fase": "F",
+   "spektrum_code": "4.1.2",
+   "element_no": 2,
+   "element": "Pemrograman gim",
+   "text": "Menerapkan pemrograman berbasis teks dan grafis yang diintegrasikan pada pemrograman gim (game engine), mencakup gameplay, UI/UX (graphical user interface), struktur data, integrasi objek statis dan dinamis (static and dynamic assets integration), dan fungsionalitas tambahan pada game engine (tools and plugin implementation) serta menerapkan pengujian perangkat lunak meliputi debugging, optimasi kinerja gim, dan pembaharuan.",
+   "pages": [
+    862,
+    863
+   ],
+   "description_element": "Pemrograman Gim",
+   "description": "Meliputi konsep dan implementasi pemrograman berbasis teks dan grafis yang diintegrasikan pada pemrograman gim (game engine) mencakup pemrograman ke dalam bentuk gameplay, implementasi UI/UX (graphical user interface), struktur data, integrasi objek statis dan dinamis (static and dynamic assets integration), fungsionalitas tambahan pada game engine (tools and plugin implementation), serta pengujian dan peningkatan kualitas perangkat lunak melalui debugging, optimasi kinerja gim, dan pembaharuan perangkat lunak.",
+   "description_pages": [
+    861,
+    862
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-PG-3",
+   "subject_id": "PG",
+   "fase": "F",
+   "spektrum_code": "4.1.2",
+   "element_no": 3,
+   "element": "Komputer grafis dan multimedia",
+   "text": "Menerapkan key concept art, art design document, character design, environment design, property design serta menerapkan pengembangan aset visual gim sesuai minatnya meliputi 2D puppeteer (cut out animation), model 3D dengan teknik digital sculpting, tekstur permukaan 3D (texturing), struktur atau kerangka sistem mekanika objek atau benda atau karakter (rigging), akting pergerakan karakter, simulasi gerak digital benda (rigid/soft body), atau sifat bahan 3D (shading).",
+   "pages": [
+    863
+   ],
+   "description_element": "Komputer Grafis dan Multimedia",
+   "description": "Meliputi konsep visual gim yang mencakup desain konsep artistik (key concept art), dokumen perancangan artistik (art design document), desain karakter (character design), desain latar belakang (environment design), desain properti (properti design), konsep dan implementasi komputer grafis dan multimedia mencakup 2D puppeteer (cut out animation), model 3D dengan teknik digital sculpting, tekstur permukaan 3D (texturing), struktur sistem mekanika objek atau benda atau karakter (rigging), akting pergerakan karakter, simulasi gerak digital benda (rigid/soft body), dan sifat bahan 3D (shading).",
+   "description_pages": [
+    862
+   ],
+   "verified": false
+  },
+  {
+   "ref_id": "CP-F-PG-4",
+   "subject_id": "PG",
+   "fase": "F",
+   "spektrum_code": "4.1.2",
+   "element_no": 4,
+   "element": "Audio editing",
+   "text": "Menerapkan perencanaan kebutuhan aset audio pada pemodelan gim, perekaman suara (dubbing), serta pengembangan aset audio (efek suara dan musik latar).",
+   "pages": [
+    863
+   ],
+   "description_element": "Audio Editing",
+   "description": "Meliputi konsep dan implementasi perencanaan kebutuhan aset audio, perekaman suara (dubbing), serta pengembangan aset audio (efek suara dan musik latar).",
+   "description_pages": [
+    862
+   ],
+   "verified": false
+  }
+ ]
+}

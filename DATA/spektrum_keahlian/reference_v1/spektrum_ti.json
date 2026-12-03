@@ -1,0 +1,114 @@
+{
+ "schema": "spektrum-cp-reference/1",
+ "kind": "spektrum_index",
+ "reference_version": "spektrum-cp-v1",
+ "source": {
+  "short_name": "Kepmendikbudristek",
+  "document": "Keputusan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Republik Indonesia Nomor 244/M/2024 tentang Spektrum Keahlian dan Konversi Spektrum Keahlian Sekolah Menengah Kejuruan/Madrasah Aliyah Kejuruan pada Kurikulum Merdeka",
+  "number": "244/M/2024",
+  "number_page": 1,
+  "title_as_printed": "SPEKTRUM KEAHLIAN DAN KONVERSI SPEKTRUM KEAHLIAN SEKOLAH MENENGAH KEJURUAN/MADRASAH ALIYAH KEJURUAN PADA KURIKULUM MERDEKA",
+  "title_page": 1,
+  "date_as_printed": "pada tanggal 10 Juni 2024",
+  "date": "2024-06-10",
+  "date_page": 3,
+  "annex_as_printed": "LAMPIRAN I",
+  "annex_page": 4,
+  "annex_pages": [
+   4,
+   9
+  ],
+  "pdf_sha256": "dce1291a303777f3a65b5ed976019969940ac13c0b38b8b41df4d4f6cc1411f5",
+  "pdf_pages": 25,
+  "text_extract_sha256": "fa903a6f67814ea31f445f3af3a8f0d7dd1fd0f27784a67dc8e9e4687ade84ad",
+  "page_numbers": "a page is the page of the PDF file (1 = its first page), the number the extract prints as '===== PAGE n ====='; Lampiran I prints its own numbers too (PDF page 6 is '-3-', page 7 is '-4-')"
+ },
+ "keyed": {
+  "by": "the developer's agent (Claude), cut by a script from the page texts extracted from the PDF; no text was retyped",
+  "on": "2026-12-03"
+ },
+ "checked": {
+  "by": null,
+  "on": null
+ },
+ "scope": "bidang keahlian 4 (Teknologi Informasi) only; the other nine bidang are not keyed",
+ "what_the_decree_holds": "Lampiran I (pages 4 to 9) is a table of four columns: Bidang Keahlian, Program Keahlian, Konsentrasi Keahlian, and Program (3 tahun / 4 tahun, marked 'v'). Lampiran II (pages 10 to 25) converts the Spektrum of Kurikulum 2013. Neither holds a description of a konsentrasi or of what its graduates do.",
+ "bidang": [
+  {
+   "code": "4",
+   "name": "Teknologi Informasi",
+   "page": 6,
+   "verified": false
+  }
+ ],
+ "programmes": [
+  {
+   "code": "4.1",
+   "name": "Pengembangan Perangkat Lunak dan Gim",
+   "page": 6,
+   "verified": false
+  },
+  {
+   "code": "4.2",
+   "name": "Teknik Jaringan Komputer dan Telekomunikasi",
+   "page": 7,
+   "verified": false
+  }
+ ],
+ "konsentrasi": [
+  {
+   "code": "4.1.1",
+   "name": "Rekayasa Perangkat Lunak",
+   "programme": "4.1",
+   "duration": "3 tahun",
+   "page": 6,
+   "duration_also_on_page": 17,
+   "verified": false
+  },
+  {
+   "code": "4.1.2",
+   "name": "Pengembangan Gim",
+   "programme": "4.1",
+   "duration": "3 tahun",
+   "page": 6,
+   "duration_also_on_page": 17,
+   "verified": false
+  },
+  {
+   "code": "4.1.3",
+   "name": "Sistem Informasi, Jaringan, dan Aplikasi",
+   "programme": "4.1",
+   "duration": "4 tahun",
+   "page": 6,
+   "duration_also_on_page": 18,
+   "verified": false
+  },
+  {
+   "code": "4.2.1",
+   "name": "Teknik Komputer dan Jaringan",
+   "programme": "4.2",
+   "duration": "3 tahun",
+   "page": 7,
+   "duration_also_on_page": 17,
+   "verified": false
+  },
+  {
+   "code": "4.2.2",
+   "name": "Teknik Jaringan Akses Telekomunikasi",
+   "programme": "4.2",
+   "duration": "3 tahun",
+   "page": 7,
+   "duration_also_on_page": 18,
+   "verified": false
+  },
+  {
+   "code": "4.2.3",
+   "name": "Teknik Transmisi Telekomunikasi",
+   "programme": "4.2",
+   "duration": "3 tahun",
+   "page": 7,
+   "duration_also_on_page": 18,
+   "verified": false
+  }
+ ]
+}

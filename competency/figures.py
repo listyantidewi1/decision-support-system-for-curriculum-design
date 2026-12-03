@@ -218,7 +218,8 @@ def figures_for_run(run_dir: Path) -> list[Path]:
                      "Evidence groups by validity status", out / "group_status.png", note,
                      xlabel="groups"))
     cs = report["status_distribution"]
-    order = [k for k in ("siap_ditelaah_formal", "kandidat_tinjauan", "eksploratif") if k in cs]
+    order = [k for k in ("siap_ditelaah_formal", "kandidat_tinjauan",
+                         "eksploratif_menunggu_korpus", "eksploratif") if k in cs]
     made.append(hbar([k.replace("_", " ") for k in order], [cs[k] for k in order],
                      "Competency statements by recommendation status",
                      out / "contract_status.png", note, xlabel="statements"))
@@ -262,17 +263,32 @@ def figures_for_run(run_dir: Path) -> list[Path]:
         tm = json.loads((run_dir / "term_map.json").read_text(encoding="utf-8"))
         if tm.get("n_terms", 0) >= 6:
             made.append(term_map(tm, out / "term_map.png", note))
-    for ref, name in (("SKKNI", "coverage_skkni.png"),):
+    # one chart per official reference: SKKNI from the run itself, the Spektrum Keahlian
+    # with the national Capaian Pembelajaran from the run's side file when it has one
+    from . import reference_coverage as _refcov
+    side, stale = _refcov.load_current(run_dir)
+    if stale:            # never drawn from a side file computed from other run files
+        print(f"figures: {_refcov.FILE_NAME} not drawn, it is not current: {stale}")
+    side = side or {}
+    side_ref = side.get("reference") or {}
+    for ref, name, title in (
+            ("SKKNI", "coverage_skkni.png", "SKKNI"),
+            (_refcov.REFERENCE_NAME, "coverage_spektrum_cp.png",
+             "Spektrum Keahlian / Capaian Pembelajaran"
+             + ("" if side_ref.get("verified") else "; reference not yet checked by the "
+                                                    "researcher"))):
         cov: dict[str, int] = {}
         for c in comps:
-            s = ((c.get("coverage") or {}).get(ref) or {}).get("proposed")
+            entry = ((side.get("competencies") or {}).get(c["competency_id"])
+                     if ref == _refcov.REFERENCE_NAME else (c.get("coverage") or {}).get(ref))
+            s = (entry or {}).get("proposed")
             if s:
                 cov[s] = cov.get(s, 0) + 1
         if cov:
             order = [k for k in ("tercakup_jelas", "tercakup_sebagian", "masukan_pembaruan",
                                  "belum_tercakup") if k in cov]
             made.append(hbar([k.replace("_", " ") for k in order], [cov[k] for k in order],
-                             f"Proposed coverage by {ref} (not yet validated by experts)",
+                             f"Proposed coverage by {title} (not yet validated by experts)",
                              out / name, note, xlabel="statements"))
     return made
 

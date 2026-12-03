@@ -1,0 +1,63 @@
+{
+ "schema": "spektrum-cp-reference/1",
+ "kind": "spektrum_index",
+ "reference_version": "invented-v0",
+ "_note": "INVENTED for the tests of competency.reference. No decree, no programme and no learning outcome in this folder exists.",
+ "source": {
+  "short_name": "Keputusan Rekaan",
+  "document": "Keputusan Rekaan Nomor 90/X/2000 tentang Spektrum Rekaan",
+  "number": "90/X/2000",
+  "number_page": 1,
+  "title_as_printed": "SPEKTRUM REKAAN UNTUK PENGUJIAN",
+  "title_page": 1,
+  "date_as_printed": "pada tanggal 1 Januari 2000",
+  "date": "2000-01-01",
+  "date_page": 2,
+  "annex_as_printed": "LAMPIRAN I",
+  "annex_page": 3,
+  "pdf_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "pdf_pages": 3
+ },
+ "keyed": {
+  "by": "invented",
+  "on": "2000-01-01"
+ },
+ "checked": {
+  "by": "invented",
+  "on": "2000-01-02"
+ },
+ "bidang": [
+  {
+   "code": "90",
+   "name": "Bidang Rekaan",
+   "page": 3,
+   "verified": true
+  }
+ ],
+ "programmes": [
+  {
+   "code": "90.1",
+   "name": "Program Rekaan",
+   "page": 3,
+   "verified": true
+  }
+ ],
+ "konsentrasi": [
+  {
+   "code": "90.1.1",
+   "name": "Konsentrasi Rekaan A",
+   "programme": "90.1",
+   "duration": "3 tahun",
+   "page": 3,
+   "verified": true
+  },
+  {
+   "code": "90.1.2",
+   "name": "Konsentrasi Rekaan B",
+   "programme": "90.1",
+   "duration": "4 tahun",
+   "page": 3,
+   "verified": true
+  }
+ ]
+}

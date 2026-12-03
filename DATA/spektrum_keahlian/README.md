@@ -1,5 +1,16 @@
 # Spektrum Keahlian SMK/MAK (Kepmen 244/M/2024)
 
+> **Note of 2026-12-03: the three files of this folder are superseded.** They are a
+> pre-approval stub, kept byte-identical only because the earlier dashboard
+> (`dashboard/app.py`) and `future_weight_mapping.py` still read them. Compared with the
+> Kepmen itself on 2026-12-03, `spektrum_keahlian.json` agrees with it on the 10 bidang
+> names, on 4 of its 14 programme names and on 3 of its 19 konsentrasi names (the Kepmen has
+> 50 programmes and 128 konsentrasi); programme 4.1 is "Pengembangan Perangkat Lunak dan
+> Gim", not "Produk Kreatif dan Kewirausahaan". Do not cite these files as the Spektrum. The
+> reference the study uses is `reference_v1/` (index of bidang Teknologi Informasi with page
+> numbers, and the Capaian Pembelajaran elements as units of comparison); every difference
+> is listed in `reference_v1/SOURCES.md`. What follows is the stub's original description.
+
 Reference taxonomy for Indonesian vocational high school (SMK/MAK) competencies.
 
 ## Source

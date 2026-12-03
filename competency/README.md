@@ -429,7 +429,9 @@ What is visibly weak, and why:
 | Module | What it does | Proposal |
 |---|---|---|
 | `temporal.py` | Share per half-year window, trend with a correction for many tests, volatility, a persistence weight, and moving a volatile item up to its ESCO parent node. `python -m competency.temporal --tag <name> --tags TT KN SS WB` runs it on the whole pool. | §3.3.4 |
-| `coverage.py` | Proposes one of the four coverage statuses against the SKKNI unit titles or an uploaded curriculum, and lists the nearest reference units. Always marked "not validated by an expert". | §3.3.5 |
+| `coverage.py` | Proposes one of the four coverage statuses against the SKKNI unit titles or an uploaded curriculum, and lists the nearest reference units. Always marked "not validated by an expert". Since 2026-12-03 it is `coverage-v2`: four switches (which text of a competency is compared; whether a reference unit is compared whole or by its best part; whether "tercakup jelas" needs a part that states a capability; which contract statuses may be proposed as "masukan pembaruan"), all off by default, so SKKNI is audited as before. | §3.3.5 |
+| `reference.py` | The second official reference, `spektrum-cp-v1`: the Spektrum Keahlian (an index of names, which places a competency) with the national Capaian Pembelajaran (one unit per CP element, the text verbatim with its page). The files are in `DATA/spektrum_keahlian/reference_v1/` with `SOURCES.md`. The loader fails closed; a reference nobody has compared with the PDF is used only by an engineering run that asks by name (`--allow-unverified`). `python -m competency.reference` validates the folder. | §1.4, §3.3.5 |
+| `reference_coverage.py` | Coverage of a finished run against that reference, in both directions: a proposed status and the three nearest CP elements per competency, and per CP element the competencies that reach it with their postings pooled and per country group. `python -m competency.reference_coverage --run <folder> [--allow-unverified]` writes the side file `coverage_spektrum_cp.json`; `profile.py` carries it and the public dashboard shows it (one column per reference, the view "Peta CP"). It decides and orders nothing. Since `reference-coverage-v2` (the same day, after an independent review): the element's title is not compared by default; "tercakup jelas" and a placement rest only on a part of the outcome that states a capability (`capability-part-v1`); outcomes are also cut before each further clause a verb opens (`segments-v2`); an uncovered competency below "kandidat tinjauan" is "belum tercakup", never "masukan pembaruan"; and the side file records the run files it was computed from, so `profile.py` refuses it once they have changed (compute it again after `competency.formulate`). | §3.3.5 |
 | `delta.py` | The five kinds of recommendation on a curriculum document. "Mengurangi penekanan" is capped at eksploratif. The persistence weight orders recommendations inside a status and never changes a status. | §3.3.6 |
 | `profile.py` | Publishes "Profil Kompetensi RPL <versi>" with a change log (naik, turun, masuk, keluar, with reasons). A version is written once. A profile from an engineering run goes to `drafts/` and says so. | §3.3.7 |
 | `endtoend.py` | P1, P2, P3 and the two ablations on the same postings, with one comparison table. `python -m competency.endtoend --tag <name> --n-postings 12 --max-usd 1.20`. | §3.3.3 |
@@ -439,7 +441,10 @@ The dashboards that show all this are in `dashboard_v3/`.
 
 Thresholds that are STARTING VALUES and need an expert or the promotor before
 any release: the time-analysis thresholds and weight formula
-(`TemporalConfig`), the coverage thresholds 0.65 and 0.45 (`CoverageConfig`),
+(`TemporalConfig`), the coverage thresholds 0.65 and 0.45 (`CoverageConfig`,
+and with every switch of the audit against the Capaian Pembelajaran,
+`ReferenceCoverageConfig`: on run v17 the proposed statuses changed strongly
+with each switch, so none is settled before experts have scored a sample),
 the contract thresholds, and the verb table.
 
 ## Not built yet

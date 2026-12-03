@@ -37,11 +37,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
-from . import COMPETENCY_VERSION, VALID
+from . import COMPETENCY_VERSION, VALID, WORKING_STATUSES
 from .contract import ContractConfig, StudyFacts, decide
 from .evidence import Evidence, by_tag, denominators, from_ensemble_run, from_extractor, profile
 from .grouping import GroupingConfig, group_evidence
-from .statement import (GROUNDING_VERSION, VERB_TABLE_VERSION, VERBS,
+from .statement import (GROUNDING_VERSION, RULE_METHOD, VERB_TABLE_VERSION, VERBS,
                         deterministic_statement, is_fragment, llm_statement,
                         unchecked_llm_statement)
 
@@ -51,6 +51,29 @@ GS_DIR = REPO_ROOT / "DATA" / "gold_standard"
 ENGINEERING_NOTICE = ("ENGINEERING RUN: the chain works on real text. The evidence comes from "
                       "an extractor whose accuracy has not been measured against the gold "
                       "standard, so these competencies are not findings.")
+
+
+def _participation_report(competencies: Sequence[dict]) -> dict:
+    """What `statement.ReadingConfig.participation_verb_gives_way` and its two guards of
+    deterministic-v2.3 did in a run (read from the statements, so it is the run's own count)."""
+    from .statement import PARTICIPATION_VERBS, READING
+    st = [c["statement"] for c in competencies if c["statement"].get("method") == RULE_METHOD]
+    gave = [s for s in st if s.get("gave_way_from")]
+    notes = [" ".join(s.get("notes", [])) for s in st]
+    return {
+        "switches": {"participation_verb_gives_way": READING.participation_verb_gives_way,
+                     "light_verb_needs_a_named_object": READING.light_verb_needs_a_named_object,
+                     "light_verb_never_sets_the_level": READING.light_verb_never_sets_the_level},
+        "n_rewritten_to_a_verb_that_names_the_work": sum(
+            1 for s in gave if s.get("verb_source") == "evidence"),
+        "n_rewritten_with_a_light_verb": sum(1 for s in gave if s.get("verb_source") == "light verb"),
+        "n_kept_on_a_participation_verb": sum(1 for s in st if s.get("verb") in PARTICIPATION_VERBS),
+        "n_light_verb_declined_no_named_object": sum(
+            1 for n in notes if "names no object of the activity" in n),
+        "n_light_verb_declined_no_level": sum(
+            1 for n in notes if "the light verb never sets one" in n),
+        "n_light_verb_declined_activity_on_another_level": sum(
+            1 for n in notes if "is on another level" in n and "kept: the activity" in n)}
 
 
 def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir: Path, *,
@@ -78,7 +101,7 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
     groups, grouping_report = group_evidence(evidence, den["n_postings"], grouping_cfg, clusterer,
                                              posting_group, keep_clusters=clusters_by_id)
     from . import structure as ST
-    structure_report = ST.annotate(groups, evidence)
+    structure_report = ST.annotate(groups, evidence, posting_group=posting_group)
     # One competency per cognitive level of each group (the group is the family).
     variants, split_report = ST.split_by_level(groups, evidence, den["n_postings"], grouping_cfg,
                                                posting_group)
@@ -88,7 +111,7 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
     if same_statement_report["n_families_merged_away"]:
         log(f"merged {same_statement_report['n_families_merged_away']} families that gave the "
             f"same statement on the same level")
-        structure_report = ST.annotate(groups, evidence)
+        structure_report = ST.annotate(groups, evidence, posting_group=posting_group)
         variants, split_report = ST.split_by_level(groups, evidence, den["n_postings"],
                                                    grouping_cfg, posting_group)
     split_report["same_statement_merge"] = {k: v for k, v in same_statement_report.items()
@@ -164,8 +187,9 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
             st = llm_statement(g, llm_call, contract_cfg.min_grounding)
         else:
             st = deterministic_statement(g)
+        statement = st.to_dict()     # a rule statement already writes its tools' area
         competencies.append({
-            "competency_id": "comp-" + g.group_id, "statement": st.to_dict(),
+            "competency_id": "comp-" + g.group_id, "statement": statement,
             "stream": g.stream, "group_status": g.status,
             "n_postings": g.n_postings, "share_of_postings": g.share_of_postings,
             "n_posting_groups": g.n_posting_groups,
@@ -241,6 +265,19 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
         elif llm_level:
             c["kkni"] = {"level": int(llm_level), "source": "llm_suggested", "confident": False,
                          "llm_level": int(llm_level)}
+    # A general duty is read on the rule statement together with the standards, qualities
+    # and outcome its own postings offer: "Build systems" asked for as scalable systems is
+    # a competency (the researcher, 2026-11-23), "Develop solutions" is not.
+    from .formulate import FormulateConfig, choose_qualifiers, qualifier_profile, too_general
+    f_cfg = FormulateConfig()
+    ev_rows = {e.evidence_id: {"text": e.text, "posting_id": e.posting_id,
+                               "sentence_text": e.sentence_text, "start": e.start, "end": e.end}
+               for e in evidence if e.tag == "SH"}
+    for c in competencies:
+        rows = [ev_rows[i] for i in c["evidence"]["evidence_ids"] if i in ev_rows]
+        offered = choose_qualifiers(qualifier_profile(c, rows, f_cfg), f_cfg)
+        c["general_duty"] = {"mark": too_general(c, chosen=offered),
+                             "n_qualifiers_offered": len(offered)}
     for c in competencies:
         mapped = None if c["okupasi"] is None else bool(c["okupasi"])
         c["contract"] = decide(group_status=c["group_status"], n_postings=c["n_postings"],
@@ -249,7 +286,13 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
                                # a v2 statement reached here only by passing the generator's
                                # own evidence filter; the ones it dropped are in the report
                                grounding_passed=True if c.get("v2") else None,
-                               fragment=is_fragment(c["statement"]["text"]))
+                               fragment=is_fragment(c["statement"]["text"]),
+                               names_work=c["statement"].get("names_work", True),
+                               too_general=bool(c["general_duty"]["mark"]))
+    # two review candidates on one level must not carry the same rule statement: each is
+    # told apart by its own object or by the area its tools point to, never by a tool name
+    # (the researcher, 2026-11-22; structure.distinguish_same_statements)
+    split_report["same_statement_distinguished"] = ST.distinguish_same_statements(competencies)
     # ---- time analysis of each competency inside this run's own postings
     temporal_report: dict = {"run": False}
     if posting_month and competencies:
@@ -263,12 +306,19 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
         rows = {r["item"]: r for r in t["items"]}
         for c in competencies:
             r = rows.get(c["competency_id"])
+            # (temporal-v2) the three parts of the weight are stored beside it. No prior is
+            # passed here: the prior part is the same constant for every competency, and the
+            # future relevance is computed apart (competency.future), so that the external
+            # prior enters one order once
             c["temporal"] = None if r is None else {
                 k: r[k] for k in ("shares", "current_share", "relative_slope", "direction",
-                                  "trend", "q_value", "volatility", "cv", "persistence_weight")}
+                                  "trend", "q_value", "volatility", "cv", "persistence_weight",
+                                  "persistence_parts")}
         temporal_report = {"run": True, **{k: t[k] for k in (
             "adequacy", "adequacy_reason", "trend_test_note", "windows", "n_items_analysed",
             "n_items_too_rare", "trend_counts", "volatility_counts", "top_n_turnover")},
+            # the settings this run's time analysis used, and what it used as prior
+            "version": t["config"]["version"], "config": t["config"], "prior": t["prior"],
             "rank_stability": T.rank_stability([r["shares"] for r in t["items"]]),
             "rank_stability_of_families": T.rank_stability(
                 [r["shares"] for r in T.analyse(family_postings, months, temporal_cfg)["items"]]),
@@ -306,7 +356,7 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
         "n_competencies": len(competencies), "status_distribution": status_counts,
         "statement_method": ("v2 generator for the most frequent groups, rule statements for "
                              "the rest" if v2_generator else
-                             "llm with deterministic fallback" if llm_call else "deterministic-v1"),
+                             "llm with deterministic fallback" if llm_call else RULE_METHOD),
         "v2_generator": v2_info, "structure": structure_report, "levels": split_report,
         "zone_filter": prefilter, "smoothing": smoothing_report,
         "n_families": len(groups),
@@ -320,15 +370,33 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
                                      for c in competencies)),
             "n_rule_statements_whose_verb_is_on_another_level": sum(
                 1 for c in competencies
-                if c["statement"]["method"] == "deterministic-v1"
+                if c["statement"]["method"] == RULE_METHOD
                 and (c["cognitive"] or {}).get("level")
                 and VERBS.get(c["statement"]["verb"]) != c["cognitive"]["level"])},
         "n_statements_with_default_verb": sum(
             1 for c in competencies if c["statement"]["verb_source"] == "default"),
+        # (deterministic-v2.2/2.3) what the rule on verbs that only say one takes part did
+        "participation_verbs": _participation_report(competencies),
         "verb_table_version": VERB_TABLE_VERSION, "grounding_version": GROUNDING_VERSION,
         "contract": {"min_postings": contract_cfg.min_postings,
                      "min_grounding": contract_cfg.min_grounding,
-                     "thresholds_status": contract_cfg.thresholds_status},
+                     "thresholds_status": contract_cfg.thresholds_status,
+                     "version": contract_cfg.version,
+                     "general_duties": {
+                         "rule": "a general duty no tool places, of which the postings state "
+                                 "no standard, quality or outcome, is held back and listed "
+                                 "as a general duty",
+                         "switch": "hold_back_general_duties",
+                         "on": contract_cfg.hold_back_general_duties,
+                         "n_too_general": sum(1 for c in competencies
+                                              if c["general_duty"]["mark"]),
+                         "n_held_back_for_this_alone": sum(
+                             1 for c in competencies
+                             if c["contract"]["blockers"] == ["statement_too_general"]),
+                         "n_postings_of_the_largest_held_back": max(
+                             (c["n_postings"] for c in competencies
+                              if c["contract"]["blockers"] == ["statement_too_general"]),
+                             default=0)}},
         "mapping": mapping_report, "temporal": temporal_report, "coverage": coverage_report,
         "pipeline": pipeline_name, "statements_checked": check_statements,
         "n_llm_statements_rejected": sum(
@@ -448,7 +516,7 @@ def _v2_options(args) -> dict | None:
         comps = json.loads((Path(args.v2_families_from) / "competencies.json").read_text(
             encoding="utf-8"))
         out["only"] = {(c.get("family") or {}).get("id") or c["evidence"]["group_id"]
-                       for c in comps if c["contract"]["status"] == "kandidat_tinjauan"}
+                       for c in comps if c["contract"]["status"] in WORKING_STATUSES}
     return out
 
 
@@ -519,6 +587,9 @@ def main() -> None:
                          "(default 0.90 with --all, no merging for a sample)")
     e0.add_argument("--no-merge", action="store_true")
     e0.add_argument("--lexicon", default="v2")
+    e0.add_argument("--allow-unverified-reference", action="store_true",
+                    help="ENGINEERING: also compute the coverage against Spektrum/CP while "
+                         "the reference has rows nobody has compared with the PDF (labelled)")
     e0.add_argument("--seed", type=int, default=7)
     en = sub.add_parser("ensemble", help="spans accepted by a stored multi-LLM run")
     en.add_argument("--run-dir", required=True)
@@ -553,8 +624,11 @@ def main() -> None:
         grouping_cfg = GroupingConfig(core_min_postings=core,
                                       attach_threshold=args.attach_threshold,
                                       merge_threshold=merge)
+        # "all postings collected so far", not "whole corpus": the study's corpus is still
+        # being collected; a run on today's pool is a rehearsal (the researcher, 2026-11-22)
         source = (f"E0 rules ({RULES_VERSION}), lexicon {args.lexicon}, "
-                  + ("whole pool" if args.all else f"pool sample seed {args.seed}")
+                  + ("all postings collected so far" if args.all
+                     else f"pool sample seed {args.seed}")
                   + ("" if args.no_zone_filter else ", duty and requirement sentences only")
                   + (f", stratum {args.stratum}" if args.stratum else ""))
     else:
@@ -581,6 +655,30 @@ def main() -> None:
                  v2_generator=_v2_options(args), prefilter=prefilter,
                  posting_month=posting_months(), pipeline_name="P1" if args.cmd == "e0" else "")
     competencies = json.loads((Path(report["out_dir"]) / "competencies.json").read_text("utf-8"))
+    if args.cmd == "e0":
+        # demand per country group beside the pooled figure (the researcher, 2026-12-03)
+        from . import strata
+        by = strata.write(Path(report["out_dir"]))
+        print(f"per country group: {by['denominators']}; review list: "
+              f"{by['summary']['candidates_with_no_indonesian_posting']} without an Indonesian "
+              f"posting, {by['summary']['candidates_with_fewer_than_5_indonesian_postings']} "
+              f"with fewer than 5")
+        # future relevance from the external report, as a side file too (future-v1): it
+        # changes no status and not this run's order
+        from . import future
+        fut = future.write(Path(report["out_dir"]))
+        work = fut["summary"]["working_list"]
+        print(f"future relevance ({fut['version']}, "
+              f"{'DRAFT reference: unchecked rows give no lift' if fut['reference_is_a_draft'] else 'reference'}): "
+              f"{work['n_with_a_lift']} of {work['n']} competencies of the working list are "
+              f"listed by a source that may order")
+        # coverage against the second official reference (Spektrum Keahlian with the
+        # national Capaian Pembelajaran), as a side file too. It needs a reference folder;
+        # one with unchecked rows is used only when the run asks for it by name. It
+        # decides and orders nothing, and it never stops a finished run
+        from . import reference_coverage
+        reference_coverage.after_run(Path(report["out_dir"]),
+                                     allow_unverified=args.allow_unverified_reference)
     print()
     print(to_text(report, competencies))
     print(f"\n-> {report['out_dir']}")

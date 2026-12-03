@@ -1,0 +1,83 @@
+===== PAGE 1 =====
+KEPUTUSAN REKAAN
+NOMOR 91/X/2000
+TENTANG
+CAPAIAN REKAAN
+UNTUK PENGUJIAN
+Ditetapkan di Kota Rekaan
+pada tanggal 2 Januari 2000
+
+===== PAGE 2 =====
+X.1.
+CAPAIAN PEMBELAJARAN DASAR-DASAR PROGRAM
+
+REKAAN
+
+C.
+Karakteristik
+Elemen
+Deskripsi
+Dasar Network
+Meliputi network rekaan.
+
+D.
+Capaian Pembelajaran
+
+Pada akhir Fase E, murid memiliki kemampuan sebagai berikut.
+
+1.
+Dasar network
+
+Menerapkan dasar network;
+
+menganalisis perangkat rekaan.
+
+===== PAGE 3 =====
+X.2.
+CAPAIAN PEMBELAJARAN KONSENTRASI REKAAN A
+
+C.
+Karakteristik
+Elemen
+Deskripsi
+Database
+Meliputi database dan api rekaan.
+Uji Rekaan
+Meliputi testing rekaan.
+
+D.
+Capaian Pembelajaran
+
+Pada akhir Fase F, murid memiliki kemampuan sebagai berikut.
+
+1.
+Database
+
+Menerapkan perancangan database rekaan. Menerapkan api rekaan dalam proyek sederhana.
+
+2.
+Uji rekaan
+
+Menerapkan testing rekaan pada proyek sederhana.
+
+===== PAGE 4 =====
+X.3.
+CAPAIAN PEMBELAJARAN KONSENTRASI REKAAN B
+
+C.
+Karakteristik
+Elemen
+Deskripsi
+Suara Rekaan
+Meliputi suara rekaan.
+
+D.
+Capaian Pembelajaran
+
+Pada akhir Fase F, murid memiliki kemampuan sebagai berikut.
+
+1.
+Suara rekaan
+
+Menerapkan perekaman suara rekaan.
+

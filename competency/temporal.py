@@ -12,7 +12,14 @@ postings that mention each, this computes, over rolling time windows:
                whole, the turnover of the top-N between consecutive windows
   persistence  one weight per item from three ingredients the proposal names:
                current prevalence, the corpus trend, and the external prior of
-               the Future of Jobs Report (`future_domains.csv`)
+               the Future of Jobs Report. Since temporal-v2 the prior is given
+               per item with its source (`prior_by_item`, for a competency the
+               lift of `competency.future`), kept inside 0..1, and the three
+               parts of the weight are stored beside it. An item the prior does
+               not list gets NO prior part, never a neutral 0.5. A run that
+               passes no prior at all is numerically what it was under
+               temporal-v1: the prior part is then the same constant for every
+               item and orders nothing
   abstraction  a highly volatile item is recommended at its parent node in the
                ESCO-anchored taxonomy, with the specific item kept as an example
 
@@ -68,8 +75,11 @@ class TemporalConfig:
     weight_prevalence: float = 0.50
     weight_trend: float = 0.25
     weight_prior: float = 0.25
+    # the relative slope above which a direction is "naik", below minus which "turun"
+    # (it was a number inside analyse() until temporal-v2)
+    direction_cut: float = 0.05
     thresholds_status: str = "starting values, not yet validated by experts"
-    version: str = "temporal-v1"
+    version: str = "temporal-v2"
 
 
 def month_index(date_text) -> int | None:
@@ -160,9 +170,28 @@ def _percentile_rank(values: Sequence[float]) -> list[float]:
     return ranks
 
 
-def load_prior(path: Path = FUTURE_DOMAINS) -> dict[str, tuple[float, str]]:
-    """term (lower case) -> (prior 0..1, domain). The prior is the domain's
-    trend score divided by the largest score in the file."""
+def load_prior(path: Path | None = None, *, sources: Sequence[str] | None = None
+               ) -> dict[str, tuple[float, str, str]]:
+    """term (lower case) -> (prior 0..1, report skill or domain, source).
+
+    Without a path (temporal-v2) the versioned reference files of `competency.future` are
+    read: the terms of the rows marked rising whose source is in `sources` (default: the
+    sources that may order, `FutureConfig.sources_in_order`). With a path, a file in the
+    layout of the pre-approval `future_domains.csv` is read, the prior being the row's trend
+    score divided by the largest score in the file. Either way the source is kept, and a
+    row that is not rising gives no entry: a listing never lowers."""
+    out: dict[str, tuple[float, str, str]] = {}
+    if path is None:
+        from . import future as F
+        reference = F.load_reference()
+        wanted = set(F.FutureConfig().sources_in_order if sources is None else sources)
+        for link in reference.links:
+            row = reference.rows[link.row_id]
+            if (link.kind == F.LINK_TERM and row.direction == F.RISING and not row.is_suggestion
+                    and row.source in wanted
+                    and (link.term not in out or row.score > out[link.term][0])):
+                out[link.term] = (row.score, row.report_skill, row.source)
+        return out
     if not Path(path).is_file():
         return {}
     with Path(path).open(encoding="utf-8-sig", newline="") as fh:
@@ -174,21 +203,55 @@ def load_prior(path: Path = FUTURE_DOMAINS) -> dict[str, tuple[float, str]]:
         except ValueError:
             scores.append(0.0)
     top = max(scores) if scores and max(scores) > 0 else 1.0
-    out: dict[str, tuple[float, str]] = {}
     for r, s in zip(rows, scores):
+        if s <= 0 or (sources is not None and (r.get("source") or "") not in sources):
+            continue
         for term in (r.get("example_terms") or "").split(","):
             t = term.strip().lower()
             if t and (t not in out or s / top > out[t][0]):
-                out[t] = (s / top, r.get("future_domain") or "")
+                out[t] = (s / top, r.get("future_domain") or "", r.get("source") or "")
+    return out
+
+
+def _clamp01(value) -> float:
+    return max(0.0, min(1.0, float(value)))
+
+
+def persistence_parts(current_shares: Sequence[float], relative_slopes: Sequence[float],
+                      priors: Sequence[float | None], cfg: TemporalConfig | None = None
+                      ) -> list[dict]:
+    """The three parts of the persistence weight for a list of items that were analysed
+    together, from the figures a run stored for them: [{"prior", "parts", "weight"}].
+
+    The formula is the one `analyse` applies with `prior_by_item` (a test holds them equal):
+    the percentile of the current share and of the relative slope among these items, and
+    the prior kept inside 0..1; an item with no prior (None) has no prior part. It lets a
+    prior that is computed AFTER a run (the lift of `competency.future`) be put into the
+    weight the proposal describes, without running the time analysis again."""
+    cfg = cfg or TemporalConfig()
+    out = []
+    for a, b, p in zip(_percentile_rank(list(current_shares)),
+                       _percentile_rank(list(relative_slopes)), priors):
+        value = None if p is None else _clamp01(p)
+        parts = {"prevalence": cfg.weight_prevalence * a, "trend": cfg.weight_trend * b,
+                 "prior": cfg.weight_prior * (value if value is not None else 0.0)}
+        out.append({"prior": value, "parts": parts,
+                    "weight": parts["prevalence"] + parts["trend"] + parts["prior"]})
     return out
 
 
 def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
             cfg: TemporalConfig | None = None, *, labels: Mapping[str, str] | None = None,
-            prior: Mapping[str, tuple[float, str]] | None = None,
-            parent: Mapping[str, tuple[str, str]] | None = None) -> dict:
+            prior: Mapping[str, tuple] | None = None,
+            parent: Mapping[str, tuple[str, str]] | None = None,
+            prior_by_item: Mapping[str, tuple] | None = None) -> dict:
     """`items[item_id]` = the postings that mention it. `labels` gives a display
-    text; `prior` and `parent` are looked up by the lower-cased label."""
+    text; `prior` and `parent` are looked up by the lower-cased label.
+
+    `prior_by_item` (temporal-v2): item id -> (prior, source) or (prior, source, report
+    skill). It is how a competency gets its prior: the lift `competency.future` aggregated
+    from its member skills. The value is kept inside 0..1; an item it does not list, or
+    lists with None, has no prior part. When it is given, `prior` is not consulted."""
     cfg, labels, prior, parent = cfg or TemporalConfig(), labels or {}, prior or {}, parent or {}
     windows = make_windows(posting_month, cfg)
     used = [w for w in windows if w["included"]]
@@ -217,8 +280,8 @@ def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
             r["trend"] = "menaik" if r["slope_per_window"] > 0 else "menyurut"
         else:
             r["trend"] = "tidak_terdeteksi"
-        r["direction"] = ("naik" if r["relative_slope"] > 0.05 else
-                          "turun" if r["relative_slope"] < -0.05 else "datar")
+        r["direction"] = ("naik" if r["relative_slope"] > cfg.direction_cut else
+                          "turun" if r["relative_slope"] < -cfg.direction_cut else "datar")
     # top-N membership per window
     tops = []
     for k in range(len(used)):
@@ -233,12 +296,29 @@ def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
     trend_rank = _percentile_rank([r["relative_slope"] for r in rows])
     for r, a, b in zip(rows, prev_rank, trend_rank):
         key = r["label"].lower()
-        hit = prior.get(key)
-        r["prior"] = hit[0] if hit else 0.5
-        r["prior_domain"] = hit[1] if hit else ""
-        r["prior_matched"] = bool(hit)
-        r["persistence_weight"] = (cfg.weight_prevalence * a + cfg.weight_trend * b
-                                   + cfg.weight_prior * r["prior"])
+        if prior_by_item is not None:
+            # temporal-v2: a value per item with its source; not listed = no prior part
+            given = prior_by_item.get(r["item"])
+            listed = given is not None and given[0] is not None
+            value = _clamp01(given[0]) if listed else None
+            source = (given[1] if len(given) > 1 else "") if listed else ""
+            domain = (given[2] if len(given) > 2 else "") if listed else ""
+        else:
+            hit = prior.get(key)
+            listed = bool(hit)
+            # no prior passed, or a label the prior does not know: the neutral value of
+            # temporal-v1, the same for all such items
+            value = _clamp01(hit[0]) if hit else 0.5
+            domain = hit[1] if hit else ""
+            source = (hit[2] if len(hit) > 2 else "") if hit else ""
+        r["prior"] = value
+        r["prior_domain"] = domain
+        r["prior_source"] = source
+        r["prior_matched"] = listed
+        parts = {"prevalence": cfg.weight_prevalence * a, "trend": cfg.weight_trend * b,
+                 "prior": cfg.weight_prior * (value if value is not None else 0.0)}
+        r["persistence_parts"] = parts
+        r["persistence_weight"] = parts["prevalence"] + parts["trend"] + parts["prior"]
         node = parent.get(key)
         if r["volatility"] == "tinggi" and node:
             r["recommend_at"] = {"level": "parent", "node": node[1], "code": node[0],
@@ -263,6 +343,10 @@ def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
         "n_items_too_rare": len(items) - len(rows),
         "trend_counts": _count(rows, "trend"), "volatility_counts": _count(rows, "volatility"),
         "n_prior_matched": sum(r["prior_matched"] for r in rows),
+        "prior": ("per item, with its source (temporal-v2)" if prior_by_item is not None else
+                  "looked up by label" if prior else
+                  "none passed: the prior part is the same constant for every item and "
+                  "orders nothing"),
         "n_recommended_at_parent": sum(r["recommend_at"]["level"] == "parent" for r in rows),
         "top_n_turnover": turnover, "items": rows,
     }
@@ -401,7 +485,13 @@ def run_pool(tag: str, tags: Sequence[str] = ("TT",), only_stratum: str | None =
     for tag_code in tags:
         items, surface = all_items[tag_code], all_surface[tag_code]
         labels = {k: max(sorted(v), key=lambda s: v[s]) for k, v in surface.items()}
-        result = analyse(items, months, cfg, labels=labels, prior=load_prior(),
+        # temporal-v2: the prior per item with its source, from the versioned reference
+        # files; a skill they do not list has no prior part (it had 0.5 under temporal-v1)
+        known = load_prior()
+        by_item = {k: (known[labels[k].lower()][0], known[labels[k].lower()][2],
+                       known[labels[k].lower()][1])
+                   for k in items if labels.get(k, k).lower() in known}
+        result = analyse(items, months, cfg, labels=labels, prior_by_item=by_item,
                          parent=esco_parents())
         result["evidence_source"] = (f"E0 rules, lexicon {lexicon}, whole pool"
                                      + (f", stratum {only_stratum}" if only_stratum else ""))
