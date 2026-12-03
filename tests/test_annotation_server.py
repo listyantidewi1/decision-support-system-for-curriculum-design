@@ -299,8 +299,8 @@ def test_real_sentence_ids_containing_a_hash_round_trip():
     The client must percent-encode; the server must decode back to the full id.
     """
     from urllib.parse import quote
-    sid = "u-510a0282f82fa429#001"
-    sid2 = "u-510a0282f82fa429#002"            # same posting, different sentence
+    sid = "u-0123456789abcdef#001"
+    sid2 = "u-0123456789abcdef#002"            # same posting, different sentence
     with tempfile.TemporaryDirectory() as d:
         _write_samples(Path(d))
         c = _client(Path(d))

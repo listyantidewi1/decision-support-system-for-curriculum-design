@@ -15,7 +15,7 @@ PROP:1192/PROP:1436 guarantee cover a prefix rather than a posting: 69.0% of
 the 18,667 pool postings are longer than 2,500 cleaned characters (median
 3,705, q0.90 7,004, q0.99 10,953, max 26,225), and on the real corpus 126
 posting pairs whose FULL cleaned-text Jaccard is >= TAU_BUILD sat in different
-leakage groups purely because of the cut — including two ITALDESIGN postings at
+leakage groups purely because of the cut — including two postings of one employer at
 full Jaccard 0.7374 whose truncated Jaccard is 0.2814.
 
 The window is therefore REMOVED, not raised: `LEAKAGE_WINDOW_CHARS = None`

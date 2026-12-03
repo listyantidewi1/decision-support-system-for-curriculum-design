@@ -96,6 +96,8 @@ baseline_versions/skill_llm/hf_cache/
 baseline_versions/skill_llm/datasets/
 baseline_versions/skill_llm/lora_adapter/
 baseline_versions/skill_llm/outputs/checkpoints/
+# a Kaggle output unpacked one level too deep must never be tracked again (2026-11-22)
+baseline_versions/skill_llm/skill_llm/
 *.safetensors
 *.ckpt
 *.h5
@@ -311,3 +313,6 @@ DATA/competency/
 # Raw taxonomy downloads (O*NET, ESCO). The word lists derived from them live
 # in fivetag/lexicons/ with their attribution; the raw files stay local.
 DATA/taxonomies/
+
+# Text extracted from reference PDFs (WEF report is copyrighted; local only, 2026-12-03)
+DATA/reference_sources/

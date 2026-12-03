@@ -36,7 +36,7 @@ layer and is carried as a stated limitation, not as a closed hole.
 FINDING F01 (FATAL), fixed here. The template relation used to be computed over
 the first 2,500 cleaned characters. On the real pool that left 126 posting pairs
 whose full cleaned-text Jaccard is >= 0.30 in DIFFERENT leakage groups (worst
-case full 0.7374 / truncated 0.2814, two ITALDESIGN postings), free to straddle
+case full 0.7374 / truncated 0.2814, two postings of one employer), free to straddle
 train and test with every invariant green. `textsig.LEAKAGE_WINDOW_CHARS` is now
 None (the whole description); the chosen window is recorded in the manifest and
 fingerprinted, so a cache built under one window can never be reused under
