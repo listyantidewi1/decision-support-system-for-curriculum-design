@@ -35,24 +35,43 @@ ANN_DIR = GS_DIR / "annotations"
 
 TAGS = {"SH": "SKILL_HARD", "SS": "SKILL_SOFT", "KN": "KNOWLEDGE",
         "TT": "TOOL_TECHNOLOGY", "WB": "WORK_BEHAVIOR"}
-FLAGS = {"": "(tidak ada)", "AL": "AMBIGUOUS_LABEL", "AB": "AMBIGUOUS_BOUNDARY",
+FLAGS = {"": "(tidak ada penanda)", "AL": "AMBIGUOUS_LABEL", "AB": "AMBIGUOUS_BOUNDARY",
          "IC": "INSUFFICIENT_CONTEXT", "OS": "OUT_OF_SCHEMA",
          "LU": "LANGUAGE_UNCERTAIN", "PD": "POSSIBLE_DUPLICATE",
          "GG": "GUIDELINE_GAP", "OP": "OVERLAP_POTENTIAL"}
+# When each flag is used, shortened from guideline B v3.0, section 9. Display only: the
+# stored value is always the flag's code.
+FLAG_HELP = {"AL": "dua label atau lebih sama-sama masuk akal",
+             "AB": "batas awal atau akhir span sulit ditentukan",
+             "IC": "konteks tidak cukup untuk memutuskan",
+             "OS": "relevan, tetapi bukan salah satu dari lima tag",
+             "LU": "makna bahasanya belum cukup pasti",
+             "PD": "tampak sama dengan butir lain",
+             "GG": "pedoman belum mengatur kasus ini",
+             "OP": "dua span berpotensi bertumpang tindih"}
+
+
+def flag_label(c: str) -> str:
+    return FLAGS[c] if not c else f"{FLAGS[c]} ({FLAG_HELP[c]})"
+
+
 RELEVANCE = ["RELEVANT", "NON_RELEVANT", "UNCERTAIN"]
 HAS_5TAG = ["YA", "TIDAK"]
 CONFIDENCE = [4, 3, 2, 1]
 CONF_WORD = {4: "sangat yakin", 3: "yakin", 2: "kurang yakin", 1: "tidak yakin"}
-ANNOTATORS = {"AV": "Ahli Pendidikan Vokasi", "AI": "Ahli / praktisi industri RPL",
-              "AD": "Ahli sains data / NLP"}
+ANNOTATORS = {"AV": "Ahli Pendidikan Vokasi", "AI": "Ahli atau praktisi industri RPL",
+              "AD": "Ahli sains data atau NLP"}
 _TOKEN_RE = re.compile(r"\S+")
 
+# The page's wording is natural and formal Indonesian (the researcher, 2026-12-03:
+# "it is better to make every text in the UI more humanized, but formal"); the
+# guideline's own terms (RELEVANT, has_5tag, the tag and flag names) stay as printed.
 TAG_HELP = {
-    "SH": "Tindakan kerja teknis yang dapat dilakukan — mis. «mengembangkan REST API», «menulis kueri SQL».",
-    "SS": "Kemampuan antarpribadi / mengelola diri — mis. «komunikasi», «kolaborasi».",
-    "KN": "Konsep/prinsip yang perlu dipahami — mis. «object-oriented programming», «struktur data».",
-    "TT": "Nama teknologi tertentu — mis. «Python», «Docker», «PostgreSQL».",
-    "WB": "Sifat/watak dalam bekerja — mis. «teliti», «proaktif», «detail-oriented».",
+    "SH": "Tindakan kerja teknis yang dapat dilakukan, misalnya «mengembangkan REST API» atau «menulis kueri SQL».",
+    "SS": "Kemampuan antarpribadi atau kemampuan mengelola diri, misalnya «komunikasi» atau «kolaborasi».",
+    "KN": "Konsep atau prinsip yang perlu dipahami, misalnya «object-oriented programming» atau «struktur data».",
+    "TT": "Nama teknologi tertentu, misalnya «Python», «Docker», atau «PostgreSQL».",
+    "WB": "Sifat atau watak dalam bekerja, misalnya «teliti», «proaktif», atau «detail-oriented».",
 }
 
 # Punctuation outside the entity name is cut off the span's ends (rule 6.7). The rule
@@ -140,28 +159,31 @@ def render_admin() -> None:
     no annotation. (The links file has always printed the admin link on this page, but
     until 2026-12-03 the page knew only annotator tokens and refused it: "Token tidak
     terhubung ke anotator/split yang sah"; the researcher's practice session.)"""
-    st.title("Ringkasan anotasi (khusus peneliti)")
-    st.caption("Tautan ini hanya untuk peneliti: jangan dibagikan kepada anotator.")
+    st.title("Ringkasan Anotasi (khusus peneliti)")
+    st.caption("Halaman ini hanya untuk peneliti. Mohon tautan ini tidak dibagikan kepada "
+               "anotator.")
     try:
         prog = _api("GET", "/admin/progress")
     except Exception as exc:                          # noqa: BLE001
-        st.error("Ringkasan tidak dapat dimuat dari server anotasi.")
-        st.caption(f"({type(exc).__name__})")
+        st.error("Ringkasan belum dapat dimuat dari server anotasi. Silakan muat ulang "
+                 "halaman ini beberapa saat lagi.")
+        st.caption(f"Keterangan teknis: {type(exc).__name__}")
         st.stop()
     rows = prog.get("progress") or []
     if not rows:
         st.info("Belum ada anotasi yang tersimpan.")
     else:
-        st.dataframe([{"Data": r.get("split"), "Anotator": r.get("annotator"),
-                       "Kalimat dinilai": r.get("n_sentences"),
+        st.dataframe([{"Kumpulan kalimat": r.get("split"), "Anotator": r.get("annotator"),
+                       "Kalimat yang sudah dinilai": r.get("n_sentences"),
                        "Pertama disimpan (UTC)": r.get("first_saved"),
                        "Terakhir disimpan (UTC)": r.get("last_saved")} for r in rows],
                      hide_index=True, use_container_width=True)
-        st.caption("practice_10 = latihan (tidak dipakai); pilot_100 = anotasi sebenarnya.")
+        st.caption("practice_10 adalah kalimat latihan dan tidak dipakai dalam data acuan; "
+                   "pilot_100 adalah anotasi pilot yang sebenarnya.")
     splits = prog.get("splits") or []
     if splits:
         st.subheader("Unduh hasil untuk perhitungan kesepakatan")
-        pick = st.selectbox("Data", splits)
+        pick = st.selectbox("Kumpulan kalimat", splits)
         if st.button("Siapkan berkas"):
             import requests
             r = requests.get(f"{API_URL}/admin/export", params={"split": pick}, timeout=60,
@@ -169,7 +191,7 @@ def render_admin() -> None:
             r.raise_for_status()
             st.download_button(f"Unduh {pick}.zip", r.content,
                                file_name=f"annotations_{pick}.zip", mime="application/zip")
-        st.caption("Langkah sesudahnya: docs/RUNBOOK_after_annotation.md.")
+        st.caption("Langkah berikutnya dijelaskan dalam docs/RUNBOOK_after_annotation.md.")
     st.stop()
 
 
@@ -264,7 +286,7 @@ def highlight(sent: str, toks: list, sel: set[int], committed: set[int]) -> str:
 
 
 # --------------------------------------------------------------------------- UI
-st.set_page_config(page_title="Anotasi Gold Standard", layout="wide")
+st.set_page_config(page_title="Anotasi Data Acuan", layout="wide")
 st.markdown(
     "<style>[data-testid='stToolbar'],#MainMenu,footer{visibility:hidden}"
     "mark{padding:0 1px}</style>", unsafe_allow_html=True)
@@ -280,33 +302,38 @@ if API_URL and not _api_token():
     # collector, where gold_standard/iaa.py would later read them as if they
     # were real pilot work. That contamination has already happened once in this
     # study (see annotation_server/auth.py). Refuse instead.
-    st.error("Tautan ini tidak memuat token. Mintalah tautan baru kepada "
-             "peneliti — jangan gunakan bookmark atau URL tanpa token.")
-    st.caption("(no ?token= in the URL while a collector is configured)")
+    st.error("Tautan yang Anda gunakan tidak lengkap. Mohon buka kembali tautan pribadi "
+             "yang dikirimkan peneliti kepada Anda, atau hubungi peneliti untuk meminta "
+             "tautan baru.")
+    st.caption("Keterangan teknis: tautan tidak memuat kode akses (token).")
     st.stop()
 
 if api_enabled():
     try:
         _who = api_whoami()
     except Exception as exc:                        # noqa: BLE001
-        st.error("Tautan tidak valid atau server anotasi tidak dapat dihubungi. "
-                 "Mintalah tautan baru kepada peneliti.")
-        st.caption(f"({type(exc).__name__})")
+        st.error("Tautan ini belum dapat diverifikasi, atau server anotasi sedang tidak "
+                 "dapat dihubungi. Silakan coba lagi beberapa saat lagi. Bila masalah "
+                 "berlanjut, mohon hubungi peneliti.")
+        st.caption(f"Keterangan teknis: {type(exc).__name__}")
         st.stop()
     if _who.get("admin"):
         render_admin()                               # stops: the overview, never a workspace
     code, split = _who.get("annotator", ""), _who.get("split", "")
     if code not in ANNOTATORS or not split:
-        st.error("Token tidak terhubung ke anotator/split yang sah.")
+        st.error("Tautan ini tidak terhubung dengan anotator mana pun. Mohon hubungi "
+                 "peneliti untuk meminta tautan yang benar.")
         st.stop()
     with st.sidebar:
         st.header("Anotator")
         st.markdown(f"**{code} — {ANNOTATORS[code]}**")
         if split != "pilot_100":
-            st.warning(f"MODE LATIHAN ({split}). Anotasi di sini TIDAK dipakai "
-                       "dalam data acuan — gunakan tautan resmi untuk anotasi "
-                       "sebenarnya.")
-        st.caption(f"Pedoman AG-RPL-LIMA · data: {split} · tersimpan di server")
+            st.warning("Mode latihan. Anotasi pada halaman ini hanya untuk berlatih dan "
+                       "tidak dipakai sebagai data acuan. Anotasi yang sebenarnya "
+                       "dilakukan melalui tautan pilot yang dikirimkan peneliti.")
+        st.caption("Pedoman: AG-RPL-LIMA-v3.0 beserta Adendum 1. Jawaban Anda disimpan di "
+                   "server setiap kali Anda menekan Simpan, menambahkan atau menghapus "
+                   "span, atau berpindah kalimat.")
 else:
     split = os.environ.get("GS_SPLIT", "pilot_100")
     qp = st.query_params.get("annotator", "")
@@ -316,26 +343,29 @@ else:
             code = qp
             st.markdown(f"**{code} — {ANNOTATORS[code]}**")
         else:
-            code = st.selectbox("Kode", list(ANNOTATORS),
+            code = st.selectbox("Kode anotator", list(ANNOTATORS),
                                 format_func=lambda c: f"{c} — {ANNOTATORS[c]}")
-        st.caption(f"Pedoman AG-RPL-LIMA · data: {split} · tersimpan lokal")
+        st.caption(f"Pedoman: AG-RPL-LIMA-v3.0 beserta Adendum 1. Kumpulan kalimat: "
+                   f"{split}. Jawaban disimpan di komputer ini.")
 
 try:
     sample = (sentences_from_api(API_URL, _api_token()) if api_enabled()
               else load_sample(split))
 except FileNotFoundError:
-    st.error(f"Sample {split} belum dibuat. Jalankan: python -m gold_standard.sample")
+    st.error(f"Kumpulan kalimat {split} belum tersedia.")
+    st.caption("Keterangan untuk peneliti: jalankan python -m gold_standard.sample.")
     st.stop()
 except Exception as exc:                            # noqa: BLE001
     # In API mode this is a DEPLOYMENT fault (collector down, or its sample CSV
     # missing), not something the annotator can fix by retrying — so say so
     # plainly instead of showing a stack trace to a domain expert.
-    st.error("Kalimat tidak dapat dimuat dari server anotasi. Hubungi peneliti; "
-             "anotasi yang sudah tersimpan tidak hilang.")
-    st.caption(f"({type(exc).__name__})")
+    st.error("Kalimat belum dapat dimuat dari server anotasi. Anotasi yang sudah Anda "
+             "simpan tetap aman. Silakan coba lagi beberapa saat lagi, atau hubungi "
+             "peneliti bila masalah berlanjut.")
+    st.caption(f"Keterangan teknis: {type(exc).__name__}")
     st.stop()
 if sample.empty:
-    st.error(f"Sample {split} kosong.")
+    st.error(f"Kumpulan kalimat {split} kosong. Mohon hubungi peneliti.")
     st.stop()
 
 if "ann" not in st.session_state or st.session_state.get("ann_code") != code:
@@ -374,8 +404,8 @@ def persist_sid(psid: str) -> None:
 
 done = sum(1 for s in sample["sentence_id"] if ann.get(s, {}).get("relevance"))
 with st.sidebar:
-    st.progress(done / len(sample), text=f"{done}/{len(sample)} kalimat dinilai")
-    jump = st.number_input("Ke kalimat #", 1, len(sample), st.session_state.idx + 1)
+    st.progress(done / len(sample), text=f"{done} dari {len(sample)} kalimat sudah dinilai")
+    jump = st.number_input("Pindah ke kalimat nomor", 1, len(sample), st.session_state.idx + 1)
     target = int(jump) - 1
     if target != st.session_state.idx:                # persist the sentence we leave
         persist_sid(sample.iloc[st.session_state.idx]["sentence_id"])
@@ -383,11 +413,12 @@ with st.sidebar:
         st.session_state.idx = target
         st.rerun()
     st.divider()
-    if st.button("Ekspor Form A-1 (CSV)", use_container_width=True):
+    if st.button("Siapkan Formulir A-1 (CSV)", use_container_width=True):
         csv = to_form_a1(sample, ann, code).to_csv(index=False).encode("utf-8")
-        st.download_button("Unduh CSV", csv, file_name=f"{split}_{code}_form_a1.csv",
+        st.download_button("Unduh Formulir A-1 (CSV)", csv,
+                           file_name=f"{split}_{code}_form_a1.csv",
                            use_container_width=True)
-    st.download_button("Unduh anotasi (JSON)",
+    st.download_button("Unduh salinan anotasi (JSON)",
                        json.dumps(ann, ensure_ascii=False, indent=2).encode("utf-8"),
                        file_name=f"{split}_{code}.json", use_container_width=True)
 
@@ -402,23 +433,26 @@ sel = sorted(st.session_state.get(sel_key, []) or [])
 sel_set = set(sel)
 committed = committed_token_idxs(toks, cur.get("spans", []))
 
-with st.expander("📖 Pedoman ringkas (lima tag, urutan keputusan, batas span)"):
+with st.expander("📖 Pedoman ringkas: lima tag, urutan keputusan, dan batas span"):
     for c, full in TAGS.items():
-        st.markdown(f"**{c} · {full}** — {TAG_HELP[c]}")
-    st.markdown("**Urutan keputusan:** 1) nama teknologi? → TT · 2) tindakan teknis? "
-                "→ SH · 3) konsep yang dipahami? → KN · 4) komunikasi/kerja sama? → SS "
-                "· 5) sifat/watak? → WB.")
-    st.markdown("**Batas span:** ambil span terpendek yang tetap bermakna; jangan "
-                "sertakan pembuka (must, able to, experience in); pisahkan tindakan "
-                "dari teknologi; tanda baca di luar span. Pendidikan/pengalaman/"
-                "sertifikasi/syarat bahasa → bukan tag (penanda OS, has_5tag=TIDAK).")
+        st.markdown(f"**{c} · {full}**: {TAG_HELP[c]}")
+    st.markdown("**Urutan keputusan:** (1) Apakah itu nama teknologi? Bila ya, TT. "
+                "(2) Apakah itu tindakan teknis? Bila ya, SH. (3) Apakah itu konsep yang "
+                "perlu dipahami? Bila ya, KN. (4) Apakah itu kemampuan berkomunikasi atau "
+                "bekerja sama? Bila ya, SS. (5) Apakah itu sifat atau watak? Bila ya, WB.")
+    st.markdown("**Batas span:** Ambil span terpendek yang masih bermakna. Jangan "
+                "sertakan kata pembuka seperti *must*, *able to*, atau *experience in*. "
+                "Pisahkan tindakan dari nama teknologi, dan jangan sertakan tanda baca di "
+                "luar span. Pendidikan, pengalaman, sertifikasi, dan syarat bahasa tidak "
+                "diberi tag: bila kalimat hanya memuat hal-hal tersebut, kalimat tetap "
+                "RELEVANT dengan has_5tag TIDAK, dan diberi penanda OUT_OF_SCHEMA bila perlu.")
     st.markdown("**Kata kerja yang berbagi satu objek yang sama adalah satu span** "
                 "(Adendum 1, aturan 6.11): \"creating, compiling, and debugging programs\" "
                 "adalah satu span SKILL_HARD.")
 
-st.subheader(f"Kalimat {i + 1} / {len(sample)}")
-st.caption(f"{rec['country_iso']} · {rec['site']} · bahasa {rec['posting_language']} "
-           f"· {rec['quarter']} · {sid}")
+st.subheader(f"Kalimat {i + 1} dari {len(sample)}")
+st.caption(f"Negara: {rec['country_iso']} · Sumber: {rec['site']} · Bahasa: "
+           f"{rec['posting_language']} · Periode: {rec['quarter']} · Kode kalimat: {sid}")
 ctx = []
 if rec["previous_sentence"]:
     ctx.append(f"<span style='color:#999'>… {esc(rec['previous_sentence'])}</span>")
@@ -436,66 +470,72 @@ rel = c1.radio(
     index=RELEVANCE.index(cur["relevance"]) if cur.get("relevance") in RELEVANCE else None,
     key=f"rel::{code}::{sid}")
 has5 = c2.radio(
-    "has_5tag (minimal satu dari lima tag?)", HAS_5TAG,
+    "has_5tag: apakah kalimat ini memuat sedikitnya satu dari lima tag?", HAS_5TAG,
     index=HAS_5TAG.index(cur["has_5tag"]) if cur.get("has_5tag") in HAS_5TAG else None,
     horizontal=True, key=f"has5::{code}::{sid}")
 sc1, sc2 = st.columns([1, 3])
-sc1.selectbox("Penanda kalimat (opsional)", list(FLAGS),
+sc1.selectbox("Penanda untuk kalimat (bila perlu)", list(FLAGS),
               index=list(FLAGS).index(cur.get("flag", "")) if cur.get("flag", "") in FLAGS else 0,
-              format_func=lambda c: FLAGS[c], key=f"sflag::{code}::{sid}")
-sc2.text_input("Catatan kalimat (mis. OUT_OF_SCHEMA: pendidikan/pengalaman/sertifikasi)",
+              format_func=flag_label, key=f"sflag::{code}::{sid}")
+sc2.text_input("Catatan untuk kalimat (misalnya alasan penanda OUT_OF_SCHEMA: pendidikan, "
+               "pengalaman, atau sertifikasi)",
                value=cur.get("note", ""), key=f"snote::{code}::{sid}")
 # Consistency prompts: the app no longer rewrites has_5tag, so any contradiction
 # is shown to the annotator to resolve themselves (their answer is the datum).
 if has5 is None:
     # The second sentence of this prompt (that the system no longer fills the field) was
     # removed at the researcher's request, 2026-12-03: not relevant to annotators.
-    st.warning("has_5tag belum dijawab.")
+    st.warning("Pertanyaan has_5tag belum dijawab.")
 elif has5 == "YA" and not cur.get("spans"):
-    st.caption("has_5tag=YA berarti kalimat memuat ≥1 tag — tandai span-nya di bawah.")
+    st.caption("Anda menjawab has_5tag YA. Silakan tandai span-nya pada bagian di bawah.")
 elif has5 == "TIDAK" and cur.get("spans"):
-    st.warning("Anda menjawab has_5tag=TIDAK tetapi sudah menandai span pada "
-               "kalimat ini. Perbaiki salah satunya agar konsisten.")
+    st.warning("Anda menjawab has_5tag TIDAK, tetapi kalimat ini sudah memiliki span. "
+               "Mohon periksa kembali salah satunya agar keduanya sesuai.")
 if rel == "NON_RELEVANT" and has5 == "YA":
-    st.warning("Pedoman Bagian 3.2: kalimat NON_RELEVANT seharusnya has_5tag=TIDAK.")
+    st.warning("Menurut Pedoman Bagian 3.2, kalimat NON_RELEVANT seharusnya dijawab "
+               "has_5tag TIDAK.")
 
 # --- span capture (only for RELEVANT sentences) ---------------------------------
-st.markdown("#### Tandai span")
-st.caption("🟨 kuning = sedang dipilih · 🟩 hijau = span yang sudah disimpan")
+st.markdown("#### Menandai span")
+st.caption("🟨 Kuning: kata yang sedang Anda pilih. 🟩 Hijau: span yang sudah ditambahkan.")
 if rel != "RELEVANT":
-    st.info("Span hanya untuk kalimat RELEVANT. Pilih RELEVANT di atas untuk menandai span.")
+    st.info("Span hanya ditandai pada kalimat RELEVANT. Bila kalimat ini relevan, silakan "
+            "pilih RELEVANT di atas terlebih dahulu.")
 # st.pills identifies chips by their displayed label, so repeated words collide;
 # append i zero-width spaces to make every label unique while looking identical.
-st.pills("Klik kata-kata entitas (berdampingan)", options=list(range(len(toks))),
+st.pills("Klik kata-kata yang membentuk span. Kata-kata itu harus berdampingan.",
+         options=list(range(len(toks))),
          format_func=lambda n: toks[n][0] + "​" * n,
          selection_mode="multi", key=sel_key,
          disabled=(rel != "RELEVANT"))
 span_text, span_start, span_end = "", 0, 0
 if sel:
     if sel != list(range(sel[0], sel[-1] + 1)):
-        st.warning("Kata tidak berdampingan — span diambil dari kata pertama s.d. terakhir.")
+        st.warning("Kata-kata yang dipilih tidak berdampingan. Span diambil dari kata "
+                   "pertama sampai kata terakhir yang dipilih.")
     span_start, span_end = trim_span(
         rec["sentence_text"], toks[sel[0]][1], toks[sel[-1]][2])
     span_text = rec["sentence_text"][span_start:span_end]
     if span_start == span_end:
-        st.warning("Pilihan hanya berisi tanda baca — tidak ada teks span.")
+        st.warning("Pilihan Anda hanya berisi tanda baca, sehingga belum ada teks span.")
     else:
-        st.success(f"Span terpilih: «{span_text}»  ({span_start}:{span_end})")
+        st.success(f"Span yang dipilih: «{span_text}» (posisi karakter "
+                   f"{span_start}–{span_end})")
 
 s1, s2, s3 = st.columns(3)
 label = s1.selectbox("Label", [""] + list(TAGS), key=f"label::{nonce}",
-                     format_func=lambda c: "— pilih label —" if c == "" else f"{c} — {TAGS[c]}")
-conf = s2.selectbox("Keyakinan", [""] + CONFIDENCE, key=f"conf::{nonce}",
-                    format_func=lambda x: "— pilih keyakinan —" if x == "" else f"{x} — {CONF_WORD[x]}")
-flag = s3.selectbox("Penanda span", list(FLAGS), key=f"flag::{nonce}",
-                    format_func=lambda c: FLAGS[c])
+                     format_func=lambda c: "Pilih label" if c == "" else f"{c} — {TAGS[c]}")
+conf = s2.selectbox("Tingkat keyakinan", [""] + CONFIDENCE, key=f"conf::{nonce}",
+                    format_func=lambda x: "Pilih tingkat keyakinan" if x == "" else f"{x} — {CONF_WORD[x]}")
+flag = s3.selectbox("Penanda untuk span (bila perlu)", list(FLAGS), key=f"flag::{nonce}",
+                    format_func=flag_label)
 parent = ""
 if flag == "OP" and cur.get("spans"):
-    parent = st.selectbox("Parent span (tumpang tindih / OVERLAP)",
+    parent = st.selectbox("Span induk (parent_span_id) untuk span yang bertumpang tindih",
                           [""] + list(range(1, len(cur["spans"]) + 1)),
                           key=f"parent::{nonce}")
-note = st.text_input("Catatan span (wajib bila ada penanda / keyakinan ≤ 2)",
-                     key=f"note::{nonce}")
+note = st.text_input("Catatan untuk span (wajib diisi bila ada penanda atau tingkat "
+                     "keyakinan 2 ke bawah)", key=f"note::{nonce}")
 
 note_required = flag != "" or (conf != "" and conf <= 2)
 add_disabled = (rel != "RELEVANT" or not sel or span_start == span_end
@@ -518,22 +558,23 @@ if st.button("➕ Tambah span", disabled=add_disabled, type="primary"):
     st.session_state.pills_nonce += 1        # fresh chips + span widgets
     st.rerun()
 if rel == "RELEVANT" and sel and label == "":
-    st.caption("Pilih label dulu untuk menambah span.")
+    st.caption("Silakan pilih label terlebih dahulu untuk menambahkan span.")
 if rel == "RELEVANT" and sel and conf == "":
-    st.caption("Pilih tingkat keyakinan dulu.")
+    st.caption("Silakan pilih tingkat keyakinan terlebih dahulu.")
 if note_required and not note.strip():
-    st.caption("Catatan wajib diisi karena ada penanda atau keyakinan ≤ 2.")
+    st.caption("Catatan wajib diisi karena span ini memiliki penanda atau tingkat "
+               "keyakinan 2 ke bawah.")
 
 if cur.get("spans"):
-    st.markdown("**Span pada kalimat ini:**")
+    st.markdown("**Span yang sudah ditambahkan pada kalimat ini:**")
 for n, s in enumerate(cur.get("spans", [])):
     cols = st.columns([5, 3, 2, 1])
     cols[0].markdown(f"**{n + 1}.** «{esc(s['span_text'])}»")
-    extra = (f" · {s['flag']}" if s.get("flag") else "") + \
-            (f" · parent {s['parent_span_id']}" if s.get("parent_span_id") else "")
-    cols[1].write(f"{s['label']} · conf {s['confidence']}{extra}")
-    cols[2].caption(f"[{s['start_char']}:{s['end_char']}]")
-    if cols[3].button("🗑", key=f"del{sid}{n}"):
+    extra = (f" · {FLAGS.get(s['flag'], s['flag'])}" if s.get("flag") else "") + \
+            (f" · span induk {s['parent_span_id']}" if s.get("parent_span_id") else "")
+    cols[1].write(f"{s['label']} · keyakinan {s['confidence']}{extra}")
+    cols[2].caption(f"posisi {s['start_char']}–{s['end_char']}")
+    if cols[3].button("🗑", key=f"del{sid}{n}", help="Hapus span ini"):
         cur["spans"].pop(n)
         ann[sid] = cur
         save_ann(split, code, ann)
@@ -548,8 +589,10 @@ if n1.button("⟵ Sebelumnya", disabled=i == 0, use_container_width=True):
     st.rerun()
 if n2.button("💾 Simpan kalimat", use_container_width=True):
     persist_sid(sid)
-    st.success("Tersimpan." if st.session_state.get(f"rel::{code}::{sid}")
-               else "Pilih relevansi dulu sebelum menyimpan.")
+    if st.session_state.get(f"rel::{code}::{sid}"):
+        st.success("Jawaban untuk kalimat ini sudah tersimpan.")
+    else:
+        st.warning("Mohon pilih relevansi kalimat terlebih dahulu sebelum menyimpan.")
 if n3.button("Berikutnya ⟶", disabled=i >= len(sample) - 1, use_container_width=True):
     persist_sid(sid)
     st.session_state.pills_nonce += 1
