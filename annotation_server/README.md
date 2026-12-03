@@ -87,7 +87,7 @@ Not just "it loads". Four things, in order:
 1. `/sentences` is **token-scoped** -- a pilot token sees 100 rows, a practice
    token sees 10, and neither sees the other's.
 2. **Sentence ids survive the round trip.** Every real id looks like
-   `u-1e3f720f8c7fc360#007`. The `#` must be percent-encoded in the PUT path
+   `u-0123456789abcdef#007`. The `#` must be percent-encoded in the PUT path
    (`gold_standard/app.py` does this via `quote(sid, safe="")`). Unencoded, the
    server receives only the posting id, the two sentences drawn from one posting
    overwrite each other, and every saved id loses its suffix -- i.e. **every
@@ -257,20 +257,26 @@ curl https://rpl-annotation-collector.fly.dev/health      # -> {"ok":true}
 
 # 2. UI, on Streamlit Community Cloud (share.streamlit.io):
 #    repo = this repo, branch = main, main file = gold_standard/app.py
-#    then under Settings -> Secrets / environment:
+#    Advanced settings: Python 3.13 (the version the page was tested on), and
+#    under Secrets:
 #      GS_API_URL = "https://rpl-annotation-collector.fly.dev"
-#    Root requirements.txt already pins exactly what the UI needs.
+#    Root requirements.txt pins the exact versions the page was tested with.
 
 # 3. TOKENS. Mint them AFTER the UI URL exists - the URL is baked into each link.
-.venv\Scripts\python.exe -m annotation_server.make_tokens --base-url https://YOUR-STREAMLIT-URL --out api_keys/annotation_tokens.json
+#    --links-out keeps the links off the screen (and out of any chat transcript).
+.venv\Scripts\python.exe -m annotation_server.make_tokens --base-url https://YOUR-STREAMLIT-URL --out api_keys/annotation_tokens.json --links-out api_keys/annotation_links.txt
 
 # 4. Give the collector the tokens, as a secret (never in the image or git).
+#    Run this line in Git Bash, not PowerShell: Windows PowerShell 5.1 drops the
+#    quotation marks inside the JSON when it passes it to fly.exe.
 fly secrets set GS_TOKENS="$(cat api_keys/annotation_tokens.json)"
 ```
 
-Step 3 prints six links: a `practice_10` and a `pilot_100` link for each of
-AV / AI / AD. Send each annotator **only their own two**, and keep the admin
-token to yourself.
+Step 3 writes seven links to `api_keys/annotation_links.txt`: a `practice_10`
+and a `pilot_100` link for each of AV / AI / AD, and the admin link. Send each
+annotator **only their own two**, and keep the admin link to yourself. The admin
+link opens the same page, which shows the researcher's overview (sentences judged
+per annotator, first and last save, and the export) instead of a workspace.
 
 To re-deploy after re-drawing a sample (`python -m gold_standard.sample`), run
 `fly deploy` again so the new CSVs are baked in. Annotations are unaffected:

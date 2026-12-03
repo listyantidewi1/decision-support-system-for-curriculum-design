@@ -9,9 +9,15 @@
 # The UI stores nothing: sentences come from the collector's /sentences endpoint
 # and annotations go to its /annotations endpoint, both under the annotator's
 # own token. See annotation_server/README.md.
-streamlit>=1.40
-pandas>=2.2
-requests>=2.32
+#
+# PINNED to the versions the page was tested with (.venv-ml, 2026-12-03). The
+# cloud installs the newest release of an open range, and Streamlit 1.57 already
+# warns that `use_container_width`, used on this page, "will be removed": a
+# release that drops it mid-pilot would break the hosted page with no change on
+# our side. Raise a pin only after running the page locally on the new version.
+streamlit==1.57.0
+pandas==3.0.3
+requests==2.34.0
 # Only needed for LOCAL (no GS_API_URL) runs, which read the sample parquet
 # directly. Harmless on the hosted UI, which never touches it.
-pyarrow>=16
+pyarrow==24.0.0

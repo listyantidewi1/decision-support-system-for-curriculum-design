@@ -55,12 +55,17 @@ TAG_HELP = {
     "WB": "Sifat/watak dalam bekerja — mis. «teliti», «proaktif», «detail-oriented».",
 }
 
-# Separator punctuation trimmed off span ends (rule 6.7). A leading '.' is NOT
-# trimmed, so technology tokens like ".NET"/".htaccess" keep their dot; trailing
-# sentence punctuation still goes. '*' is trimmed as a safety net for any markdown
-# residue that reaches a token.
-_TRIM_LEADING = " \t\r\n,;:*•·"
-_TRIM_TRAILING = " \t\r\n,;:.*•·"
+# Punctuation outside the entity name is cut off the span's ends (rule 6.7). The rule
+# lives in gold_standard/spans.py, shared with the agreement measure (iaa.py), so the
+# page and the measure can never disagree; span-trim-v2 also handles brackets and
+# quotation marks (the researcher's practice session, 2026-12-03).
+import sys                                                     # noqa: E402
+
+# `streamlit run gold_standard/app.py` (also on Streamlit Community Cloud) puts only this
+# folder on the import path; the project root is needed for the package import below.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+from gold_standard.spans import trim_span                     # noqa: E402
 
 
 def tokenize(text: str) -> list[tuple[str, int, int]]:
@@ -69,14 +74,6 @@ def tokenize(text: str) -> list[tuple[str, int, int]]:
 
 def esc(s: str) -> str:
     return _html.escape(s or "")
-
-
-def trim_span(sent: str, start: int, end: int) -> tuple[int, int]:
-    while start < end and sent[start] in _TRIM_LEADING:
-        start += 1
-    while end > start and sent[end - 1] in _TRIM_TRAILING:
-        end -= 1
-    return start, end
 
 
 @st.cache_data
@@ -135,6 +132,45 @@ def api_whoami() -> dict:
     """Resolve the token to (annotator, split) server-side. The client never
     chooses its own identity, so one annotator cannot open another's workspace."""
     return _api("GET", "/me")
+
+
+def render_admin() -> None:
+    """The researcher's overview, for an ADMIN token: how many sentences each annotator
+    has judged and when, and the export for the agreement step. It shows no sentence and
+    no annotation. (The links file has always printed the admin link on this page, but
+    until 2026-12-03 the page knew only annotator tokens and refused it: "Token tidak
+    terhubung ke anotator/split yang sah"; the researcher's practice session.)"""
+    st.title("Ringkasan anotasi (khusus peneliti)")
+    st.caption("Tautan ini hanya untuk peneliti: jangan dibagikan kepada anotator.")
+    try:
+        prog = _api("GET", "/admin/progress")
+    except Exception as exc:                          # noqa: BLE001
+        st.error("Ringkasan tidak dapat dimuat dari server anotasi.")
+        st.caption(f"({type(exc).__name__})")
+        st.stop()
+    rows = prog.get("progress") or []
+    if not rows:
+        st.info("Belum ada anotasi yang tersimpan.")
+    else:
+        st.dataframe([{"Data": r.get("split"), "Anotator": r.get("annotator"),
+                       "Kalimat dinilai": r.get("n_sentences"),
+                       "Pertama disimpan (UTC)": r.get("first_saved"),
+                       "Terakhir disimpan (UTC)": r.get("last_saved")} for r in rows],
+                     hide_index=True, use_container_width=True)
+        st.caption("practice_10 = latihan (tidak dipakai); pilot_100 = anotasi sebenarnya.")
+    splits = prog.get("splits") or []
+    if splits:
+        st.subheader("Unduh hasil untuk perhitungan kesepakatan")
+        pick = st.selectbox("Data", splits)
+        if st.button("Siapkan berkas"):
+            import requests
+            r = requests.get(f"{API_URL}/admin/export", params={"split": pick}, timeout=60,
+                             headers={"Authorization": f"Bearer {_api_token()}"})
+            r.raise_for_status()
+            st.download_button(f"Unduh {pick}.zip", r.content,
+                               file_name=f"annotations_{pick}.zip", mime="application/zip")
+        st.caption("Langkah sesudahnya: docs/RUNBOOK_after_annotation.md.")
+    st.stop()
 
 
 def load_ann(split: str, code: str) -> dict:
@@ -257,6 +293,8 @@ if api_enabled():
                  "Mintalah tautan baru kepada peneliti.")
         st.caption(f"({type(exc).__name__})")
         st.stop()
+    if _who.get("admin"):
+        render_admin()                               # stops: the overview, never a workspace
     code, split = _who.get("annotator", ""), _who.get("split", "")
     if code not in ANNOTATORS or not split:
         st.error("Token tidak terhubung ke anotator/split yang sah.")

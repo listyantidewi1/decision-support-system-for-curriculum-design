@@ -191,19 +191,10 @@ def load_form_a1_csv(path: Path) -> dict[str, SentAnn]:
     return out
 
 
-# Mirrors trim_span() in gold_standard/app.py, which cannot be imported here
-# because that module imports streamlit. Keep the two in sync: a mismatch makes
-# the same human judgement score differently via the app and via the workbook.
-_TRIM_LEADING = " \t\r\n,;:*•·"
-_TRIM_TRAILING = " \t\r\n,;:.*•·"
-
-
-def _trim_offsets(text: str, start: int, end: int) -> tuple[int, int]:
-    while start < end and text[start] in _TRIM_LEADING:
-        start += 1
-    while end > start and text[end - 1] in _TRIM_TRAILING:
-        end -= 1
-    return start, end
+# The same rule as the annotation page (gold_standard/app.py): one definition in
+# gold_standard/spans.py, so the same human judgement scores the same via the app and
+# via the workbook (span-trim-v2 since 2026-12-03).
+from gold_standard.spans import trim_span as _trim_offsets    # noqa: E402
 
 
 def _norm_ws(s: str) -> str:
