@@ -94,33 +94,539 @@ def test_e0_is_an_extractor_and_is_deterministic():
 
 def test_e0_rules_v2_read_through_a_list_of_qualities_or_verbs_to_the_object():
     """Rules v2 (EXP-035): in v1 a comma ended a verb's object, which cut 97
-    competencies of the whole-pool run before their noun ("Write clean")."""
-    from fivetag.e0_rules import RULES_VERSION
-    assert RULES_VERSION == "e0-rules-v2"
-    e0 = E0Rules(version="v2")
+    competencies of the whole-pool run before their noun ("Write clean"). The repair
+    must hold in rules v3 (the repairs of the EXP-038 trace), with its rules on and with
+    every switch off. The sentences are invented."""
+    from fivetag.e0_rules import RULES_VERSION, RulesConfig
+    assert RULES_VERSION == "e0-rules-v3"
+    for cfg in (RulesConfig(), RulesConfig.v2()):
+        e0 = E0Rules(version="v2", config=cfg)
 
-    def sh(s):
-        return [s[p.start:p.end] for p in e0.extract(s) if p.label == "SH"]
-    # a list of qualities in front of the object belongs to the object
-    assert sh("Write clean, efficient, maintainable, and well-tested code.") == \
-        ["Write clean, efficient, maintainable, and well-tested code"]
-    assert sh("Build scalable, reusable, and maintainable application components.") == \
-        ["Build scalable, reusable, and maintainable application components"]
-    assert sh("deliver high‑quality, scalable web applications.") == \
-        ["deliver high‑quality, scalable web applications"]
-    # a verb list goes on with verbs the lexicon lacks, in the list's own form
-    assert sh("Design, develop, and manage databases to support data integrity.")[0] == \
-        "Design, develop, and manage databases"
-    assert sh("Experience in designing, developing, extending, and supporting custom tools.") == \
-        ["designing, developing, extending, and supporting custom tools"]
-    assert sh("Tim ini merancang, mengimplementasikan, dan mengevaluasi proses QA internal.") == \
-        ["merancang, mengimplementasikan, dan mengevaluasi proses QA internal"]
-    # unchanged from v1: an object that already holds a noun ends at its comma; no noun,
-    # no continuation; a noun is not taken for a verb of the list
-    assert sh("Develop web applications, APIs, and microservices.") == ["Develop web applications"]
-    assert sh("Write clean.") == ["Write clean"]
-    assert sh("Keep the code clean, and test it often.") == []
-    assert sh("Design, develop, documentation and testing of systems.") == ["Design, develop"]
+        def sh(s):
+            return [s[p.start:p.end] for p in e0.extract(s) if p.label == "SH"]
+        # a list of qualities in front of the object belongs to the object
+        assert sh("Write clean, efficient, maintainable, and well-tested parser code.") == \
+            ["Write clean, efficient, maintainable, and well-tested parser code"]
+        assert sh("Build scalable, reusable, and maintainable ledger components.") == \
+            ["Build scalable, reusable, and maintainable ledger components"]
+        assert sh("deliver high‑quality, scalable web applications.") == \
+            ["deliver high‑quality, scalable web applications"]
+        # a verb list goes on with verbs the lexicon lacks, in the list's own form
+        assert sh("Design, develop, and manage databases to support data integrity.")[0] == \
+            "Design, develop, and manage databases"
+        assert sh("Experience in designing, developing, extending, and supporting custom "
+                  "tools.") == ["designing, developing, extending, and supporting custom tools"]
+        assert sh("Tim ini merancang, mengimplementasikan, dan mengevaluasi proses QA "
+                  "internal.") == ["merancang, mengimplementasikan, dan mengevaluasi proses QA "
+                                   "internal"]
+        # unchanged from v1: an object that already holds a noun ends at its comma; no
+        # noun, no continuation; a noun is not taken for a verb of the list
+        assert sh("Develop web applications, APIs, and microservices.") == \
+            ["Develop web applications"]
+        assert sh("Write clean.") == ["Write clean"]
+        assert sh("Keep the code clean, and test it often.") == []
+        assert sh("Design, develop, documentation and testing of systems.") == ["Design, develop"]
+
+
+# ------------------------------- E0 rules v3 (the repairs of the EXP-038 trace)
+# Every sentence below is invented for the test; none is taken from a posting.
+def _spans(sentence: str, **switches) -> list[tuple[str, str]]:
+    """(text, tag) of the spans of E0 rules v3 on lexicon v2, with the named switches."""
+    from fivetag.e0_rules import RulesConfig
+    e0 = E0Rules(version="v2", config=RulesConfig(**switches))
+    return [(p.text, p.label) for p in e0.extract(sentence)]
+
+
+def _sh(sentence: str, **switches) -> list[str]:
+    return [t for t, label in _spans(sentence, **switches) if label == "SH"]
+
+
+def test_e0_rules_v3_switches_off_give_back_the_v2_rules():
+    from fivetag.e0_rules import RULE_DESCRIPTIONS, RulesConfig
+    names = set(RulesConfig().as_dict())
+    assert names == set(RULE_DESCRIPTIONS)                 # every rule says what it does
+    assert all(RulesConfig().as_dict().values())
+    assert not any(RulesConfig.v2().as_dict().values())
+    assert RulesConfig().without("relational").relational is False
+    try:
+        RulesConfig().without("no_such_rule")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an unknown switch must be refused")
+    off = {n: False for n in names}
+    # with every switch off, each v3 rule's case comes out as it did in v2
+    assert _sh("We build secure payment platforms for retailers.", **off) == \
+        ["build secure payment platforms"]
+    assert _sh("Build reporting dashboards to support decision-making.", **off) == \
+        ["Build reporting dashboards", "support decision-making"]
+    assert ("Build strong relationships with clients and vendors", "SH") in \
+        _spans("Build strong relationships with clients and vendors.", **off)
+    assert _sh("Wajib memahami dasar pemrograman.", **off) == ["pemrograman"]
+    assert _sh("Test cases must be reviewed by the lead.", **off) == \
+        ["Test cases must be reviewed"]
+    assert _sh("Build intelligent, usable dashboards for operators.", **off) == \
+        ["Build intelligent"]
+    m = E0Rules(version="v2").manifest()
+    assert m["rules_version"] == "e0-rules-v3" and m["rules_switches"] == RulesConfig().as_dict()
+    assert len(m["rules_word_lists_sha256"]) == 64
+
+
+def test_e0_v3_employer_voice_opens_no_span():
+    for s in ("We build secure payment platforms for retailers.",
+              "Our team will deliver new mobile features every sprint.",
+              "Kami mengembangkan aplikasi kasir untuk ratusan toko.",
+              "The company is committed to creating an inclusive workplace."):
+        assert _sh(s) == [], s
+        assert _sh(s, employer_voice=False), s              # the ablation brings it back
+    # the candidate, the role, or a "we" after the candidate is no employer voice
+    assert _sh("We are looking for an engineer to build data pipelines.") == \
+        ["build data pipelines"]
+    assert _sh("We expect you to design database schemas.") == ["design database schemas"]
+    assert _sh("You will help us decide how we evaluate our ranking models.") == \
+        ["evaluate our ranking models"]
+    assert _sh("This role exists to build and scale the billing platform.") == \
+        ["build and scale the billing platform"]
+    # "our team" is the subject only with a finite word after it; here it is the object
+    # of "with" and the candidate builds
+    assert _sh("Partner with our platform team to help build internal tooling.") == \
+        ["build internal tooling"]
+    # Indonesian "kami" after a preposition is "us", an object: the candidate develops
+    assert _sh("Bergabunglah bersama tim kami untuk mengembangkan aplikasi kasir.") == \
+        ["mengembangkan aplikasi kasir"]
+    # an activity noun in the clause of an employer subject names its business (review)
+    for s in ("We specialise in mobile app development for banks.",
+              "Our studio focuses on web development and cloud consulting.",
+              "Kami bergerak di bidang pengembangan aplikasi dan pemrograman web."):
+        assert _sh(s) == [], s
+        assert _sh(s, employer_voice=False), s
+    # ... but not when the employer requires, seeks or wants it, or when it describes the
+    # person hired
+    assert _sh("We are looking for an engineer with mobile app development experience.") == \
+        ["mobile app development"]
+    assert _sh("We need strong programming skills.") == ["programming"]
+    assert _sh("We are a team of engineers doing backend development.") == \
+        ["engineers doing backend development"]
+
+
+def test_e0_v3_purpose_and_goal_clauses_open_no_hard_skill_span():
+    # a generic outcome after a finished action is its "why" (C4, C6)
+    assert _sh("Build reporting dashboards to support decision-making.") == \
+        ["Build reporting dashboards"]
+    assert _sh("Refactor legacy modules while maintaining high quality standards.") == \
+        ["Refactor legacy modules"]
+    assert _sh("Automate the release process so that teams can deliver faster.") == \
+        ["Automate the release process"]
+    assert _sh("Membuat laporan penjualan agar tim dapat memelihara kualitas layanan.") == \
+        ["Membuat laporan penjualan"]
+    assert _sh("Grow with a team that helps clients to create lasting value.") == []
+    # real skills after "to", and purpose clauses with an object of work, stay
+    assert _sh("Ability to develop web applications.") == ["develop web applications"]
+    assert _sh("Know how to configure Linux servers.") == ["configure Linux servers"]
+    assert _sh("Responsible for designing database schemas.") == ["designing database schemas"]
+    assert _sh("Work with designers to deliver new checkout features.") == \
+        ["deliver new checkout features"]
+    assert _sh("Work with stakeholders to build analytics solutions.") == \
+        ["build analytics solutions"]
+    assert _sh("Build reporting dashboards to support decision-making.",
+               purpose_clause=False)[-1] == "support decision-making"
+    # a purpose infinitive whose verb the lexicon lacks ends the object too (C4)
+    assert _sh("Analyze log files to identify slow queries.") == ["Analyze log files"]
+    assert _sh("Analyze log files to quickly identify slow queries.") == ["Analyze log files"]
+    assert _sh("Analyze log files to identify slow queries.", purpose_clause=False) == \
+        ["Analyze log files to identify slow queries"]
+    # ... after at least two words of object: a lone noun is specified by the infinitive
+    assert _sh("Develop tools to track customer orders.") == \
+        ["Develop tools to track customer orders"]
+    assert _spans("Communicate with clients to understand their goals.") == \
+        [("Communicate with clients", "SS")]
+    # ... but "to" before a noun is a preposition of the object (guideline 6.2 example)
+    assert _sh("Deploy the services to cloud environments.") == \
+        ["Deploy the services to cloud environments"]
+    # in a purpose clause the head of each item decides (C4: the why is trailing context),
+    # also with a noun in front of it; outside one the stricter C6 test holds (below)
+    assert _sh("Profile slow endpoints to improve application stability.") == \
+        ["Profile slow endpoints"]
+    assert _sh("Review pull requests to maintain code quality and system reliability.") == \
+        ["Review pull requests"]
+    assert _sh("Profile slow endpoints to improve application stability.",
+               purpose_clause=False) == ["Profile slow endpoints",
+                                         "improve application stability"]
+    # "and" in a purpose clause mostly joins modifiers of one head or two outcomes: the
+    # head of the last noun phrase decides
+    assert _sh("Build data marts to support analytics and reporting needs.") == \
+        ["Build data marts"]
+    assert _sh("Profile slow endpoints to improve coverage and efficiency.") == \
+        ["Profile slow endpoints"]
+    assert _sh("Refactor legacy modules while maintaining ethical and legal standards.") == \
+        ["Refactor legacy modules"]
+    # ... but an action of work in the clause keeps its own span
+    assert "build data pipelines" in " ".join(
+        _sh("Work with analysts to support reporting and build data pipelines."))
+    # ... and a name is no outcome ("Value at Risk"), the lower-case words are
+    assert _sh("Build risk engines to deliver Value at Risk figures.") == \
+        ["Build risk engines", "deliver Value at Risk figures"]
+    assert _sh("Build risk engines to deliver value at risk figures.") == \
+        ["Build risk engines"]
+    # "guna" opens a purpose clause only in front of a verb; "tepat guna" is "fit for use"
+    assert _sh("Membuat laporan guna meningkatkan kinerja tim.") == ["Membuat laporan"]
+    assert _sh("Membangun teknologi tepat guna untuk desa.") == \
+        ["Membangun teknologi tepat guna"]
+
+
+def test_e0_v3_a_pure_outcome_object_gets_no_hard_skill_span_anywhere():
+    # convention C6: "add value to the business" is no tag, wherever it stands
+    assert _sh("Deliver business value to customers.") == []
+    assert _sh("Build the future of payments.") == []
+    assert _sh("Create impact across every region.") == []
+    assert _sh("Deliver business value to customers.", generic_outcome=False) == \
+        ["Deliver business value to customers"]
+    # an object of work stays, also with an outcome verb
+    assert _sh("Improve search ranking for product pages.") == ["Improve search ranking"]
+    assert _sh("Create reusable components for the design system.") == \
+        ["Create reusable components"]
+    # review: the object is a pure outcome only when nothing but degree, evaluation or
+    # other outcome words stand in front of its head; a noun in front names a thing that is
+    # worked on, and a capitalised head after a lower-case word is a name
+    assert _sh("Deliver measurable results.") == []
+    assert _sh("Deliver lasting business value.") == []
+    # an abstract outcome stays one whatever noun names it; words of degree or outcome
+    # joined by "and" share its head; a thing of work beside it keeps the phrase
+    assert _sh("Improve patient outcomes across clinics.") == []
+    assert _sh("Build the Future of Ledgers.") == []
+    assert _sh("Deliver measurable customer and business impact.") == []
+    assert _sh("Deliver software and value to clients.") == \
+        ["Deliver software and value to clients"]
+    assert _sh("Improve search results for the help centre.") == ["Improve search results"]
+    assert _sh("Improve battery life on wearable devices.") == \
+        ["Improve battery life on wearable devices"]
+    assert _sh("Maintain test results in the release dashboard.") == ["Maintain test results"]
+    assert _sh("Create a 3D game world for the arcade cabinet.") == ["Create a 3D game world"]
+    assert _sh("You will maintain Value at Risk models.") == ["maintain Value at Risk models"]
+    # ... and every item of the object must be one: a first item of work keeps the phrase
+    assert _sh("Develop and evaluate retrieval models and report evaluation results.") == \
+        ["Develop and evaluate retrieval models and report evaluation results"]
+    # a team in front of an outcome clause is read before the outcome (C5)
+    assert _spans("Develop a motivated team and ensure their lasting success.") == \
+        [("Develop a motivated team and ensure their lasting success", "SS")]
+
+
+def test_e0_v3_relationships_and_teams_are_soft_skills_and_self_development_is_none():
+    for s, rule_text in (("Build strong relationships with clients and vendors.",
+                          "Build strong relationships with clients and vendors"),
+                         # qualities joined by "and" share the head
+                         ("Builds strong and trusting relationships with partners and vendors.",
+                          "Builds strong and trusting relationships with partners and vendors"),
+                         ("Build and maintain trust with partner banks.",
+                          "Build and maintain trust with partner banks"),
+                         ("Build a high-performing team of data engineers.",
+                          "Build a high-performing team of data engineers"),
+                         ("Mengembangkan keterampilan teknis tim.",
+                          "Mengembangkan keterampilan teknis tim")):
+        assert _spans(s) == [(rule_text, "SS")], s
+        assert (rule_text, "SH") in _spans(s, relational=False), s
+    # growing one's own skills or career is no skill of the job
+    assert _sh("Develop your skills in a supportive environment.") == []
+    assert _sh("A yearly budget for professional development.") == []
+    assert _sh("Background in professional mobile development.") == ["mobile development"]
+    # a technical relationship, and capacities that are used rather than grown, stay SH
+    assert _sh("Develop entity relationships in the data model.") == \
+        ["Develop entity relationships"]
+    assert _sh("Integrate plugins and skills with the agent runtime.") == \
+        ["Integrate plugins and skills with the agent runtime"]
+    # work done for a team stays the work; helping or training the team itself is SS
+    assert _sh("Support finance teams with reporting and reconciliation requests.") == \
+        ["Support finance teams with reporting and reconciliation requests"]
+    assert _spans("Support the billing team.") == [("Support the billing team", "SS")]
+    assert _spans("Train new team members on deployment tooling.") == \
+        [("Train new team members on deployment tooling", "SS")]
+    # ... also when a stop word ("in", "through", "by", "for") has ended the object (review)
+    for s, rule_text in (("Support the payments team in quarterly reconciliation.",
+                          "Support the payments team"),
+                         ("Support the mobile teams through pairing sessions.",
+                          "Support the mobile teams"),
+                         ("Support partner teams by answering integration questions.",
+                          "Support partner teams"),
+                         ("Support the analytics team for ad hoc data pulls.",
+                          "Support the analytics team")):
+        assert (rule_text, "SH") in _spans(s) and ("SS" not in {lb for _, lb in _spans(s)}), s
+    # a second verb before the capacity word, listed or not, makes it another action:
+    # sharing knowledge with the team is not developing the team
+    assert not [t for t, label in _spans(
+        "Join design reviews to maintain readable code and share knowledge across the team.")
+        if label == "SS"]
+    # review: the object is read item by item; a technical item keeps the phrase SH
+    # (section 5 asks for SH before SS), as does a relative clause ("our managers trust")
+    assert _sh("Improve payment security and customer trust.") == \
+        ["Improve payment security and customer trust"]
+    assert _sh("Build the dashboards our managers trust.") == \
+        ["Build the dashboards our managers trust"]
+    assert _sh("Support end users and staff.") == ["Support end users and staff"]
+    # ... a second action in the object ("and provide ...") is read with its own verb: other
+    # work keeps the phrase SH, an outcome adds nothing
+    assert _sh("Support engineering teams and provide operational support for backend "
+               "systems.") == ["Support engineering teams and provide operational support"]
+    assert _sh("Build trust with partners and drive adoption of the platform.") == \
+        ["Build trust with partners and drive adoption"]
+    assert _sh("Develop your skills and achieve your goals.") == []
+    # ... a relationship of data or systems is technical, also when the complement says so
+    assert _sh("Maintain relationships between tables in the warehouse.") == \
+        ["Maintain relationships between tables"]
+    assert _sh("Mengembangkan relasi antar tabel basis data.") == \
+        ["Mengembangkan relasi antar tabel basis data"]
+    assert _sh("Maintain consensus across distributed nodes.") == \
+        ["Maintain consensus across distributed nodes"]
+    # ... the skills of an artefact are no self-development; a person's own skills are
+    assert _sh("Develop custom Alexa skills for home devices.") == \
+        ["Develop custom Alexa skills"]
+    assert _sh("Build new skills for our AI agent.") == ["Build new skills"]
+    assert _sh("Develop your skills for a cloud certificate.") == []
+    # ... the growth of other people is people development (C5), one's own is none
+    assert _spans("Support career growth of engineers.") == \
+        [("Support career growth of engineers", "SS")]
+    assert _sh("Support your professional development.") == []
+    assert _spans("Mengembangkan potensi karyawan.") == \
+        [("Mengembangkan potensi karyawan", "SS")]
+
+
+def test_e0_v3_an_activity_noun_before_a_knowledge_head_is_knowledge():
+    # rules 7.1 and 7.9: "programming" in "programming languages" is no hard skill
+    assert _spans("Proficiency in programming languages such as Python and Java.") == \
+        [("programming languages", "KN"), ("Python", "TT"), ("Java", "TT")]
+    assert _spans("Solid grasp of programming concepts.") == [("programming concepts", "KN")]
+    assert _spans("Sangat menguasai bahasa pemrograman Kotlin.") == \
+        [("bahasa pemrograman", "KN"), ("Kotlin", "TT")]
+    assert _spans("Wajib memahami dasar pemrograman.") == [("dasar pemrograman", "KN")]
+    assert _spans("Use of automated testing frameworks.") == \
+        [("automated testing frameworks", "KN")]
+    # ... also beside a second modifier that shares the head
+    assert _spans("Some exposure to programming or scripting languages.") == \
+        [("programming or scripting languages", "KN")]
+    assert _spans("Good command of programming/scripting languages.") == \
+        [("programming/scripting languages", "KN")]
+    assert _spans("A grasp of general purpose programming languages helps.") == \
+        [("general purpose programming languages", "KN")]
+    assert _sh("Some exposure to programming or scripting languages.",
+               activity_noun_knowledge=False) == ["programming"]
+    # the activity itself stays a hard skill; after "kemampuan" the word "dasar" means
+    # "basic" and is no knowledge head
+    assert _sh("Excellent programming skills are essential.") == ["programming"]
+    assert _sh("Mampu melakukan pemrograman web.") == ["melakukan pemrograman web"]
+    assert _spans("Memiliki kemampuan dasar pemrograman Kotlin.") == \
+        [("pemrograman", "SH"), ("Kotlin", "TT")]
+    # an Indonesian sentence that borrows "fundamental" as the head
+    assert _spans("Memahami fundamental pemrograman.") == [("fundamental pemrograman", "KN")]
+    assert _sh("Wajib memahami dasar pemrograman.", activity_noun_knowledge=False) == \
+        ["pemrograman"]
+    # review: an English activity noun after an Indonesian knowledge head, a head written
+    # "language(s)", and a slash in front of the noun
+    assert _spans("Menguasai bahasa programming seperti Kotlin.") == \
+        [("bahasa programming", "KN"), ("Kotlin", "TT")]
+    assert _spans("Paham dasar programming dan basis data.") == [("dasar programming", "KN")]
+    assert _spans("Fluent in a scripting/programming language.") == \
+        [("scripting/programming language", "KN")]
+    assert _spans("Knowledge of programming language(s) such as Go.") == \
+        [("programming language(s)", "KN"), ("Go", "TT")]
+
+
+def test_e0_v3_an_activity_noun_keeps_the_words_that_change_its_meaning():
+    # rule 6.4: "server-side programming" must not shrink to "programming"
+    assert _sh("Years of server-side programming.") == ["server-side programming"]
+    assert _sh("Experience with functional programming and systems programming.") == \
+        ["functional programming", "systems programming"]
+    assert _sh("Pengalaman pemrograman web.") == ["pemrograman web"]
+    # a modifier written as two words, one of them evaluative alone ("level")
+    assert _sh("Some practice in low level programming.") == ["low level programming"]
+    # ... but not a degree word, a technology name, or the end of a lost list item (C3)
+    assert _sh("Comfortable with remote debugging and general debugging.") == \
+        ["remote debugging", "debugging"]
+    assert _sh("Comfortable with Python programming at work.") == ["programming"]
+    assert _sh("Daily work: test plans code review and release planning.") == ["code review"]
+    # a knowledge term of the lexicon written another way is that term
+    assert _spans("Sound grasp of object-oriented programming.") == \
+        [("object-oriented programming", "KN")]
+    assert _sh("Years of server-side programming.", activity_noun_modifiers=False) == \
+        ["programming"]
+    # review: the particle of a phrasal verb and a manner word are no modifiers
+    assert _sh("Carry out regression testing each sprint.") == ["regression testing"]
+    assert _sh("Give thoughtful code reviews.") == ["code reviews"]
+
+
+def test_e0_v3_a_verb_form_that_begins_a_compound_noun_is_no_action():
+    assert _sh("Test cases must be reviewed by the lead.") == []
+    assert _sh("Training is provided during the first month.") == []
+    assert _sh("Knowledge of building codes is a plus.") == []
+    assert _sh("Maintain the changelog, release notes and upgrade guides.") == \
+        ["Maintain the changelog"]
+    # a compound noun in an object no longer cuts it
+    assert _sh("Write concise test plans and test cases for each release.") == \
+        ["Write concise test plans and test cases"]
+    # the verbs themselves are still verbs
+    assert _sh("Test the checkout flow on several browsers.") == \
+        ["Test the checkout flow on several browsers"]
+    assert _sh("Train classification models on labelled data.") == \
+        ["Train classification models on labelled data"]
+    assert _sh("Test cases must be reviewed by the lead.", verb_form_noun=False) == \
+        ["Test cases must be reviewed"]
+    # a compound that itself names an action is an activity noun: a hard skill of its own
+    # words, where v2 had read its first word as a verb (prompt v1)
+    assert _sh("Test automation is a strong plus here.") == ["Test automation"]
+    assert _sh("Test automation (browser and service level).") == ["Test automation"]
+    assert _sh("Release management experience is required.") == ["Release management"]
+    assert _sh("Design reviews and architecture decisions.") == ["Design reviews"]
+    assert _sh("Write unit tests for the code you create, and contribute to test "
+               "automation.") == ["Write unit tests", "test automation"]
+    # ... and a thing when another noun follows it
+    assert _sh("Write test plans and test automation scripts.") == \
+        ["Write test plans and test automation scripts"]
+    assert _sh("Test automation is a strong plus here.", verb_form_noun=False) == \
+        ["Test automation is a strong plus here"]
+    # review: a compound is a noun only when it ends the noun phrase; before another noun
+    # the first word is the verb, as in v2; a verb after "and" makes it a verb too
+    assert _sh("Test data migrations before each release.") == \
+        ["Test data migrations before each release"]
+    assert _sh("Secure development environments and CI runners.") == \
+        ["Secure development environments and CI runners"]
+    assert _sh("Review processes and recommend improvements.") == \
+        ["Review processes and recommend improvements"]
+    assert _sh("Build pipelines and test data flows end to end.") == \
+        ["Build pipelines", "test data flows end to end"]
+    # ... and an object that goes on past a compound stops at a second action or at a list
+    # item that lost its punctuation
+    assert _sh("Write test plans and test cases and conduct exploratory sessions.") == \
+        ["Write test plans and test cases"]
+    assert _sh("Write test plans and test cases Hands-on experience with Jira.") == \
+        ["Write test plans and test cases"]
+    # ... and a verb at that lost boundary opens the next item, which v2 had reached
+    assert _sh("Create test plans and test cases Write and maintain parser scripts.") == \
+        ["Create test plans and test cases", "Write and maintain parser scripts"]
+
+
+def test_e0_v3_more_quality_words_and_shared_activity_nouns_complete_the_object():
+    assert _sh("Write thorough, comprehensive and well-organised acceptance tests.") == \
+        ["Write thorough, comprehensive and well-organised acceptance tests"]
+    assert _sh("Build intelligent, usable dashboards for operators.") == \
+        ["Build intelligent, usable dashboards"]
+    assert _sh("Maintain a stable, secure build environment.") == \
+        ["Maintain a stable, secure build environment"]
+    assert _sh("Build intelligent, usable dashboards for operators.", quality_words=False) == \
+        ["Build intelligent"]
+    # modifiers joined by "and" share the activity noun after them
+    assert _sh("Perform unit and integration testing of new services.") == \
+        ["Perform unit and integration testing of new services"]
+    assert _sh("Perform unit and integration testing of new services.",
+               shared_activity_head=False) == ["Perform unit", "integration testing"]
+
+
+# The frozen-v2 snapshot. Invented sentences (a fixed list from this file, and nonsense
+# drawn with a fixed seed from a fixed vocabulary of the words the v3 rules read, lexicon
+# words and punctuation) and the SHA-256 of what git HEAD's e0-rules-v2 returned for them
+# (commit "fix(fivetag): E0 rules v2 no longer cut a phrase at a comma inside a list; ...",
+# rules file e0-rules-v2): spans, tags, rule names, scores and order. Changing the
+# vocabulary, the list or the draw changes the stored hashes.
+_SNAPSHOT_WORDS = """
+we we're our kami kita tim perusahaan you anda the a an of with in for by through to on at
+as is are will can must also help committed build builds building develop developing
+maintain support supporting deliver improve create design test testing release training
+train secure review monitor monitoring operating document research debug debugging write
+implement deploy configure automate analyze perform integrate collaborate communicate lead
+mentor coach programming pemrograman scripting coding refactoring code reviews unit
+integration regression manual automated languages language concepts principles
+fundamentals tools frameworks techniques bahasa dasar konsep logika cases plans notes data
+automation management scripts suites coverage environments systems codes team teams staff
+members engineers developer relationships trust rapport consensus collaboration skills
+career growth knowledge expertise yourself professional personal value impact results
+future outcomes quality standards performance decision-making business customers projects
+solutions time faster web mobile server-side functional low level general purpose APIs
+pipelines dashboards services models platform applications databases schemas tables
+entities nodes Python Java Kotlin AWS Docker React SQL clean scalable efficient detailed
+comprehensive usable lasting high strong measurable reliable new and or dan while so that
+agar guna untuk sehingga mengembangkan membangun memelihara membuat aplikasi sistem
+keterampilan hubungan relasi tabel focuses specialise offer need looking seeking Value
+Alexa , , , language(s) scripting/programming carry out thoughtful Alteryx Redshift
+DynamoDB""".split()
+_SNAPSHOT_FIXED = (
+    "We build secure payment platforms for retailers.",
+    "Build reporting dashboards to support decision-making.",
+    "Refactor legacy modules while maintaining high quality standards.",
+    "Membuat laporan penjualan agar tim dapat memelihara kualitas layanan.",
+    "Build strong relationships with clients and vendors.",
+    "Support the payments team in quarterly reconciliation.",
+    "Improve payment security and customer trust.",
+    "Develop your skills in a supportive environment.",
+    "Proficiency in programming languages such as Python and Java.",
+    "Some exposure to programming or scripting languages.",
+    "Sangat menguasai bahasa pemrograman Kotlin.",
+    "Years of server-side programming.",
+    "Test cases must be reviewed by the lead.",
+    "Write test plans and test cases and conduct exploratory sessions.",
+    "Write thorough, comprehensive and well-organised acceptance tests.",
+    "Perform unit and integration testing of new services.",
+    "Deliver lasting business value.",
+    "We specialise in mobile app development for banks.",
+    "Fluent in a scripting/programming language.",
+    "Membangun teknologi tepat guna untuk desa.",
+)
+SNAPSHOT_V2_SHA256 = {
+    "v1": "f50d08b35c99cb66be8930e865330203c45101bfaafbd09e3cd802644d785d0a",
+    "v2": "f501ccdbd8036e45b7041d2e95d8863cbb034df2cddaeeccd33f8053611dceeb",
+}
+
+
+def _snapshot_sentences(n: int = 3000, seed: int = 20261122) -> list[str]:
+    import random
+    rng = random.Random(seed)
+    out = list(_SNAPSHOT_FIXED)
+    for _ in range(n):
+        words = [rng.choice(_SNAPSHOT_WORDS) for _ in range(rng.randint(3, 18))]
+        if rng.random() < 0.6:
+            words[0] = words[0][:1].upper() + words[0][1:]
+        s = " ".join(words).replace(" ,", ",")
+        out.append(s + rng.choice((".", "", ";", ":", "!")))
+    return out
+
+
+def _outputs_sha256(e0, sentences: list[str]) -> str:
+    import hashlib
+    rows = [[(p.start, p.end, p.label, p.rule, p.score) for p in e0.extract(s)]
+            for s in sentences]
+    return hashlib.sha256(json.dumps(rows).encode("utf-8")).hexdigest()
+
+
+def test_e0_rules_v3_all_switches_off_reproduce_the_stored_v2_outputs():
+    """The ablation baseline must be e0-rules-v2 exactly, not only on the few cases above:
+    RulesConfig.v2() on the snapshot gives the outputs git HEAD's v2 gave, under lexicons
+    v1 and v2 (review of e0-rules-v3)."""
+    from fivetag.e0_rules import RulesConfig
+    sentences = _snapshot_sentences()
+    for lex, want in SNAPSHOT_V2_SHA256.items():
+        got = _outputs_sha256(E0Rules(version=lex, config=RulesConfig.v2()), sentences)
+        assert got == want, (lex, got)
+
+
+def test_e0_v3_rule_report_counts_without_changing_outputs():
+    sentences = ["We build secure payment platforms for retailers.",
+                 "Build reporting dashboards to support decision-making.",
+                 "Develop your skills in a supportive environment.",
+                 "Solid grasp of programming concepts.",
+                 "Test cases must be reviewed by the lead.",
+                 "Deliver business value to customers."]
+    e0 = E0Rules(version="v2")
+    first = [e0.extract(s) for s in sentences]
+    again = [e0.extract(s) for s in sentences]
+    assert first == again == [E0Rules(version="v2").extract(s) for s in sentences]
+    rep = e0.rule_report()
+    assert rep["rules_version"] == "e0-rules-v3" and rep["n_sentences"] == 12
+    for rule in ("employer_voice", "purpose_clause", "generic_outcome", "relational",
+                 "activity_noun_knowledge", "verb_form_noun"):
+        assert rep["fired_by_rule"].get(rule, 0) >= 2, (rule, rep["fired_by_rule"])
+    assert set(rep["rules"]) == set(rep["switches"])
+    e0.reset_rule_counts()
+    assert e0.rule_report()["n_sentences"] == 0 and not e0.rule_report()["fired"]
+    # an ablated rule never fires
+    off = E0Rules(version="v2", config=E0Rules(version="v2").config.without("purpose_clause"))
+    off.extract(sentences[1])
+    assert "purpose_clause" not in off.rule_report()["fired_by_rule"]
 
 
 def test_e0_offsets_always_match_the_text():
