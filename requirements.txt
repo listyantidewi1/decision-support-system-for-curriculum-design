@@ -21,3 +21,15 @@ requests==2.34.0
 # Only needed for LOCAL (no GS_API_URL) runs, which read the sample parquet
 # directly. Harmless on the hosted UI, which never touches it.
 pyarrow==24.0.0
+# Streamlit's own web server (Starlette, run by uvicorn), pinned to the tested
+# versions too (2026-12-09). Pinning only streamlit left these open, and the cloud
+# installed a newer Starlette: with Starlette 1.10.0 every download from the page
+# (the researcher's export on the admin page) fails with HTTP 500, "Expected ASGI
+# message 'http.response.start', but got 'http.response.body'", while the page
+# itself still loads. Reproduced locally with Streamlit 1.57.0; Starlette 1.0.0
+# serves the same download.
+starlette==1.0.0
+uvicorn==0.46.0
+anyio==4.13.0
+websockets==16.0
+httptools==0.7.1
