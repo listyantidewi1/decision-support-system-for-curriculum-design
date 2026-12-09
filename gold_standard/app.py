@@ -74,6 +74,107 @@ TAG_HELP = {
     "WB": "Sifat atau watak dalam bekerja, misalnya «teliti», «proaktif», atau «detail-oriented».",
 }
 
+# The SS/WB help (the researcher, 2026-12-09: "more thorough and comprehensive explanation
+# to differentiate WB and SS ... Do not hallucinate ... add some edge cases"). Every rule
+# and example comes from guideline B v3.0 (AG-RPL-LIMA-v3.0) with its section number;
+# nothing here rules on a phrase the guideline does not rule on. Text inside «...» is
+# quoted word for word, and tests/test_annotation_help.py fails if any «...» is not in
+# the guideline. Never add an example the guideline does not give: the experts annotate
+# against the guideline, and a ruling invented here would be a second, unvalidated one.
+SS_WB_HELP = (
+    "Kedua label ini paling sering tertukar, dan daftar pemeriksaan pedoman (§11) meminta "
+    "agar «label SKILL_SOFT dan WORK_BEHAVIOR tidak tertukar». Semua definisi dan contoh di "
+    "bawah dikutip dari Pedoman Anotasi AG-RPL-LIMA-v3.0. Nomor bagiannya dicantumkan agar "
+    "dapat Anda periksa sendiri.",
+
+    "**1. Perbedaan pokok**\n\n"
+    "| | SKILL_SOFT (SS), §4.2 | WORK_BEHAVIOR (WB), §4.5 |\n"
+    "|---|---|---|\n"
+    "| Definisi | «Kemampuan antarpribadi atau kemampuan mengelola diri yang membantu "
+    "seseorang melaksanakan pekerjaan, bekerja bersama orang lain, atau mengelola kegiatan "
+    "kerjanya.» | «Sikap, disposisi, kebiasaan, atau kecenderungan perilaku yang diharapkan "
+    "dalam bekerja.» |\n"
+    "| Pertanyaan pembantu | «Apakah frasa ini menggambarkan kemampuan berkomunikasi, bekerja "
+    "sama, memimpin, berkoordinasi, atau mengelola diri?» | «Apakah frasa ini menggambarkan "
+    "sifat atau cara seseorang berperilaku?» |\n"
+    "| Contoh entitas | «komunikasi; kolaborasi; kerja sama tim; manajemen waktu; "
+    "penyelesaian konflik; presentasi; koordinasi; kepemimpinan; problem solving sebagai "
+    "kemampuan umum» | «teliti; bertanggung jawab; proaktif; disiplin; adaptif; mau belajar; "
+    "detail-oriented; self-motivated; perhatian terhadap kualitas» |\n"
+    "| Bukan label ini bila frasanya… | sifat atau watak pribadi, seperti «teliti, proaktif, "
+    "disiplin, dan adaptif» (itu WB) | kemampuan yang dilakukan bersama orang lain, seperti "
+    "«collaborate dan communicate» (itu SS) |",
+
+    "**Pegangan dari pedoman** (§4.2 dan §4.5): «SKILL_SOFT biasanya berupa kata kerja atau "
+    "kemampuan yang dapat dilatih dan ditunjukkan dalam tugas, sedangkan WORK_BEHAVIOR "
+    "berupa kata sifat atau watak yang dituntut dari orangnya.» Mohon perhatikan kata "
+    "*biasanya*: bentuk kata hanya membantu. Pedoman sendiri memberi label WB pada «willing "
+    "to learn», yang memuat kata kerja, dan pada «perhatian terhadap kualitas», yang berupa "
+    "frasa benda. Jadi, putuskan berdasarkan apa yang digambarkan frasa itu, dengan bantuan "
+    "kedua pertanyaan pembantu di atas.",
+
+    "**2. Cara memutuskan**\n\n"
+    "- Bila kategorinya belum jelas, ajukan pertanyaan urutan keputusan (§5) secara "
+    "berurutan dan «berhenti pada jawaban \"ya\" yang pertama». Pertanyaan SS (nomor 4) "
+    "diajukan sebelum pertanyaan WB (nomor 5).\n"
+    "- Pertanyaan nomor 2 (tindakan teknis, SKILL_HARD) diajukan lebih dahulu daripada SS. "
+    "Pedoman memberi contoh batas keduanya pada kasus c dan d di bawah.\n"
+    "- Bila setelah itu dua label masih sama-sama masuk akal untuk span yang sama, beri "
+    "penanda span AMBIGUOUS_LABEL (§7.15, §9). Tingkat keyakinan 2 berarti «Dua tafsir "
+    "sama-sama cukup masuk akal» (§8). Halaman ini mewajibkan catatan untuk keduanya, "
+    "misalnya dengan menuliskan dua tafsir yang Anda timbang.",
+
+    "**3. Batas span**\n\n"
+    "- Kata pembuka seperti *must*, *should*, *required to*, *able to*, dan *memiliki "
+    "kemampuan* tidak dimasukkan ke dalam span (aturan 6.3). Pada «Must be proactive, "
+    "detail-oriented, and willing to learn.», span-nya adalah «proactive», "
+    "«detail-oriented», dan «willing to learn», tanpa *Must be* (§12, contoh 4).\n"
+    "- Butir daftar yang dipisahkan oleh *dan*, *atau*, atau koma dianotasi terpisah "
+    "(aturan 6.5). Karena itu, contoh 4 menghasilkan tiga span WB.\n"
+    "- Pada «Collaborate effectively with product, QA, and design teams.», pedoman memberi "
+    "label SKILL_SOFT pada seluruh frasa, termasuk *effectively* dan daftar tim di "
+    "dalamnya. «QA» di sini bukan TOOL_TECHNOLOGY karena menunjuk fungsi atau tim "
+    "(§12, contoh 3). Pada «Communicate technical issues to non-technical stakeholders.» "
+    "pun seluruh frasa diberi label SKILL_SOFT (§4.2).",
+
+    "**4. Contoh kasus yang mudah tertukar**\n\n"
+    "| | Frasa dalam lowongan | Label | Keterangan | Dasar |\n"
+    "|---|---|---|---|---|\n"
+    "| a | «Collaborate with product and QA teams.» | SS | Kemampuan bekerja sama dengan "
+    "orang lain. Pedoman menyebut *collaborate* dan *communicate* sebagai contoh yang "
+    "bukan WB. | §5, §4.5 |\n"
+    "| b | «Proactive and detail-oriented.» | WB, dua span | «Proactive» dan "
+    "«detail-oriented» masing-masing diberi label WB. | §5 |\n"
+    "| c | «Communicate technical issues to non-technical stakeholders.» | SS, seluruh "
+    "frasa | Walaupun memuat kata *technical*, frasa ini menggambarkan kemampuan "
+    "berkomunikasi. | §4.2 |\n"
+    "| d | «Present technical designs to stakeholders.» dan «Facilitate Scrum "
+    "ceremonies.» | SS dan SH | Frasa pertama SS. Frasa kedua SH «apabila konteksnya "
+    "adalah tindakan dalam proses kerja profesional». | §5, §7.2 |\n"
+    "| e | «willing to learn» dan «mau belajar» | WB | Memuat kata kerja, tetapi tetap "
+    "WB menurut pedoman. | §4.5; §12, contoh 4 |\n"
+    "| f | «manajemen waktu» dan «disiplin» | SS dan WB | Keduanya terdengar berdekatan, "
+    "tetapi pedoman mencantumkan «manajemen waktu» sebagai contoh SS dan «disiplin» "
+    "sebagai contoh WB. | §4.2, §4.5 |\n"
+    "| g | «self-motivated» | WB | Terdengar seperti kemampuan «mengelola diri» (SS), "
+    "tetapi pedoman mencantumkannya sebagai contoh WB. | §4.5 |\n"
+    "| h | «perhatian terhadap kualitas» | WB | Berupa frasa benda, bukan kata sifat, "
+    "tetapi tetap WB. | §4.5 |\n"
+    "| i | «problem solving», «analytical thinking», «critical thinking» | SS | SS "
+    "«apabila dinyatakan sebagai kemampuan». Pedoman tidak memberi contoh untuk keadaan "
+    "sebaliknya; bila ragu, beri penanda AMBIGUOUS_LABEL. | §7.15, §4.2 |\n"
+    "| j | «curious», «resilient», «ownership mindset» | WB | Ditetapkan sebagai WB oleh "
+    "pedoman. | §7.15 |",
+
+    "**5. Bila pedoman belum mengatur kasusnya**\n\n"
+    "Banyak ungkapan dalam lowongan tidak tercantum pada contoh di atas. Untuk ungkapan "
+    "seperti itu, gunakan definisi, pertanyaan pembantu, dan urutan keputusan. Bila dua "
+    "label masih sama-sama masuk akal, beri penanda AMBIGUOUS_LABEL. Bila pedoman memang "
+    "belum mengatur kasusnya, beri penanda GUIDELINE_GAP, karena kasus seperti ini «wajib "
+    "dilaporkan untuk revisi pedoman» (§9). Tingkat keyakinan 1 mencakup keadaan ketika "
+    "«pedoman belum mengatur kasus ini» (§8).",
+)
+
 # Punctuation outside the entity name is cut off the span's ends (rule 6.7). The rule
 # lives in gold_standard/spans.py, shared with the agreement measure (iaa.py), so the
 # page and the measure can never disagree; span-trim-v2 also handles brackets and
@@ -446,8 +547,9 @@ with st.expander("📖 Pedoman ringkas: lima tag, urutan keputusan, dan batas sp
         st.markdown(f"**{c} · {full}**: {TAG_HELP[c]}")
     st.markdown("**Urutan keputusan:** (1) Apakah itu nama teknologi? Bila ya, TT. "
                 "(2) Apakah itu tindakan teknis? Bila ya, SH. (3) Apakah itu konsep yang "
-                "perlu dipahami? Bila ya, KN. (4) Apakah itu kemampuan berkomunikasi atau "
-                "bekerja sama? Bila ya, SS. (5) Apakah itu sifat atau watak? Bila ya, WB.")
+                "perlu dipahami? Bila ya, KN. (4) Apakah itu kemampuan berkomunikasi, "
+                "bekerja sama, memimpin, berkoordinasi, atau mengelola diri? Bila ya, SS. "
+                "(5) Apakah itu sifat atau cara seseorang berperilaku? Bila ya, WB.")
     st.markdown("**Batas span:** Ambil span terpendek yang masih bermakna. Jangan "
                 "sertakan kata pembuka seperti *must*, *able to*, atau *experience in*. "
                 "Pisahkan tindakan dari nama teknologi, dan jangan sertakan tanda baca di "
@@ -457,6 +559,10 @@ with st.expander("📖 Pedoman ringkas: lima tag, urutan keputusan, dan batas sp
     st.markdown("**Kata kerja yang berbagi satu objek yang sama adalah satu span** "
                 "(Adendum 1, aturan 6.11): \"creating, compiling, and debugging programs\" "
                 "adalah satu span SKILL_HARD.")
+
+with st.expander("🤝 SKILL_SOFT (SS) atau WORK_BEHAVIOR (WB)? Penjelasan dan contoh kasus"):
+    for block in SS_WB_HELP:
+        st.markdown(block)
 
 st.subheader(f"Kalimat {i + 1} dari {len(sample)}")
 st.caption(f"Negara: {rec['country_iso']} · Sumber: {rec['site']} · Bahasa: "
