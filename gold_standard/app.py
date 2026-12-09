@@ -189,8 +189,16 @@ def render_admin() -> None:
             r = requests.get(f"{API_URL}/admin/export", params={"split": pick}, timeout=60,
                              headers={"Authorization": f"Bearer {_api_token()}"})
             r.raise_for_status()
-            st.download_button(f"Unduh {pick}.zip", r.content,
-                               file_name=f"annotations_{pick}.zip", mime="application/zip")
+            st.session_state["_export"] = (pick, r.content)
+        # The file is kept in the session and the download does not rerun the page. Until
+        # 2026-12-09 the download button was drawn only inside `if st.button(...)`: its
+        # click reran the page, the button was gone in that run, Streamlit dropped the
+        # file, and the browser's download failed ("Site wasn't available").
+        prepared = st.session_state.get("_export")
+        if prepared and prepared[0] == pick:
+            st.download_button(f"Unduh {pick}.zip", prepared[1],
+                               file_name=f"annotations_{pick}.zip", mime="application/zip",
+                               on_click="ignore")
         st.caption("Langkah berikutnya dijelaskan dalam docs/RUNBOOK_after_annotation.md.")
     st.stop()
 
