@@ -316,3 +316,16 @@ DATA/taxonomies/
 
 # Text extracted from reference PDFs (WEF report is copyrighted; local only, 2026-12-03)
 DATA/reference_sources/
+
+# Operating-model documents (governance/operating_model.py write). They carry the label
+# "rancangan awal, menunggu hasil wawancara" and must not be shown to an informant not yet
+# interviewed (12 Define interviews, expected done end of December 2026); the repository is
+# public, so the drafts stay local. Remove this rule when the label is removed.
+# (tests/test_operating_model.py checks the rule while the label stands.)
+docs/operasi/
+
+# The data explorer's corpus profile (governance/corpus_profile.py, 2026-12-09): one row per
+# collected posting with its posting id and job title. Local only, like the corpus itself.
+DATA/corpus_profile/
+# Filled checking sheets of the manual posting check (posting text and ids). Local only.
+DATA/corpus_checks/

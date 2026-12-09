@@ -763,7 +763,7 @@ def test_admin_saves_statement_reviews_next_to_the_run():
 
 
 def test_dashboards_cannot_collect_pay_or_touch_the_gold_standard():
-    for name in ("public.py", "admin.py", "common.py", "reference_view.py"):
+    for name in ("public.py", "admin.py", "common.py", "reference_view.py", "explorer_view.py"):
         src = (PROJECT_ROOT / "dashboard_v3" / name).read_text(encoding="utf-8")
         for banned in ("capped_caller", "run_llm", "call_model", "gold_standard", "legacy",
                        '"--go"', "'--go'", "requests.", "pipeline_orchestrator"):

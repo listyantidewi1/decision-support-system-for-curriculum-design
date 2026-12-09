@@ -581,3 +581,26 @@ def counts(rows, key) -> dict:
         if k is not None and k != "":
             out[k] = out.get(k, 0) + 1
     return out
+
+
+# ------------------------------------------------------------------ explanations
+# "we do not want our pipeline too blackbox, so each result in the dashboard should have
+# some view explanation feature as well" (the researcher, 2026-12-09). Every result a page
+# shows (a number, a chart, a table) gets a small "Penjelasan" button beside it that says
+# what is shown, how it is computed, which data and rule it comes from, and its limits.
+# The text is written from the code and the documents that produce the result; it never
+# claims more than the result is (an engineering run is not a finding).
+EXPLAIN_PARTS = (("what", "Apa yang ditampilkan"), ("how", "Cara menghitungnya"),
+                 ("source", "Sumber data dan aturan"), ("limits", "Batasan"))
+
+
+def explain(st, entry: dict, *, label: str = "Penjelasan", key: str | None = None) -> None:
+    """Draw the explanation of one result. `entry` has the keys of EXPLAIN_PARTS;
+    "what", "how" and "source" are required, "limits" is optional."""
+    missing = [k for k, _ in EXPLAIN_PARTS[:3] if not str(entry.get(k, "")).strip()]
+    if missing:
+        raise ValueError(f"explanation without {missing}")
+    with st.popover(f"ⓘ {label}", key=key):
+        for k, title in EXPLAIN_PARTS:
+            if str(entry.get(k, "")).strip():
+                st.markdown(f"**{title}.** {entry[k]}")

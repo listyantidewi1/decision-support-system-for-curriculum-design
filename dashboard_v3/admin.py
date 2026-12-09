@@ -33,6 +33,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from dashboard_v3 import common as C                                       # noqa: E402
+from dashboard_v3 import explorer_view                                     # noqa: E402
 
 st.set_page_config(page_title="Admin — Profil Kompetensi RPL", layout="wide")
 st.title("Dasbor admin")
@@ -40,7 +41,7 @@ st.title("Dasbor admin")
 runs = C.list_runs()
 page = st.sidebar.radio("Halaman", ["Run", "Audit kelompok", "Telaah konflik D1/D2",
                                     "Telaah pernyataan", "Terbitkan profil",
-                                    "Log eksperimen", "Koleksi lowongan"])
+                                    "Log eksperimen", "Koleksi lowongan", explorer_view.PAGE])
 run = st.sidebar.selectbox("Run", runs, format_func=lambda p: p.name) if runs else None
 
 
@@ -169,3 +170,9 @@ elif page == "Koleksi lowongan":
                              cwd=C.REPO_ROOT, capture_output=True, text=True, encoding="utf-8",
                              errors="replace")
         st.code(out.stdout or out.stderr)
+
+
+elif page == explorer_view.PAGE:
+    # explore the postings collected so far and the extractor's labels (read only; every
+    # result has an explanation button). The researcher's request of 2026-12-09.
+    explorer_view.render(st, run)
