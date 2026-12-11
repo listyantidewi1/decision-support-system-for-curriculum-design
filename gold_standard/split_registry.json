@@ -86,6 +86,80 @@
         "nested": true,
         "rationale": "Cap at 2,400 (1,440/480/480) because the measured learning curve's 1440->2880 gain (+0.0035) is inside the 0.030 seed spread. Enlargement must be NESTED: extend_split asserts by row-level sha that no base sentence changed part."
       }
+    },
+    "ENLARGE_V2_EARLY": {
+      "registered_utc": "2026-12-03T16:46:58+00:00",
+      "registered_git_commit": "37c05f5e0885042e2846500bb325b9d7360bfd2b",
+      "frozen": true,
+      "content_sha256": "feea47f6f80cf1a28b1370ee27a47b322eebb9a2357e1739172924d618397aa8",
+      "body": {
+        "primary": false,
+        "runnable": false,
+        "rule_version": "enlargement-v2",
+        "registration": "docs/experiments/PREREG_gold_enlargement_order.md",
+        "origin": "the researcher's decision of 2026-12-03 (EXP-049 item 7); the lowest curable support follows by arithmetic",
+        "rule_type": "trigger",
+        "narrows": "PREREG_gold_standard_size.md section 4 (the density trigger)",
+        "reads": "the ADJUDICATED pilot: MANIFEST.json of gold_standard.adjudicate finalise (n_sentences, n_gold_spans_by_tag)",
+        "trigger": "span density (all GOLD five-tag spans / pilot sentences) below pilot_density_below AND at least one tag curable on the projection pilot spans x base_test / pilot_n",
+        "pilot_density_below": 1.5,
+        "pilot_n": 100,
+        "base_test": 240,
+        "curable_band": [
+          60,
+          119
+        ],
+        "if_not_fired": "nothing is enlarged; the later trigger still applies"
+      }
+    },
+    "ENLARGE_V2_LATER": {
+      "registered_utc": "2026-12-03T16:46:59+00:00",
+      "registered_git_commit": "37c05f5e0885042e2846500bb325b9d7360bfd2b",
+      "frozen": true,
+      "content_sha256": "635dd7d66b3f504b31700dd0ccf350ba5068544c1ef18a88270b68d3f4b013eb",
+      "body": {
+        "primary": false,
+        "runnable": false,
+        "rule_version": "enlargement-v2",
+        "registration": "docs/experiments/PREREG_gold_enlargement_order.md",
+        "origin": "the researcher's decision of 2026-12-03 (EXP-049 item 7); the lowest curable support follows by arithmetic",
+        "rule_type": "trigger",
+        "narrows": "ENLARGE_R1 (any tag below 120)",
+        "reads": "the adjudicated TRAIN and DEV parts of the main sample only; the test part stays sealed; before anything is frozen",
+        "trigger": "at least one tag curable: projected test support (its train+dev spans x base_test / train+dev sentences) from lowest_curable_support to min_test_support - 1",
+        "min_test_support_spans_per_tag": 120,
+        "lowest_curable_support": 60,
+        "base_test": 240,
+        "enlarged_test": 480,
+        "base_total": 1200,
+        "below_curable": "never triggers; declared support-limited before the benchmark"
+      }
+    },
+    "ENLARGE_V2_ORDER": {
+      "registered_utc": "2026-12-03T16:46:59+00:00",
+      "registered_git_commit": "37c05f5e0885042e2846500bb325b9d7360bfd2b",
+      "frozen": true,
+      "content_sha256": "ce323df295babe804e9e06076fb12825e70113dc3312f02a58a8234d5e967201",
+      "body": {
+        "primary": false,
+        "runnable": false,
+        "rule_version": "enlargement-v2",
+        "registration": "docs/experiments/PREREG_gold_enlargement_order.md",
+        "origin": "the researcher's decision of 2026-12-03 (EXP-049 item 7); the lowest curable support follows by arithmetic",
+        "rule_type": "order",
+        "max_enlargements": 1,
+        "max_total_gold_n": 2400,
+        "order": [
+          "early reading on the adjudicated pilot, before the main annotation",
+          "later reading on the adjudicated main train+dev, before anything is frozen and before the test part is sealed",
+          "if the early reading enlarged, the later reading is not applied",
+          "an enlargement is a new gold-standard version, logged with the tag that triggered and its projection",
+          "the added sentences are read by Gate 2 on their own before merging",
+          "after an enlargement, any tag still below min_test_support is declared support-limited"
+        ],
+        "reliability_gate_triggers_enlargement": false,
+        "sentence_pool": "not rebuilt between the pilot and the main sample"
+      }
     }
   }
 }

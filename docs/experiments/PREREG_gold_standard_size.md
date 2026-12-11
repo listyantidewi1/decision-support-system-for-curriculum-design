@@ -112,6 +112,19 @@ is 1.08 spans/sentence. The registered 240-sentence test set is therefore the
 design's weakest point, and its adequacy depends on a quantity the pilot will
 measure.
 
+*Pointer added 2026-12-03, before any pilot annotation existed (the hosted
+collector held no saved annotation at 22:21 local time).* The enlargement rule
+of Section 4 is **narrowed** by `PREREG_gold_enlargement_order.md`
+(`enlargement-v2`, registered 2026-12-03, the researcher's decision): the
+enlargement happens at most once, to the same 2,400, and only for a tag that it
+can lift to 120 test spans. The density trigger of Section 4 fires only if, in
+addition, a tag is curable; a per-tag reading on the adjudicated main 1,200 can
+also enlarge. Sections 1, 3, 4 and 5 of this document are not edited; where they
+and that document differ, that document governs, because it is the later
+registration and says so. The Gate 2 reliability rule is
+`PREREG_gate2_reliability.md` (registered the same day); as Section 2 says, no
+outcome of it enlarges the sample.
+
 ## 3. Registered analysis decision (not conditional)
 
 Comparisons among extraction conditions E0–E6, classifiers D1–D3 and pipelines

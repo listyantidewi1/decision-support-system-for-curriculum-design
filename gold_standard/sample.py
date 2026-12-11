@@ -12,6 +12,11 @@ Sampling design (purposive, documented in the sample manifest):
 All randomness is seeded (SEED) for reproducibility. The main sample is drawn
 disjoint from the pilot.
 
+Sources taken out by an AGREED decision (governance/source_exclusions.py) give no
+sentence to the MAIN draw. The pilot and practice draws never apply them: those
+samples may already be in the annotators' hands and are never redrawn, so their
+manifests only report how many of their sentences come from such a source.
+
 Run:  .venv-ml\\Scripts\\python.exe -m gold_standard.sample [--main]
 """
 from __future__ import annotations
@@ -23,6 +28,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from governance import source_exclusions as SX
 from governance.ladder import REPO_ROOT
 from . import (ANNOTATOR_LANGUAGES, BORDERLINE_SHARE, GOLD_STANDARD_VERSION,
                GUIDELINE_CODE, MAIN_N, MAX_SENT_PER_GROUP,
@@ -143,10 +149,14 @@ def _take_stratum(df: pd.DataFrame, k: int, local_frac: float, seed: int,
 
 def draw_sample(n: int, exclude_ids: set[str] | None = None,
                 seed: int = SEED, group_cap: int | None = None,
-                exclude_groups: set[str] | None = None) -> pd.DataFrame:
-    """Draw n sentences. `group_cap` / `exclude_groups` are used by the MAIN draw
-    only; with both left None the pilot and practice draws are byte-identical to
-    what the annotators already hold (regression-pinned by tests/test_split.py)."""
+                exclude_groups: set[str] | None = None,
+                exclude_sites: set[str] | None = None,
+                report: dict | None = None) -> pd.DataFrame:
+    """Draw n sentences. `group_cap` / `exclude_groups` / `exclude_sites` are used by
+    the MAIN draw only; with all three left None the pilot and practice draws are
+    byte-identical to what the annotators already hold (regression-pinned by
+    tests/test_split.py and tests/test_source_exclusions.py). `report`, when given,
+    receives the count of sentences the site exclusion removed."""
     pool = pd.read_parquet(POOL_PATH)
     pool = pool.sort_values("sentence_id").drop_duplicates("sentence_text", keep="first")
     if group_cap or exclude_groups:
@@ -171,6 +181,13 @@ def draw_sample(n: int, exclude_ids: set[str] | None = None,
                 & (pool["char_len"] <= SAMPLE_MAX_CHARS)]
     if exclude_ids:
         pool = pool[~pool["posting_id"].isin(exclude_ids)]
+    if exclude_sites:
+        site = pool["site"].fillna("").astype(str).str.strip().str.lower()
+        out = site.isin({s.strip().lower() for s in exclude_sites})
+        if report is not None:
+            report["n_candidate_sentences_removed"] = int(out.sum())
+            report["n_candidate_postings_removed"] = int(pool.loc[out, "posting_id"].nunique())
+        pool = pool[~out.values]
 
     parts = []
     for stratum, frac in STRATUM_QUOTA.items():
@@ -345,6 +362,19 @@ def main() -> None:
         _write(practice, f"practice_{args.practice}")
         used |= set(practice["posting_id"])
 
+    # Sources taken out by an agreed decision: the pilot and practice keep the
+    # sentences they hold (never redrawn); the main draw takes none of them.
+    excluded = SX.active()
+    drawn = [("pilot_100", pilot)]
+    if args.practice:
+        drawn.append((f"practice_{args.practice}", practice))
+    for split, frame in drawn:
+        held = frame[frame["site"].astype(str).str.lower().isin(set(excluded))]
+        if len(held):
+            print(f"  {split} holds {len(held)} sentence(s) from a source excluded since it was "
+                  f"drawn ({held['site'].value_counts().to_dict()}): kept as drawn, never "
+                  f"redrawn; their text and labels are not released.", flush=True)
+
     if args.main:
         # The MAIN draw is group-aware: at most MAX_SENT_PER_GROUP sentences per
         # leakage group, and every group that touches a pilot or practice posting
@@ -353,9 +383,12 @@ def main() -> None:
         # so anything the employer/template map ties to it stays out.
         gmap = _load_group_map()
         quarantined = {gmap[p] for p in used if p in gmap}
+        site_report: dict = {}
         main_sample = draw_sample(MAIN_N, exclude_ids=used,
                                   group_cap=MAX_SENT_PER_GROUP,
-                                  exclude_groups=quarantined)
+                                  exclude_groups=quarantined,
+                                  exclude_sites=set(excluded) or None,
+                                  report=site_report)
         groups = main_sample["posting_id"].astype(str).map(gmap)
         sizes = groups.value_counts()
         pool_meta = pd.read_parquet(POOL_PATH, columns=["posting_id", "stratum"])
@@ -373,6 +406,7 @@ def main() -> None:
             "quarantine_note": "groups touching pilot_100 / practice_10 are excluded "
                                "from the main draw (PROP:1430: pilot data are never "
                                "the held-out test set)",
+            "source_exclusions": {**SX.summary(), **site_report},
         })
 
 

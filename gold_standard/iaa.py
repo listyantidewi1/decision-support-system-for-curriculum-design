@@ -476,6 +476,10 @@ def krippendorff_alpha(units: list[list[str]]) -> float:
 
 BOOTSTRAP_ITERS = 2000
 BOOTSTRAP_SEED = 42
+# Every interval in the report is a two-sided percentile interval at this level,
+# resampling SENTENCES. The Gate 2 rule (gold_standard.gate, main-gate-v1) reads
+# the lower bounds and refuses a report computed with other settings.
+CI_CONFIDENCE = 0.95
 # A chance-corrected coefficient whose 95% CI is wider than this spans more than
 # one Landis & Koch band, so it cannot support a point reliability claim — it is
 # calibration-grade evidence only. At n=100 with 3 raters the expected width is
@@ -483,12 +487,21 @@ BOOTSTRAP_SEED = 42
 CI_WIDTH_CLAIMABLE = 0.20
 
 
-def _percentile_ci(samples) -> tuple[float, float, int]:
+def _percentile_ci(samples, confidence: float = CI_CONFIDENCE) -> tuple[float, float, int]:
     vals = np.asarray([s for s in samples if s == s], dtype=float)
     if vals.size < 20:                      # too few non-degenerate resamples
         return float("nan"), float("nan"), int(vals.size)
-    return (float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5)),
+    if not 0.0 < confidence < 1.0:
+        raise ValueError(f"confidence must be in (0, 1), got {confidence}")
+    tail = (1.0 - confidence) / 2.0 * 100.0
+    return (float(np.percentile(vals, tail)), float(np.percentile(vals, 100.0 - tail)),
             int(vals.size))
+
+
+def bootstrap_settings() -> dict:
+    """What every interval of a report was computed with (read by the Gate 2 rule)."""
+    return {"iters": BOOTSTRAP_ITERS, "seed": BOOTSTRAP_SEED, "confidence": CI_CONFIDENCE,
+            "unit": "sentence", "method": "percentile"}
 
 
 def bootstrap_fleiss_ci(table, iters: int = BOOTSTRAP_ITERS,
@@ -525,6 +538,35 @@ def pabak(p_observed: float, k_categories: int) -> float:
     if k_categories < 2 or p_observed != p_observed:
         return float("nan")
     return float((k_categories * p_observed - 1) / (k_categories - 1))
+
+
+def _item_agreement(table: np.ndarray) -> np.ndarray:
+    """Per-item observed agreement P_i = sum_j x_ij (x_ij - 1) / (n (n - 1)): the
+    share of agreeing rater pairs on one item. Its mean is the observed agreement
+    PABAK is computed from."""
+    table = np.asarray(table, dtype=float)
+    if table.size == 0:
+        return np.zeros(0)
+    n = table.sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return (table * (table - 1)).sum(axis=1) / (n * (n - 1))
+
+
+def bootstrap_pabak_ci(table, k_categories: int, iters: int = BOOTSTRAP_ITERS,
+                       seed: int = BOOTSTRAP_SEED, confidence: float = CI_CONFIDENCE
+                       ) -> tuple[float, float, int]:
+    """Percentile interval for PABAK, resampling ITEMS (sentences) with replacement.
+
+    PABAK is a linear function of the observed agreement, so each resample is the
+    mean per-item agreement of the drawn items, transformed. Vectorised: one draw
+    matrix, no per-resample Python loop."""
+    p_i = _item_agreement(table)
+    if p_i.size < 2 or not np.all(np.isfinite(p_i)):
+        return float("nan"), float("nan"), 0
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, p_i.size, (iters, p_i.size))
+    po = p_i[idx].mean(axis=1)
+    return _percentile_ci(((k_categories * po - 1) / (k_categories - 1)).tolist(), confidence)
 
 
 def cohen_kappa(a: list[str], b: list[str]) -> float:
@@ -599,6 +641,8 @@ def _categorical_iaa(annset: AnnSet, field_name: str, categories: list[str]) -> 
 
     k_lo, k_hi, k_n = bootstrap_fleiss_ci(table) if complete else (float("nan"),) * 2 + (0,)
     a_lo, a_hi, a_n = bootstrap_alpha_ci(units) if units else (float("nan"),) * 2 + (0,)
+    p_lo, p_hi, p_n = (bootstrap_pabak_ci(table, len(categories)) if complete
+                       else (float("nan"),) * 2 + (0,))
     width = (k_hi - k_lo) if (k_hi == k_hi and k_lo == k_lo) else float("nan")
     # Marginal distribution pooled over coders: makes a zero/low-variance field
     # visible next to the coefficient instead of only inside per-coder counts.
@@ -618,6 +662,9 @@ def _categorical_iaa(annset: AnnSet, field_name: str, categories: list[str]) -> 
         "krippendorff_alpha_ci95": [a_lo, a_hi],
         "observed_agreement": observed,
         "pabak": pabak(observed, len(categories)),
+        "pabak_ci95": [p_lo, p_hi],
+        "pabak_ci95_defined_resamples": p_n,
+        "n_categories": len(categories),
         "claimable": bool(width == width and width <= CI_WIDTH_CLAIMABLE),
         "marginal_share": {k: round(v / total_marks, 4) for k, v in pooled.items()}
                           if total_marks else {},
@@ -787,16 +834,19 @@ def span_level_iaa(annset: AnnSet) -> dict:
             "n_pairs_defined": int(defined.size), "n_pairs_total": int(f1s.size),
         }
 
-    # per-tag overlap-F1 (micro across pairs)
-    per_tag = {}
-    for tag in TAG_SET:
-        agg_tp = agg_na = agg_nb = 0
-        for a, b in combinations(coders, 2):
-            pr = _span_pair(_spans_by_sid(annset, a, tag), _spans_by_sid(annset, b, tag),
-                            label_sensitive=True, exact=False)
-            agg_tp += pr["tp"]; agg_na += pr["n_a"]; agg_nb += pr["n_b"]
-        per_tag[tag] = _prf(agg_tp, agg_na, agg_nb)
-    result["per_tag_overlap_f1"] = per_tag
+    # per-tag overlap-F1 and exact-F1 (micro across pairs). The exact one was added
+    # for Gate 2 (PREREG_gate2_reliability.md §2: "exact and overlap ... pairwise
+    # span F1, overall and per tag" are always reported beside the verdict).
+    for key, exact in (("per_tag_overlap_f1", False), ("per_tag_exact_f1", True)):
+        per_tag = {}
+        for tag in TAG_SET:
+            agg_tp = agg_na = agg_nb = 0
+            for a, b in combinations(coders, 2):
+                pr = _span_pair(_spans_by_sid(annset, a, tag), _spans_by_sid(annset, b, tag),
+                                label_sensitive=True, exact=exact)
+                agg_tp += pr["tp"]; agg_na += pr["n_a"]; agg_nb += pr["n_b"]
+            per_tag[tag] = _prf(agg_tp, agg_na, agg_nb)
+        result[key] = per_tag
     return result
 
 
@@ -833,7 +883,87 @@ def _token_labels(text: str, spans: list[Span]) -> list[str]:
     return labels
 
 
-def token_level_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
+def bootstrap_token_fleiss_ci(table: np.ndarray, sentence_of_row: np.ndarray,
+                              iters: int = BOOTSTRAP_ITERS, seed: int = BOOTSTRAP_SEED,
+                              confidence: float = CI_CONFIDENCE) -> tuple[float, float, int]:
+    """Percentile interval for the token-level Fleiss kappa, resampling SENTENCES.
+
+    Tokens of one sentence are not independent, so the unit drawn is the sentence
+    and all its tokens come with it. Fleiss' kappa is a function of three sums
+    (sum of per-token agreement P_i, number of tokens, per-category totals), each
+    additive over sentences, so a resample is a weighted sum of per-sentence
+    totals: exact, and fast enough for 2,000 resamples of 2,400 sentences.
+    `tests/test_main_gate.py` checks that the all-ones weighting reproduces
+    `fleiss_kappa(table)`."""
+    table = np.asarray(table, dtype=float)
+    if table.shape[0] == 0:
+        return float("nan"), float("nan"), 0
+    n_raters = table[0].sum()
+    if n_raters < 2 or not np.allclose(table.sum(axis=1), n_raters):
+        return float("nan"), float("nan"), 0
+    sents = np.asarray(sentence_of_row)
+    uniq, inv = np.unique(sents, return_inverse=True)
+    s = uniq.size
+    if s < 2:
+        return float("nan"), float("nan"), 0
+    p_i = (np.square(table).sum(axis=1) - n_raters) / (n_raters * (n_raters - 1))
+    n_tok = np.bincount(inv, minlength=s).astype(float)
+    sum_p = np.bincount(inv, weights=p_i, minlength=s)
+    cols = np.stack([np.bincount(inv, weights=table[:, j], minlength=s)
+                     for j in range(table.shape[1])], axis=1)
+    rng = np.random.default_rng(seed)
+    vals = []
+    for _ in range(iters):
+        w = np.bincount(rng.integers(0, s, s), minlength=s).astype(float)
+        big_n = w @ n_tok
+        if big_n <= 0:
+            vals.append(float("nan"))
+            continue
+        p_bar = (w @ sum_p) / big_n
+        p_j = (w @ cols) / (big_n * n_raters)
+        p_e = float(np.square(p_j).sum())
+        vals.append(float("nan") if np.isclose(p_e, 1.0) else (p_bar - p_e) / (1 - p_e))
+    return _percentile_ci(vals, confidence)
+
+
+def token_kappa_from_parts(table: np.ndarray, sentence_of_row: np.ndarray,
+                           weights: np.ndarray | None = None) -> float:
+    """The token-level Fleiss kappa recomputed from per-sentence totals (weights = how
+    often each sentence is drawn; None = once each). Exists so a test can show the
+    bootstrap's decomposition equals `fleiss_kappa` on the full table."""
+    table = np.asarray(table, dtype=float)
+    n_raters = table[0].sum()
+    uniq, inv = np.unique(np.asarray(sentence_of_row), return_inverse=True)
+    s = uniq.size
+    w = np.ones(s) if weights is None else np.asarray(weights, dtype=float)
+    p_i = (np.square(table).sum(axis=1) - n_raters) / (n_raters * (n_raters - 1))
+    n_tok = np.bincount(inv, minlength=s).astype(float)
+    sum_p = np.bincount(inv, weights=p_i, minlength=s)
+    cols = np.stack([np.bincount(inv, weights=table[:, j], minlength=s)
+                     for j in range(table.shape[1])], axis=1)
+    big_n = w @ n_tok
+    p_j = (w @ cols) / (big_n * n_raters)
+    p_e = float(np.square(p_j).sum())
+    return float("nan") if np.isclose(p_e, 1.0) else float(((w @ sum_p) / big_n - p_e)
+                                                            / (1 - p_e))
+
+
+def per_tag_token_kappa(table: np.ndarray) -> dict[str, float]:
+    """Fleiss' category-specific kappa for each tag: the token table collapsed to
+    'this tag' against 'anything else'. NaN for a tag nobody used."""
+    table = np.asarray(table, dtype=float)
+    out = {}
+    if table.shape[0] == 0:
+        return {t: float("nan") for t in TAG_SET}
+    n = table[0].sum()
+    for t in TAG_SET:
+        j = TOKEN_LABELS.index(t)
+        out[t] = fleiss_kappa(np.stack([table[:, j], n - table[:, j]], axis=1))
+    return out
+
+
+def token_level_iaa(annset: AnnSet, text_by_sid: dict[str, str],
+                    bootstrap: bool = True) -> dict:
     """Chance-corrected span agreement at token granularity.
 
     Inclusion requires an IN-SCHEMA relevance from every coder (not merely a
@@ -852,7 +982,7 @@ def token_level_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
         elif any(r is not None and r.spans for r in recs):
             excluded_no_rel += 1
 
-    units, table_rows = [], []
+    units, table_rows, row_sentence = [], [], []
     n_tokens, n_sentences_used = 0, 0
     for sid in sids:
         per_coder = {c: _token_labels(text_by_sid[sid], annset[c][sid].spans) for c in coders}
@@ -867,6 +997,7 @@ def token_level_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
             for v in vals:
                 row[TOKEN_LABELS.index(v)] += 1
             table_rows.append(row)
+            row_sentence.append(sid)
             n_tokens += 1
 
     table = np.asarray(table_rows, dtype=float) if table_rows else np.zeros((0, len(TOKEN_LABELS)))
@@ -892,6 +1023,10 @@ def token_level_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
     alpha_bin = krippendorff_alpha(bin_units) if bin_units else float("nan")
     kappa = fleiss_kappa(table) if n_tokens else float("nan")
     alpha = krippendorff_alpha(units) if units else float("nan")
+    if bootstrap and n_tokens:
+        k_lo, k_hi, k_n = bootstrap_token_fleiss_ci(table, np.asarray(row_sentence))
+    else:
+        k_lo, k_hi, k_n = float("nan"), float("nan"), 0
     out = {
         "n_sentences_used": n_sentences_used,
         "n_sentences_excluded_no_relevance": excluded_no_rel,
@@ -900,6 +1035,11 @@ def token_level_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
         "no_tokens_available": no_tokens_at_all,
         "fleiss_kappa": kappa,
         "fleiss_interpretation": interpret(kappa),
+        # resampling unit: the SENTENCE (all its tokens together), never the token
+        "fleiss_kappa_ci95": [k_lo, k_hi],
+        "fleiss_kappa_ci95_defined_resamples": k_n,
+        "fleiss_kappa_per_tag": per_tag_token_kappa(table) if n_tokens
+                                else {t: float("nan") for t in TAG_SET},
         "krippendorff_alpha": alpha,
         "fleiss_kappa_any_span": kappa_bin,
         "krippendorff_alpha_any_span": alpha_bin,
@@ -1113,9 +1253,89 @@ def _text_by_sid(split: str) -> dict[str, str]:
     return dict(zip(df["sentence_id"].astype(str), df["sentence_text"].astype(str)))
 
 
-def compute_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
-    return {
+def batches_for_split(split: str, batch_size: int, gs_dir: Path | None = None
+                      ) -> dict[str, list[str]]:
+    """Annotation batches (guideline §10.3, "gelombang"): consecutive runs of
+    `batch_size` sentences in the sample's `sample_order` (the order the page shows
+    them), labelled b01, b02, ... Empty when the sample is not on disk."""
+    p = Path(gs_dir or GS_DIR) / f"{split}.parquet"
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive")
+    if not p.exists():
+        return {}
+    import pyarrow.parquet as _pq
+    cols = [c for c in ("sample_order", "sentence_id") if c in _pq.read_schema(p).names]
+    df = pd.read_parquet(p, columns=cols)
+    order = (df["sample_order"].astype(int).tolist() if "sample_order" in df.columns
+             else list(range(1, len(df) + 1)))
+    out: dict[str, list[str]] = {}
+    for o, sid in sorted(zip(order, df["sentence_id"].astype(str))):
+        out.setdefault(f"b{(o - 1) // batch_size + 1:02d}", []).append(sid)
+    return out
+
+
+def raw_span_density(annset: AnnSet) -> dict:
+    """Each annotator's own spans per sentence they judged, and the mean of those.
+    For INFORMATION ONLY: the enlargement rule reads the density of the ADJUDICATED
+    pilot (PREREG_gold_enlargement_order.md §4); this figure decides nothing."""
+    per = {}
+    for c, by_sid in annset.items():
+        judged = [a for a in by_sid.values() if a.relevance or a.has_5tag or a.spans]
+        per[c] = (sum(len(a.spans) for a in judged) / len(judged)) if judged else float("nan")
+    vals = [v for v in per.values() if v == v]
+    return {"per_annotator": per,
+            "mean": float(np.mean(vals)) if vals else float("nan"),
+            "note": "information only; decides nothing. The enlargement rule reads the "
+                    "density of the ADJUDICATED pilot (PREREG_gold_enlargement_order.md §4)"}
+
+
+def _observed_pabak(annset: AnnSet, field_name: str, categories: list[str],
+                    sids: list[str]) -> tuple[float, int]:
+    coders = list(annset)
+    rows = []
+    for sid in sids:
+        vals = [getattr(annset[c].get(sid), field_name, "") if annset[c].get(sid) else ""
+                for c in coders]
+        if all(v in categories for v in vals):
+            row = [0] * len(categories)
+            for v in vals:
+                row[categories.index(v)] += 1
+            rows.append(row)
+    if not rows:
+        return float("nan"), 0
+    po = float(_item_agreement(np.asarray(rows, dtype=float)).mean())
+    return pabak(po, len(categories)), len(rows)
+
+
+def per_batch_figures(annset: AnnSet, text_by_sid: dict[str, str],
+                      batches: dict[str, list[str]]) -> dict:
+    """The three deciding measures, OBSERVED, for each annotation batch. Monitoring
+    only (PREREG_gate2_reliability.md §3): a batch figure warns and never decides;
+    the middle band uses them to find the weakest batch."""
+    out = {}
+    for b, sids in batches.items():
+        keep = set(sids)
+        sub = {c: {s: a for s, a in d.items() if s in keep} for c, d in annset.items()}
+        rel, n_rel = _observed_pabak(annset, "relevance", RELEVANCE, sids)
+        tag, n_tag = _observed_pabak(annset, "has_5tag", HAS_5TAG, sids)
+        text = {s: text_by_sid[s] for s in sids if s in text_by_sid}
+        tl = token_level_iaa(sub, text, bootstrap=False) if text else {}
+        out[b] = {"n_sentences": len(sids),
+                  "n_complete_relevance": n_rel, "n_complete_has_5tag": n_tag,
+                  "relevance_pabak": rel, "has_5tag_pabak": tag,
+                  "token_fleiss_kappa": tl.get("fleiss_kappa", float("nan")),
+                  "n_token_sentences": tl.get("n_sentences_used", 0)}
+    return out
+
+
+def compute_iaa(annset: AnnSet, text_by_sid: dict[str, str],
+                batches: dict[str, list[str]] | None = None,
+                batch_size: int | None = None) -> dict:
+    out = {
         "annotators": list(annset),
+        # the first line of the report, for information only (enlargement-v2 §4)
+        "raw_span_density": raw_span_density(annset),
+        "bootstrap": bootstrap_settings(),
         "sentence_level": {
             "relevance": _categorical_iaa(annset, "relevance", RELEVANCE),
             "has_5tag": _categorical_iaa(annset, "has_5tag", HAS_5TAG),
@@ -1124,26 +1344,44 @@ def compute_iaa(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
         "token_level": (token_level_iaa(annset, text_by_sid) if text_by_sid
                         else {"skipped": "no sentence text (sample parquet) available"}),
     }
+    if batches:
+        out["per_batch"] = {"batch_size": batch_size or max(len(v) for v in batches.values()),
+                            "note": "monitoring only: a batch figure warns and never decides",
+                            "batches": per_batch_figures(annset, text_by_sid, batches),
+                            # which sentences each batch holds, so the weakest one can
+                            # be re-annotated as its own split (gold_standard.main_gate)
+                            "sentence_ids": {b: list(v) for b, v in batches.items()}}
+    return out
 
 
 def _fmt(x) -> str:
     return "n/a" if (x is None or (isinstance(x, float) and x != x)) else f"{x:.3f}"
 
 
+def _density_line(report: dict) -> str:
+    d = report.get("raw_span_density") or {}
+    per = d.get("per_annotator") or {}
+    return ("Raw span density (each annotator's own spans per judged sentence; information "
+            f"only, decides nothing): mean {_fmt(d.get('mean'))} ("
+            + ", ".join(f"{c} {_fmt(v)}" for c, v in per.items()) + ")")
+
+
 def to_markdown(report: dict, adj: dict, split: str, stamp: str) -> str:
     L = [f"# IAA — {split} ({', '.join(report['annotators'])}) — {stamp}", "",
+         _density_line(report), "",
          "Guideline AG-RPL-LIMA-v3.0 · Fleiss κ (complete cases) + Krippendorff α "
          "(all ≥2-rater items). Bands: Landis & Koch 1977.", "",
          "## 1. Sentence level", "",
-         "| Field | complete | Fleiss κ | 95% CI | (band) | α | observed | PABAK |",
-         "|---|--:|--:|--:|---|--:|--:|--:|"]
+         "| Field | complete | Fleiss κ | 95% CI | (band) | α | observed | PABAK | PABAK 95% CI |",
+         "|---|--:|--:|--:|---|--:|--:|--:|--:|"]
     for f in ("relevance", "has_5tag"):
         s = report["sentence_level"][f]
         lo, hi = s.get("fleiss_ci95", [float("nan")] * 2)
+        plo, phi = s.get("pabak_ci95", [float("nan")] * 2)
         L.append(f"| {f} | {s['n_complete_cases']} | {_fmt(s['fleiss_kappa'])} | "
                  f"[{_fmt(lo)}, {_fmt(hi)}] | {s['fleiss_interpretation']} | "
                  f"{_fmt(s['krippendorff_alpha'])} | {_fmt(s['observed_agreement'])} | "
-                 f"{_fmt(s.get('pabak'))} |")
+                 f"{_fmt(s.get('pabak'))} | [{_fmt(plo)}, {_fmt(phi)}] |")
     L += ["", "**Claimability.** A 95% CI wider than "
           f"{CI_WIDTH_CLAIMABLE:.2f} spans more than one Landis & Koch band, so the "
           "point estimate cannot support a reliability claim — it is calibration "
@@ -1193,8 +1431,13 @@ def to_markdown(report: dict, adj: dict, split: str, stamp: str) -> str:
     if "skipped" in tl:
         L.append(f"_skipped: {tl['skipped']}_")
     else:
+        klo, khi = tl.get("fleiss_kappa_ci95", [float("nan")] * 2)
         L += [f"- tokens: {tl['n_tokens']} over {tl['n_sentences_used']} sentences",
-              f"- Fleiss κ: {_fmt(tl['fleiss_kappa'])} ({tl['fleiss_interpretation']})",
+              f"- Fleiss κ: {_fmt(tl['fleiss_kappa'])} ({tl['fleiss_interpretation']}), "
+              f"95% CI [{_fmt(klo)}, {_fmt(khi)}] (sentences resampled)",
+              "- Fleiss κ per tag (this tag against anything else): "
+              + ", ".join(f"{t} {_fmt(v)}" for t, v in
+                          (tl.get("fleiss_kappa_per_tag") or {}).items()),
               f"- Krippendorff α: {_fmt(tl['krippendorff_alpha'])}",
               f"- Fleiss κ, type-blind (any-span): {_fmt(tl.get('fleiss_kappa_any_span'))} "
               f"· α {_fmt(tl.get('krippendorff_alpha_any_span'))}"]
@@ -1212,6 +1455,14 @@ def to_markdown(report: dict, adj: dict, split: str, stamp: str) -> str:
             L.append("- **UNDEFINED**: no annotator recorded any span, so the token "
                      "marginal has zero variance and both coefficients are undefined.")
         L.append(f"- _{tl['note']}_")
+    pb = (report.get("per_batch") or {}).get("batches") or {}
+    if len(pb) > 1:
+        L += ["", "## 3b. Per annotation batch (monitoring only, never a verdict)", "",
+              "| batch | sentences | relevance PABAK | has_5tag PABAK | token κ |",
+              "|---|--:|--:|--:|--:|"]
+        for b, v in pb.items():
+            L.append(f"| {b} | {v['n_sentences']} | {_fmt(v['relevance_pabak'])} | "
+                     f"{_fmt(v['has_5tag_pabak'])} | {_fmt(v['token_fleiss_kappa'])} |")
     L += ["", "## 4. Adjudication", "",
           f"- sentences resolved: {adj['n_sentences']}",
           f"- queued for adjudication (not unanimous): {adj['n_disputed']}"]
@@ -1253,6 +1504,10 @@ def main() -> None:
                          "split's sample. Requires --out-dir outside the real "
                          "evidence directory, so a test run cannot be mistaken "
                          "for reliability evidence.")
+    ap.add_argument("--batch-size", type=int, default=None,
+                    help="annotation batch for the per-batch monitoring figures "
+                         "(default: the Gate 2 rule's registered batch, "
+                         "gold_standard.gate.MAIN_DEFAULT.batch_size = 300)")
     args = ap.parse_args()
 
     ann_dir = Path(args.ann_dir) if args.ann_dir else None
@@ -1321,7 +1576,10 @@ def main() -> None:
         print(f"WARNING: {why}; --allow-foreign-ids given, writing to {out_dir}.",
               flush=True)
 
-    report = compute_iaa(annset, text_by_sid)
+    from .gate import MAIN_DEFAULT
+    batch_size = args.batch_size or MAIN_DEFAULT.batch_size
+    report = compute_iaa(annset, text_by_sid, batches_for_split(args.split, batch_size),
+                         batch_size)
     adj = build_adjudication(annset, text_by_sid)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

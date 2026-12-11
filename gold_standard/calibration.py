@@ -169,7 +169,7 @@ def analyse(report: dict, raw_by_code: dict[str, dict]) -> dict:
 
 
 def build(report: dict, raw_by_code: dict[str, dict], text_by_sid: dict[str, str],
-          n_expected: int | None = None) -> str:
+          n_expected: int | None = None, gate_result: dict | None = None) -> str:
     a = analyse(report, raw_by_code)
     coders = a["coders"]
     sl = report.get("sentence_level", {})
@@ -178,7 +178,16 @@ def build(report: dict, raw_by_code: dict[str, dict], text_by_sid: dict[str, str
     prov = report.get("provenance") or {}
     synthetic = bool(prov.get("input_quarantined")) or not prov.get(
         "ids_verified_against_sample", True)
-    g = gate_mod.evaluate(report, n_expected)
+    # The main sample never receives the pilot verdict (PREREG_gate2_reliability.md
+    # §9): for a main or re-annotation split the page shows the Gate 2 result it is
+    # given, or none, and never computes a pilot card.
+    kind = gate_mod.rule_for_split(str(report.get("split") or ""), strict=False)
+    if gate_result is not None:
+        g = gate_result
+    elif kind in ("main", "reannotation"):
+        g = None
+    else:
+        g = gate_mod.evaluate(report, n_expected)
 
     p = [f"<!doctype html><meta charset='utf-8'><title>Calibration report</title>"
          f"<style>{CSS}</style>",
@@ -218,13 +227,28 @@ def build(report: dict, raw_by_code: dict[str, dict], text_by_sid: dict[str, str
              "reliability.</p>")
 
     # ---- gate
-    cls = {"GO": "ok", "RECALIBRATE": "warn", "STOP": "bad", "NOT READY": "bad"}[g["verdict"]]
-    p.append(f"<div class='card'><h3>Go/no-go check: <span class='{cls}'>"
-             f"{_e(g['verdict'])}</span></h3><p>{_e(g['meaning'])}</p>"
-             f"<p class='small'>Rule {_e(g['rule_version'])} — {_e(g['rule_status'])}. "
-             + " · ".join(f"{_e(c['measure'])}: {_f(c['value'])} ({_e(c['band'])})"
-                          for c in g["checks"]) + "</p>"
-             + "".join(f"<p class='bad'>{_e(x)}</p>" for x in g["problems"]) + "</div>")
+    if g is None:
+        p.append("<div class='card'><h3>Gate 2 check</h3><p>The verdict of the main "
+                 "sample is read by rule main-gate-v1 and written to its own gate_ file; "
+                 "it is not shown here.</p></div>")
+    elif g.get("rule_version") == gate_mod.MAIN_RULE_VERSION:
+        cls = {"MET": "ok", "MET, after re-annotation": "ok", "MET WITH LIMITS": "warn",
+               "MIDDLE": "warn", "NOT MET": "bad", "NOT READY": "bad"}.get(g["verdict"], "bad")
+        p.append(f"<div class='card'><h3>Gate 2 check: <span class='{cls}'>"
+                 f"{_e(g['verdict'])}</span></h3><p>{_e(g['meaning'])}</p>"
+                 f"<p class='small'>Rule {_e(g['rule_version'])} — {_e(g['rule_status'])}. "
+                 + " · ".join(f"{_e(c['measure'])}: lower bound {_f(c['lower_bound'])} "
+                              f"({_e(c['band'])})" for c in g.get("checks", [])) + "</p>"
+                 + "".join(f"<p class='bad'>{_e(x)}</p>" for x in g.get("problems", []))
+                 + "</div>")
+    else:
+        cls = {"GO": "ok", "RECALIBRATE": "warn", "STOP": "bad", "NOT READY": "bad"}[g["verdict"]]
+        p.append(f"<div class='card'><h3>Go/no-go check: <span class='{cls}'>"
+                 f"{_e(g['verdict'])}</span></h3><p>{_e(g['meaning'])}</p>"
+                 f"<p class='small'>Rule {_e(g['rule_version'])} — {_e(g['rule_status'])}. "
+                 + " · ".join(f"{_e(c['measure'])}: {_f(c['value'])} ({_e(c['band'])})"
+                              for c in g["checks"]) + "</p>"
+                 + "".join(f"<p class='bad'>{_e(x)}</p>" for x in g["problems"]) + "</div>")
 
     # ---- 2. agenda
     p.append("<h2>2. Suggested points for the session</h2>")
@@ -322,7 +346,7 @@ def load_raw(ann_dir: Path, split: str, coders: list[str]) -> dict[str, dict]:
     return out
 
 
-def write(report_path: Path) -> Path:
+def write(report_path: Path, gate_result: dict | None = None) -> Path:
     from .iaa import _text_by_sid
     report_path = Path(report_path)
     report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -335,7 +359,7 @@ def write(report_path: Path) -> Path:
     raw = load_raw(ann_dir, split, list(report.get("annotators", [])))
     out = report_path.with_name(report_path.name.replace("iaa_", "calibration_", 1)
                                 ).with_suffix(".html")
-    out.write_text(build(report, raw, text, len(text) or None), encoding="utf-8")
+    out.write_text(build(report, raw, text, len(text) or None, gate_result), encoding="utf-8")
     return out
 
 

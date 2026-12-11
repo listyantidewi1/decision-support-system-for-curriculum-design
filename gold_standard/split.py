@@ -104,6 +104,33 @@ def load_registry(path: Path = REGISTRY_PATH) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def register_entry(name: str, body: dict, *, registry_path: Path = REGISTRY_PATH,
+                   registered_utc: str | None = None, git_commit: str | None = None) -> dict:
+    """Add ONE new frozen entry, hashed by `config_sha256` like every other entry.
+
+    A registered entry is never rewritten: an existing name is refused, so the
+    content hashes of the entries already there cannot change through this path.
+    The file's own line endings are kept, so the other entries stay byte-identical."""
+    path = Path(registry_path)
+    raw = path.read_text(encoding="utf-8")
+    registry = json.loads(raw)
+    if name in registry.get("configs", {}):
+        raise SplitRefusal(f"'{name}' is already registered; a registered entry is frozen "
+                           f"and never rewritten (register a new name instead)")
+    if not isinstance(body, dict) or not body:
+        raise SplitRefusal("an entry needs a non-empty body")
+    entry = {"registered_utc": registered_utc
+             or datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "registered_git_commit": git_commit or _git_commit(),
+             "frozen": True, "content_sha256": config_sha256(body), "body": body}
+    registry.setdefault("configs", {})[name] = entry
+    text = json.dumps(registry, indent=2, ensure_ascii=False)
+    if "\r\n" in raw:
+        text = text.replace("\n", "\r\n")
+    path.write_bytes(text.encode("utf-8"))
+    return entry
+
+
 def registered_config(name: str, registry: dict | None = None) -> dict:
     """Registry gate: refuse an unregistered config, and refuse a registered one
     whose recomputed content hash no longer matches what was pre-registered."""
@@ -1104,20 +1131,41 @@ def tag_support_block() -> dict:
     }
 
 
-def enlargement_block(registry: dict) -> dict:
+# Which enlargement rule a split names (PREREG_gold_enlargement_order.md §10):
+#   'v1' = ENLARGE_R1 / ENLARGE_R2 as registered 2026-11-16 (any tag below 120);
+#   'v2' = enlargement-v2, registered 2026-12-03 (only a CURABLE tag, 60 to 119,
+#          triggers; an early reading on the adjudicated pilot; once at most).
+# Set to 'v2' from that registration. The rule itself is gold_standard.enlargement.
+ENLARGEMENT_RULE = "v2"
+ENLARGEMENT_RULE_IDS = {
+    "v1": ("ENLARGE_R1", "ENLARGE_R2"),
+    "v2": ("ENLARGE_V2_EARLY", "ENLARGE_V2_LATER", "ENLARGE_V2_ORDER", "ENLARGE_R2"),
+}
+
+
+def enlargement_block(registry: dict, rule: str = ENLARGEMENT_RULE) -> dict:
+    if rule not in ENLARGEMENT_RULE_IDS:
+        raise SplitRefusal(f"unknown enlargement rule {rule!r}; one of "
+                           f"{sorted(ENLARGEMENT_RULE_IDS)}")
     cfgs = registry.get("configs", {})
+    rule_ids = ENLARGEMENT_RULE_IDS[rule]
     return {
+        "enlargement_rule": rule,
+        "rule_version": "enlargement-v2" if rule == "v2" else "ENLARGE_R1/R2 (2026-11-16)",
         "evaluated_on": "train+dev adjudicated gold only; test never opened",
         "triggered": None,
         "triggered_tags": None,
         "recommended_config": "CONFIG_B",
-        "rule_ids": ["ENLARGE_R1", "ENLARGE_R2"],
+        "rule_ids": list(rule_ids),
         "rule_registered_utc": {
-            rid: cfgs.get(rid, {}).get("registered_utc") for rid in
-            ("ENLARGE_R1", "ENLARGE_R2")},
+            rid: cfgs.get(rid, {}).get("registered_utc") for rid in rule_ids},
         "nested": True,
-        "note": "cannot be evaluated before adjudication exists; the rule is "
-                "pre-registered so the decision is not made after seeing the data",
+        "note": ("cannot be evaluated before adjudication exists; the rule is "
+                 "pre-registered so the decision is not made after seeing the data"
+                 + ("; v2: only a tag the one enlargement can lift to the minimum "
+                    "(curable) triggers, an early reading on the adjudicated pilot may "
+                    "enlarge, and a tag that cannot be cured is declared support-limited "
+                    "(python -m gold_standard.enlargement)" if rule == "v2" else "")),
     }
 
 
@@ -1512,10 +1560,14 @@ def run_split(regime: str, config_name: str = "CONFIG_A", *,
               holdout_country_derived: bool = False,
               holdout_rule: dict | None = None,
               force_reseal: bool = False,
-              force_reseal_reason: str = "") -> dict:
+              force_reseal_reason: str = "",
+              enlargement_rule: str = ENLARGEMENT_RULE) -> dict:
     """Compute -> assert -> write. Nothing reaches disk before every invariant passes."""
     if regime not in REGIMES:
         raise SplitRefusal(f"unknown regime '{regime}'; expected one of {REGIMES}")
+    if enlargement_rule not in ENLARGEMENT_RULE_IDS:
+        raise SplitRefusal(f"unknown enlargement rule {enlargement_rule!r}; one of "
+                           f"{sorted(ENLARGEMENT_RULE_IDS)}")
     if force_reseal and not str(force_reseal_reason).strip():
         raise SplitRefusal(
             "force_reseal overwrites a split whose test labels a human has already "
@@ -1947,7 +1999,7 @@ def run_split(regime: str, config_name: str = "CONFIG_A", *,
         "verifiability": verifiability,
         "power": power,
         "tag_support": tag_support_block(),
-        "enlargement": enlargement_block(registry),
+        "enlargement": enlargement_block(registry, enlargement_rule),
         "regime_overlap": (
             "the three regimes re-partition the SAME 1,200 sentences; their test "
             "sets overlap, so the three numbers are not independent and must not be "

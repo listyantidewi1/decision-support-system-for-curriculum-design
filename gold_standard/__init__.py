@@ -205,6 +205,19 @@ ENLARGE_MAX_GOLD_N = 2400
 DESIGN_EFFECT = 1.18
 ASSUMED_SPANS_PER_SENTENCE = 1.6   # assumption until pilot_100 is adjudicated
 
+# -- enlargement-v2 (docs/experiments/PREREG_gold_enlargement_order.md, registered
+# 2026-12-03, the researcher's decision). These narrow ENLARGE_R1 and the density
+# rule of PREREG_gold_standard_size.md §4; `gold_standard.enlargement` reads them as
+# the defaults of `EnlargementConfig`, and tests/test_enlargement.py holds them
+# identical to the registration.
+# A tag is CURABLE when its projected test support is 60 to 119: the one allowed
+# doubling of the test part (240 -> 480) lifts it to 120 or more. 60 follows from
+# her decision by arithmetic: 120 x 240 / 480.
+ENLARGE_MIN_CURABLE_SUPPORT = 60
+# The early trigger may fire only below this span density of the ADJUDICATED pilot
+# (registered 2026-11-16, unchanged), and only with a curable tag.
+ENLARGE_PILOT_DENSITY_BELOW = 1.5
+
 # Legal-form / geography tokens stripped by the LOOSE employer hash, which exists
 # because employer_hash is an exact-string hash: "PT X" and "X Indonesia" hash
 # differently, so exact-hash grouping is a LOWER BOUND on true employer leakage.

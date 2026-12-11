@@ -175,6 +175,17 @@ def build_pool() -> pd.DataFrame:
     raw = load_all_batches()
     raw = (raw.sort_values(["acquisition_timestamp", "source_record_id"], kind="stable")
               .drop_duplicates("source_record_id"))   # deterministic first sighting
+    # holdback-v1 (PREREG_temporal_holdback.md §2, §8): a posting of the held-back
+    # window (posted 2027-01-01 to 2027-06-30; undated and first collected on or after
+    # 2027-01-01) never enters a sentence pool before the single logged opening. It is
+    # dropped HERE, before its text is segmented, and counted in the manifest.
+    from governance import holdback as HB
+    raw, holdback_report = HB.guard(raw, where="gold_standard.build_pool",
+                                    id_col="source_record_id", date_col="date_posted",
+                                    collected_col="acquisition_timestamp")
+    print(f"  hold-back guard ({holdback_report['version']}): "
+          f"{holdback_report['n_postings_withheld']:,} posting(s) withheld "
+          f"{holdback_report['withheld_by_status']}", flush=True)
     # employer_hash + query_family are already in governance.ladder.LOAD_COLUMNS,
     # but the ladder's flags_out drops them and this projection used to drop them
     # too, so the split layer had no grouping key at all. They are carried here
@@ -278,6 +289,7 @@ def build_pool() -> pd.DataFrame:
         "n_postings": int(len(shingles)),
         **textsig.signature_params(),
         "n_empty_signatures": int((shingles["n_shingles"] == 0).sum()),
+        "holdback": holdback_report,
         "signature_cache": textsig.cache_fingerprint(dict(zip(
             shingles["posting_id"].astype(str), shingles["shingle_sha1_16"]))),
     }, indent=2), encoding="utf-8")
