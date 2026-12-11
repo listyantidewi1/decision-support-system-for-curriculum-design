@@ -26,6 +26,19 @@ Both PDFs were supplied by the researcher on 2026-12-03 and lie in `docs/proposa
 | File in `docs/proposal/PDF/` | the file whose name holds "PERMENDIKBUD NOMOR 244-M-2024" | `capaian_pembelajaran_all.pdf` |
 | SHA-256 of the extracted page text (`DATA/reference_sources/`, local) | `kepmen_244_m_2024_spektrum.txt`: `fa903a6f67814ea31f445f3af3a8f0d7dd1fd0f27784a67dc8e9e4687ade84ad` | `capaian_pembelajaran_all.txt`: `a35a66061abfef4e4bccd389ba1c4997486b2a69c10d41c2a2095182e6d606db` |
 
+**The copy of the Kepmen (the researcher, 2026-12-03):** "The official kepmen is no longer
+there, but that copy is exactly the same." The official publication can no longer be fetched
+from its source; the PDF used here is a copy from another website (its file name carries that
+site's name), which she has compared and judged identical to the official text. The SHA-256
+above identifies the copy that was keyed. Cite the decree by its number and date, not by the
+website the copy came from.
+
+**How to check this folder:** `LEMBAR_PERIKSA_spektrum-cp-v1.xlsx` beside this file (made
+2026-12-03) lists every name and text to compare, 38 lines for the 25 entries (each CP element
+has its outcome and its description), with the PDF page and a Ya/Tidak column. When it is
+filled in, the Ya marks are carried into the two JSON files as `verified: true` with her name
+in `checked`.
+
 The CP decree states that it replaces the earlier one: diktum KETUJUH (p. 5) revokes
 "Keputusan Kepala Badan Standar, Kurikulum, dan Asesmen Pendidikan Kementerian Pendidikan,
 Kebudayaan, Riset, dan Teknologi Nomor 32/H/KR/2024". The CP for SMK/MAK is its Lampiran III

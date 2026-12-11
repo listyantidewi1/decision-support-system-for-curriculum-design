@@ -44,7 +44,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Mapping
 
-from . import VALID
+from . import CHAIN_LEXICON, VALID
 from .contract import ContractConfig
 from .evidence import build_evidence
 from .pipeline import GS_DIR, RUNS_DIR, run
@@ -79,10 +79,11 @@ SPECS: dict[str, PipelineSpec] = {s.name: s for s in (
 
 
 def sample_postings(n_postings: int, seed: int = 11, gs_dir: Path = GS_DIR) -> dict[str, dict]:
-    """All pool sentences of `n_postings` postings drawn with a seed."""
-    import pandas as pd
-    df = pd.read_parquet(gs_dir / "sentence_pool.parquet",
-                         columns=["sentence_id", "posting_id", "sentence_text"])
+    """All pool sentences of `n_postings` postings drawn with a seed, through the
+    hold-back guard (holdback-v1)."""
+    from governance import holdback as HB
+    df = HB.read_pool(["sentence_id", "posting_id", "sentence_text"], gs_dir=gs_dir,
+                      where="competency.endtoend.sample_postings")
     ids = df["posting_id"].drop_duplicates().sample(n=n_postings, random_state=seed)
     sub = df[df["posting_id"].isin(set(ids))]
     return {r.sentence_id: {"text": r.sentence_text, "posting_id": r.posting_id}
@@ -144,7 +145,7 @@ class LlmExtraction:
 
 
 def extract(spec: PipelineSpec, sentences: Mapping[str, dict], llm: LlmExtraction | None,
-            lexicon: str = "v2") -> tuple[dict, dict]:
+            lexicon: str = CHAIN_LEXICON) -> tuple[dict, dict]:
     """(predictions by sentence id, what happened)."""
     from fivetag.e0_rules import E0Rules
     e0 = E0Rules(version=lexicon)

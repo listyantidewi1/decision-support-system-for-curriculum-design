@@ -65,6 +65,18 @@ from __future__ import annotations
 
 COMPETENCY_VERSION = "0.1.0"
 
+# The dictionary (lexicon) version the whole chain reads: the rule extractor of a run
+# (`pipeline`, `endtoend`, `temporal`), the O*NET classes of the tools (`grouping`,
+# `structure`), the ESCO parent groups (`temporal`) and the category links of the future
+# weight (`future`). One value, so that no two steps of a run read different dictionaries.
+# v5 = v1 + O*NET 31.0 + ESCO v1.2.1 (EXP-068). The researcher's decision of 2026-12-11
+# ("alright lets use the dictionary"); until then the extractor read v2 (O*NET 30.2) and
+# the parent groups and category links v3 (ESCO, version not recorded). Runs up to
+# `e0_pool_all_v19` were made with those. Since her second decision of the same day
+# ("let's use version 5 there too") it IS the default of `fivetag`, so the E0 condition
+# of the benchmark, D1, D2 and the router read the same dictionary as the chain.
+from fivetag.lexicon import DEFAULT_VERSION as CHAIN_LEXICON  # noqa: E402
+
 # The six group statuses of §3.3.1, keyed by the audit module's own codes.
 GROUP_STATUS = {
     "valid_cluster": "sahih",

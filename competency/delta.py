@@ -49,6 +49,11 @@ the share. It has no grounding term (skor keterpautan bukti), and it orders
 all classes in one list. Both gaps are open and belong to the class-aware
 ranking item; no switch is added for them here before that is designed. §3.6.5
 names no corpus trend among its components.
+
+The class-aware score of §3.6.5 now exists BESIDE both orders (2026-12-04):
+`competency.priority` ("class-priority-v1": seven components, per class and
+status, two forms), reached through `priority_order(..., order=
+"class-priority-v1")`. The default of `priority_order` is unchanged.
 """
 from __future__ import annotations
 
@@ -127,9 +132,24 @@ def apply(competencies: Sequence[dict], reference_name: str,
             "curriculum_kkni_level": curriculum_kkni_level, "counts": counts}
 
 
-def priority_order(competencies: Sequence[dict]) -> list[dict]:
+ORDER_PERSISTENCE = "persistence"
+
+
+def priority_order(competencies: Sequence[dict], order: str = ORDER_PERSISTENCE,
+                   **side_files) -> list[dict]:
     """Status first; inside a status, the persistence weight; then postings.
-    The weight orders, it never promotes."""
+    The weight orders, it never promotes.
+
+    `order` (class-aware ranking, 2026-12-04): the default "persistence" is the order above,
+    exactly as it was. "class-priority-v1" is the score per class of `competency.priority`,
+    with the run's side files passed by name (`classes=`, `by_stratum=`, ...); its one list
+    keeps status first across the classes (inside a status: teknis inti, then proses
+    rekayasa, then the rest in this order). It is offered beside this order and is never the
+    default."""
+    if order != ORDER_PERSISTENCE:
+        from .priority import order_by_name
+        return order_by_name(competencies, order, **side_files)
+
     def key(c):
         status = (c.get("delta") or {}).get("effective_status") or c["contract"]["status"]
         weight = (c.get("temporal") or {}).get("persistence_weight")

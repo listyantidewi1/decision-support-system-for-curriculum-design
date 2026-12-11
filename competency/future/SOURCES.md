@@ -114,6 +114,16 @@ decision; the rule is a starting value. A changed row is a new version of the fi
 1. The researcher or the developer copies the report's skill list and figures from the
    report itself, with pages (WEF, *The Future of Jobs Report 2025*,
    https://www.weforum.org/publications/the-future-of-jobs-report-2025/).
+   **Prepared 2026-12-04 (EXP-060):** the checking sheet
+   `LEMBAR_PERIKSA_external_prior_v1.xlsx` (this folder) gives, for each of the 24 rows,
+   the report's own skill name, its Figure 3.4 net-increase figure, the PDF page and one
+   exact quote, all taken from the PDF she supplied (`docs/proposal/PDF/`, SHA-256 prefix
+   F25987C0DEE6EBA2); all 47 quotes were matched mechanically against the text of their
+   page. In short: of the 12 rows citing WEF, 2 match a report skill exactly (WEF03,
+   WEF08), 6 partly (WEF01 and WEF02 are the same report skill, "AI and big data"), and
+   WEF04 (the word "cloud" does not occur in the report), WEF05, WEF07, DEC01 and DEC03
+   are not report skills. She marks each row and decides; the developer marks nothing.
+   A version 2 of this table is made only from her marks.
 2. Rows the report does not list as a skill are removed or moved to another source.
 3. The researcher reads the concordance; it then goes to the expert review with the verb table.
 4. The promotors agree which reports may order, the aggregation rule and the share of the

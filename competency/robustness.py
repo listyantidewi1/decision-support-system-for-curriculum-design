@@ -28,6 +28,14 @@ reports the trend against the next CHANGE, the window composition and the null.
 
     python -m competency.robustness compare --base RUN --other RUN [RUN ...] [--out F]
     python -m competency.robustness time --run RUN [--stratum S] [--out F]
+    python -m competency.robustness window --held GROUP=RUN ... --comparison GROUP=RUN ...
+
+window    the report of the single opening of the held-back window (holdback-v1,
+          docs/experiments/PREREG_temporal_holdback.md): top-K 20 and 50 and the
+          Spearman correlation between the held-back window and the comparison window,
+          per country group, Indonesia first, with the posting count and the country
+          and platform mix of each; no pass mark; exploratory below 200 postings.
+          Refused before the opening. TOP_KS above is not changed by it.
 """
 from __future__ import annotations
 
@@ -395,6 +403,72 @@ def no_change_null(items: Mapping[str, set], posting_month: Mapping[str, int], c
     return res
 
 
+# --------------------------------------------------------------------- hold-back window
+def _group_order(names) -> list[str]:
+    """Indonesia first, the other country groups, then all postings together
+    (PREREG_temporal_holdback.md §2: "per country group, Indonesia first, and for all
+    postings together")."""
+    names = list(names)
+    head = [n for n in ("indonesia",) if n in names]
+    tail = [n for n in ("all",) if n in names]
+    return head + sorted(n for n in names if n not in head + tail) + tail
+
+
+def window_comparison(held: Mapping[str, Sequence[dict]],
+                      comparison: Mapping[str, Sequence[dict]],
+                      held_postings: Mapping[str, set],
+                      comparison_postings: Mapping[str, set],
+                      meta: Mapping[str, Mapping[str, str]], cfg=None,
+                      require_opened: bool = True) -> dict:
+    """The report of the single opening of the held-back window (holdback-v1, §2):
+    the frozen configuration run, unchanged, on the held-back window and on the last
+    development window, per country group. For each group: the share of the top-K
+    competencies of one window formed again in the other (K from the registration,
+    20 and 50; both directions), the Spearman correlation of demand shares over the
+    paired competencies, and beside them the number of postings and the country and
+    platform mix of each window. There is NO pass mark (§4). Fewer postings in the
+    held-back window than the floor (200, all groups together) makes the whole result
+    exploratory. Refuses before the window is opened and when a group lacks a run."""
+    from governance import holdback as HB
+    cfg = cfg or HB.DEFAULT
+    if require_opened and not HB.is_opened(cfg):
+        raise HB.HoldbackRefusal("refusing: the held-back window has not been opened; the "
+                                 "window comparison is the report of that one opening")
+    groups = set(held) | set(comparison)
+    missing = sorted(g for g in groups if g not in held or g not in comparison
+                     or g not in held_postings or g not in comparison_postings)
+    if missing:
+        raise HB.HoldbackRefusal(f"refusing: no pair of runs (and postings) for {missing}; "
+                                 f"each group is read on both windows")
+    top_ks = tuple(int(k) for k in cfg.top_k)
+    n_window = len(held_postings["all"]) if "all" in held_postings else len(
+        set().union(*held_postings.values()) if held_postings else set())
+    out = {"version": ROBUSTNESS_VERSION, "holdback_version": cfg.version,
+           "held_back_window": [cfg.window_start, cfg.window_end],
+           "comparison_window": [cfg.comparison_start, cfg.comparison_end],
+           "top_k": list(top_ks), "pass_mark": cfg.stability_pass_mark,
+           "n_postings_held_back_window": n_window,
+           "min_postings_in_window": cfg.min_postings_in_window,
+           "exploratory": n_window < cfg.min_postings_in_window,
+           "note": ("no pass mark between windows: part of any change is the market itself "
+                    "(PREREG_temporal_holdback.md §4); read the overlap against the mix"),
+           "groups": {}}
+    for g in _group_order(groups):
+        hp, cp = set(map(str, held_postings[g])), set(map(str, comparison_postings[g]))
+        out["groups"][g] = {
+            "n_postings": {"held_back": len(hp), "comparison": len(cp)},
+            "country_mix": {"held_back": _composition(hp, meta, "country_iso"),
+                            "comparison": _composition(cp, meta, "country_iso")},
+            "platform_mix": {"held_back": _composition(hp, meta, "site"),
+                             "comparison": _composition(cp, meta, "site")},
+            "comparison_window_formed_again_in_held_back": compare(
+                comparison[g], held[g], top_ks),
+            "held_back_window_formed_again_in_comparison": compare(
+                held[g], comparison[g], top_ks),
+        }
+    return out
+
+
 def run_items(run_dir: Path) -> dict[str, set]:
     """competency id -> the postings its evidence comes from."""
     return {c["competency_id"]: {e.split("#")[0] for e in c["evidence"]["evidence_ids"]}
@@ -424,6 +498,12 @@ def main(argv=None) -> int:
     w.add_argument("--base", required=True)
     w.add_argument("--part", nargs="+", required=True, help="STRATUM=RUN, e.g. indonesia=DATA/...")
     w.add_argument("--out", default=None)
+    hw = sub.add_parser("window", help="the opening of the held-back window (holdback-v1): "
+                                       "runs on the held-back and the comparison window")
+    hw.add_argument("--held", nargs="+", required=True, help="GROUP=RUN (indonesia, asean, "
+                                                             "oecd, all)")
+    hw.add_argument("--comparison", nargs="+", required=True, help="GROUP=RUN")
+    hw.add_argument("--out", default=None)
     t = sub.add_parser("time")
     t.add_argument("--run", required=True)
     t.add_argument("--stratum", default=None, help="the run's country group, if it has one")
@@ -450,6 +530,28 @@ def main(argv=None) -> int:
             result["within"][name] = {"run": str(Path(run)), **compare_within(
                 base, load_competencies(Path(run)), postings)}
         result["between_parts"] = between_parts(base, parts)
+    elif args.cmd == "window":
+        from governance import holdback as HB
+        from .pipeline import GS_DIR
+
+        def runs(specs):
+            return {g: Path(r) for g, _, r in (s.partition("=") for s in specs)}
+        h, c = runs(args.held), runs(args.comparison)
+        # postings of a run = those its competencies' evidence comes from (the run's
+        # own report.json holds the full denominator; both are printed)
+        hp = {g: set().union(*run_items(r).values()) if run_items(r) else set()
+              for g, r in h.items()}
+        cp = {g: set().union(*run_items(r).values()) if run_items(r) else set()
+              for g, r in c.items()}
+        pool = HB.read_pool(["posting_id", "country_iso", "site"], gs_dir=GS_DIR,
+                            where="competency.robustness window").drop_duplicates("posting_id")
+        meta = {str(p): {"country_iso": ci, "site": s}
+                for p, ci, s in zip(pool["posting_id"], pool["country_iso"], pool["site"])}
+        result = window_comparison({g: load_competencies(r) for g, r in h.items()},
+                                   {g: load_competencies(r) for g, r in c.items()},
+                                   hp, cp, meta)
+        result["runs"] = {"held_back": {g: str(r) for g, r in h.items()},
+                          "comparison": {g: str(r) for g, r in c.items()}}
     else:
         import pandas as pd
         from . import temporal as T

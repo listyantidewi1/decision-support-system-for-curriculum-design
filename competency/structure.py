@@ -103,6 +103,7 @@ from typing import Sequence
 
 import dataclasses
 
+from . import CHAIN_LEXICON
 from .evidence import Evidence, canonical_key
 from .grouping import Describer, Group, GroupingConfig
 from .statement import (INDONESIAN_VERBS, LIGHT_VERBS, READING, VERBS, ReadingConfig,
@@ -1571,15 +1572,17 @@ def merge_same_statement(families: Sequence[Group], parts: Sequence[Group],
 
 
 # ------------------------------------------------ (h) one statement, one competency
-ONET_DERIVATION = "fivetag/lexicons/v2/ONET_DERIVATION.tsv"
+ONET_DERIVATION = f"fivetag/lexicons/{CHAIN_LEXICON}/ONET_DERIVATION.tsv"
 
 
 def onet_categories() -> dict[str, str]:
-    """technology name (lower case) -> its O*NET 30.2 commodity title, from the table
-    that derived lexicon v2 from O*NET's "Technology Skills" (CC BY 4.0)."""
+    """technology name (lower case) -> its O*NET class, from the table that derived the
+    chain's lexicon from O*NET (CC BY 4.0). In v5 that is O*NET 31.0 "Software Skills" and
+    the class is the element name; in v2 it was the commodity title of O*NET 30.2 (the
+    same wording for every tool both releases list)."""
     from fivetag.lexicon import LEXICON_ROOT
     out: dict[str, str] = {}
-    lines = (LEXICON_ROOT / "v2" / "ONET_DERIVATION.tsv").read_text(encoding="utf-8").splitlines()
+    lines = (LEXICON_ROOT / CHAIN_LEXICON / "ONET_DERIVATION.tsv").read_text(encoding="utf-8").splitlines()
     for line in lines[1:]:
         cells = line.split("\t")
         if len(cells) < 3:
@@ -1615,12 +1618,10 @@ _NOT_WORK_OBJECTS = {
 
 @lru_cache(maxsize=1)
 def _tool_words() -> frozenset[str]:
-    """The technology names of lexicons v2 (O*NET) and v3 (ESCO), lower-cased."""
+    """The technology names of the chain's lexicon (v5: v1 + O*NET 31.0 + ESCO v1.2.1),
+    lower-cased. Until 2026-12-11 this was the union of v2 and v3."""
     from fivetag.lexicon import load
-    out: set[str] = set()
-    for version in ("v2", "v3"):
-        out |= load(version).words("technologies")
-    return frozenset(out)
+    return frozenset(load(CHAIN_LEXICON).words("technologies"))
 
 
 def distinguish_same_statements(competencies: list[dict], cfg: StructureConfig | None = None,
@@ -1681,7 +1682,7 @@ def distinguish_same_statements(competencies: list[dict], cfg: StructureConfig |
                            "min_tool_mentions": cfg.distinguish_min_tool_mentions,
                            "tool_area_counted_by": "posting groups where the rows carry them, "
                                                    "else postings",
-                           "taxonomy": "O*NET 30.2 commodity titles (" + ONET_DERIVATION + ")",
+                           "taxonomy": "O*NET classes of the chain's lexicon (" + ONET_DERIVATION + ")",
                            "classes_left_out": list(cfg.area_classes_left_out),
                            "kind_nouns_that_may_tell_apart": sorted(CATEGORY_NOUNS)},
               "changes": [], "pairs_left_equal": []}

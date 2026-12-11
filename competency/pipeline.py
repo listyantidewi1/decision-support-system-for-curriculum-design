@@ -37,7 +37,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
-from . import COMPETENCY_VERSION, VALID, WORKING_STATUSES
+from . import CHAIN_LEXICON, COMPETENCY_VERSION, VALID, WORKING_STATUSES
 from .contract import ContractConfig, StudyFacts, decide
 from .evidence import Evidence, by_tag, denominators, from_ensemble_run, from_extractor, profile
 from .grouping import GroupingConfig, group_evidence
@@ -55,7 +55,9 @@ ENGINEERING_NOTICE = ("ENGINEERING RUN: the chain works on real text. The eviden
 
 def _participation_report(competencies: Sequence[dict]) -> dict:
     """What `statement.ReadingConfig.participation_verb_gives_way` and its two guards of
-    deterministic-v2.3 did in a run (read from the statements, so it is the run's own count)."""
+    deterministic-v2.3 did in a run (read from the statements, so it is the run's own count).
+    The v2.4 reading of a participation verb as a light verb acts on phrases, before any
+    statement: its count is in the structure report (`rules_that_acted`)."""
     from .statement import PARTICIPATION_VERBS, READING
     st = [c["statement"] for c in competencies if c["statement"].get("method") == RULE_METHOD]
     gave = [s for s in st if s.get("gave_way_from")]
@@ -63,7 +65,10 @@ def _participation_report(competencies: Sequence[dict]) -> dict:
     return {
         "switches": {"participation_verb_gives_way": READING.participation_verb_gives_way,
                      "light_verb_needs_a_named_object": READING.light_verb_needs_a_named_object,
-                     "light_verb_never_sets_the_level": READING.light_verb_never_sets_the_level},
+                     "light_verb_never_sets_the_level": READING.light_verb_never_sets_the_level,
+                     "participation_verb_reads_as_light":
+                         READING.participation_verb_reads_as_light,
+                     "kind_adjective_names_the_object": READING.kind_adjective_names_the_object},
         "n_rewritten_to_a_verb_that_names_the_work": sum(
             1 for s in gave if s.get("verb_source") == "evidence"),
         "n_rewritten_with_a_light_verb": sum(1 for s in gave if s.get("verb_source") == "light verb"),
@@ -87,7 +92,11 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
         curriculum_units: Sequence[dict] | None = None, curriculum_name: str = "kurikulum",
         curriculum_kkni_level: int | None = None, check_statements: bool = True,
         pipeline_name: str = "", embedder=None, v2_generator: dict | None = None,
-        prefilter: dict | None = None, log=print) -> dict:
+        prefilter: dict | None = None, holdback: dict | None = None,
+        classes: bool = False, log=print) -> dict:
+    # classes (classes-v1, OFF by default): when on, the class of every competency is written
+    # beside the run as classes.json (competency.classes) and its counts enter report.json
+    # under "classes". It changes no status and no order; off, nothing is added
     out_dir = Path(out_dir).resolve()
     if GS_DIR.resolve() in out_dir.parents:
         raise ValueError("competency output must not be written under DATA/gold_standard/")
@@ -359,6 +368,10 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
                              "llm with deterministic fallback" if llm_call else RULE_METHOD),
         "v2_generator": v2_info, "structure": structure_report, "levels": split_report,
         "zone_filter": prefilter, "smoothing": smoothing_report,
+        # holdback-v1 (PREREG_temporal_holdback.md §8): how many postings the guard
+        # withheld from this run's sentences, or why no count exists
+        "holdback": holdback or {"note": "no count: the sentences were not read through "
+                                         "governance.holdback.read_pool"},
         "n_families": len(groups),
         "n_families_described_by_the_generator": len(
             {c["family"]["id"] for c in competencies if c["family"]["description"]}),
@@ -477,6 +490,19 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
     except Exception as exc:                                    # noqa: BLE001
         log(f"TERM MAP NOT WRITTEN: {type(exc).__name__}: {exc}")
         report["term_map"] = {"error": f"{type(exc).__name__}: {exc}"}
+    if classes:
+        # the class of every competency (classes-v1), read from the files just written. A
+        # failure here must not lose a finished (possibly paid) run
+        try:
+            from . import classes as K
+            cls_out = K.write(out_dir)
+            report["classes"] = {"version": cls_out["version"], "file": K.FILE_NAME,
+                                 "rule": cls_out["rule"],
+                                 "all": cls_out["summary"]["all"],
+                                 "working_list": cls_out["summary"]["working_list"]}
+        except Exception as exc:                                # noqa: BLE001
+            log(f"CLASSES NOT WRITTEN: {type(exc).__name__}: {exc}")
+            report["classes"] = {"error": f"{type(exc).__name__}: {exc}"}
     dump("report.json", report)
     report["out_dir"] = str(out_dir)
     return report
@@ -489,18 +515,21 @@ def zone_filter(evidence: Sequence[Evidence], gs_dir: Path = GS_DIR, log=print
     fitted on the whole sentence pool every time, so a sample run and a full run
     judge a sentence alike. See `governance.zoning` for what it can and cannot
     claim."""
-    import pandas as pd
     from collections import Counter as _Counter
+    from governance import holdback as HB
     from governance import zoning as Z
-    pool = pd.read_parquet(gs_dir / "sentence_pool.parquet",
-                           columns=["sentence_id", "posting_id", "sent_index", "sentence_text"])
+    # the filter is FITTED on pool text, so it reads through the hold-back guard too
+    hb: dict = {}
+    pool = HB.read_pool(["sentence_id", "posting_id", "sent_index", "sentence_text"],
+                        gs_dir=gs_dir, where="competency.pipeline.zone_filter", report=hb)
     res = Z.fit(pool["posting_id"].tolist(), pool["sent_index"].tolist(),
                 pool["sentence_text"].tolist())
     keep = dict(zip(pool["sentence_id"], res["keep"]))
     kept = [e for e in evidence if keep.get(e.sentence_id, True)]
     before, after = _Counter(e.tag for e in evidence), _Counter(e.tag for e in kept)
     report = {**res["report"], "evidence_before": dict(before), "evidence_after": dict(after),
-              "evidence_dropped_share": {t: round(1 - after[t] / before[t], 4) for t in before}}
+              "evidence_dropped_share": {t: round(1 - after[t] / before[t], 4) for t in before},
+              "holdback": hb}
     log(f"zone filter: {len(evidence) - len(kept)} of {len(evidence)} evidence units dropped "
         f"(sentences that are not a duty or a requirement)")
     return kept, report
@@ -521,14 +550,21 @@ def _v2_options(args) -> dict | None:
 
 
 def pool_sentences(n: int | None, seed: int = 7, indonesian_only: bool = False,
-                   gs_dir: Path = GS_DIR, stratum: str | None = None) -> dict[str, dict]:
+                   gs_dir: Path = GS_DIR, stratum: str | None = None,
+                   holdback_report: dict | None = None,
+                   window: str | None = None) -> dict[str, dict]:
     """`n` WHOLE POSTINGS' worth of sentences would be the right unit for
     shares; a sentence sample is used here only to exercise the chain. Postings
-    are sampled, and all their pool sentences taken, until n is reached."""
-    import pandas as pd
-    df = pd.read_parquet(gs_dir / "sentence_pool.parquet",
-                         columns=["sentence_id", "posting_id", "sentence_text", "country_iso",
-                                  "is_indonesian_sentence", "stratum"])
+    are sampled, and all their pool sentences taken, until n is reached.
+
+    The pool is read through the hold-back guard (holdback-v1): postings of the
+    held-back window are dropped and counted into `holdback_report`. `window` is
+    for the single opening only ('held_back' or 'comparison')."""
+    from governance import holdback as HB
+    df = HB.read_pool(["sentence_id", "posting_id", "sentence_text", "country_iso",
+                       "is_indonesian_sentence", "stratum"], gs_dir=gs_dir,
+                      where="competency.pipeline.pool_sentences", window=window,
+                      report=holdback_report)
     if indonesian_only:
         df = df[df["is_indonesian_sentence"]]
     if stratum:
@@ -564,7 +600,7 @@ def to_text(report: dict, competencies: list[dict], top: int = 15) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     import sys
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -586,11 +622,16 @@ def main() -> None:
                     help="merge families whose centres are at least this close "
                          "(default 0.90 with --all, no merging for a sample)")
     e0.add_argument("--no-merge", action="store_true")
-    e0.add_argument("--lexicon", default="v2")
+    e0.add_argument("--lexicon", default=CHAIN_LEXICON,
+                    help="dictionary version of the rule extractor (default: the chain's)")
     e0.add_argument("--allow-unverified-reference", action="store_true",
                     help="ENGINEERING: also compute the coverage against Spektrum/CP while "
                          "the reference has rows nobody has compared with the PDF (labelled)")
     e0.add_argument("--seed", type=int, default=7)
+    e0.add_argument("--holdback-window", choices=["held_back", "comparison"], default=None,
+                    help="ONLY for the single opening of the held-back window "
+                         "(PREREG_temporal_holdback.md): run on the held-back window "
+                         "(refused before the logged opening) or on the comparison window")
     en = sub.add_parser("ensemble", help="spans accepted by a stored multi-LLM run")
     en.add_argument("--run-dir", required=True)
     en.add_argument("--split", required=True)
@@ -608,12 +649,19 @@ def main() -> None:
         p.add_argument("--tag", required=True)
         p.add_argument("--no-mapping", action="store_true")
         p.add_argument("--min-postings", type=int, default=ContractConfig.min_postings)
-    args = ap.parse_args()
+        p.add_argument("--classes", action="store_true",
+                       help="also write the class of every competency (classes.json) and the "
+                            "priority score per class (class_priority.json); OFF by default, "
+                            "changes no status and no order")
+    args = ap.parse_args(argv)
 
+    holdback_report: dict = {}
     if args.cmd == "e0":
         from fivetag.e0_rules import RULES_VERSION, E0Rules
         sentences = pool_sentences(None if args.all else args.n_sentences, args.seed,
-                                   args.indonesian_only, stratum=args.stratum)
+                                   args.indonesian_only, stratum=args.stratum,
+                                   holdback_report=holdback_report,
+                                   window=args.holdback_window)
         extractor = E0Rules(version=args.lexicon)
         evidence = from_extractor(extractor, sentences)
         prefilter = None
@@ -632,8 +680,11 @@ def main() -> None:
                   + ("" if args.no_zone_filter else ", duty and requirement sentences only")
                   + (f", stratum {args.stratum}" if args.stratum else ""))
     else:
-        import pandas as pd
-        df = pd.read_parquet(GS_DIR / f"{args.split}.parquet")
+        from governance import holdback as HB
+        df = HB.read_pool(["sentence_id", "sentence_text", "posting_id"],
+                          file=f"{args.split}.parquet",
+                          where=f"competency.pipeline ensemble, sample {args.split}",
+                          report=holdback_report)
         sentences = {r.sentence_id: {"text": r.sentence_text, "posting_id": r.posting_id}
                      for r in df.itertuples(index=False)}
         evidence = from_ensemble_run(Path(args.run_dir), sentences, args.accept_majority)
@@ -653,6 +704,7 @@ def main() -> None:
                  grouping_cfg=grouping_cfg,
                  mapping=not args.no_mapping, posting_group=posting_group,
                  v2_generator=_v2_options(args), prefilter=prefilter,
+                 holdback=holdback_report or None, classes=args.classes,
                  posting_month=posting_months(), pipeline_name="P1" if args.cmd == "e0" else "")
     competencies = json.loads((Path(report["out_dir"]) / "competencies.json").read_text("utf-8"))
     if args.cmd == "e0":
@@ -679,6 +731,13 @@ def main() -> None:
         from . import reference_coverage
         reference_coverage.after_run(Path(report["out_dir"]),
                                      allow_unverified=args.allow_unverified_reference)
+    if args.classes and (Path(report["out_dir"]) / "classes.json").is_file():
+        # the priority score per class (class-priority-v1), after the demand per country
+        # group and the future relevance it reads: a side file beside the default order
+        from . import priority
+        pri = priority.write(Path(report["out_dir"]))
+        print(f"priority per class ({pri['version']}, starting values): "
+              f"{pri['summary']['n_working_list_by_class']} on the working list")
     print()
     print(to_text(report, competencies))
     print(f"\n-> {report['out_dir']}")

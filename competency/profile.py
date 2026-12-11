@@ -188,6 +188,20 @@ def build(run_dir: Path, version: str, *, previous: Path | None = None,
             f"release does not carry that: have the researcher check and sign the reference, "
             f"then compute the side file again without --allow-unverified.")
     refcov_by = refcov.get("competencies") or {}
+    # the class of each competency and its priority score per class (classes-v1,
+    # class-priority-v1), when the run has those side files. Carried as extra fields only:
+    # `rank` stays the default order. A stale side file is refused, never joined by id
+    from . import classes as _classes, priority as _priority
+    cls_side = _classes.load(run_dir) or {}
+    pri_side = _priority.load(run_dir) or {}
+    for _mod, _side in ((_classes, cls_side), (_priority, pri_side)):
+        _stale = _mod.staleness(_side, run_dir) if _side else None
+        if _stale:
+            raise ProfileError(f"{run_dir.name}/{_mod.FILE_NAME} is not current: {_stale}. "
+                               f"Compute it again (python -m {_mod.__name__} --run {run_dir}) "
+                               f"or remove it.")
+    cls_by = cls_side.get("competencies") or {}
+    pri_by = pri_side.get("competencies") or {}
     rank_v2 = {c["competency_id"]: i for i, c in enumerate(priority_order_v2(
         comps, priority_cfg, future={k: (v or {}).get("lift") for k, v in fut_by.items()}), 1)}
     recs = []
@@ -219,7 +233,9 @@ def build(run_dir: Path, version: str, *, previous: Path | None = None,
             "share_of_postings": c["share_of_postings"],
             "evidence": {k: c["evidence"].get(k, []) for k in (
                 "members", "verbs", "knowledge_objects", "technologies", "knowledge_context",
-                "knowledge", "soft_skills", "work_behaviours", "samples")}})
+                "knowledge", "soft_skills", "work_behaviours", "samples")},
+            **({"golongan": _class_record(cls_by.get(c["competency_id"]))} if cls_side else {}),
+            **({"class_priority": pri_by.get(c["competency_id"])} if pri_side else {})})
     counts: dict[str, int] = {}
     for r in recs:
         counts[r["contract"]["status"]] = counts.get(r["contract"]["status"], 0) + 1
@@ -229,7 +245,8 @@ def build(run_dir: Path, version: str, *, previous: Path | None = None,
                      "created": time.strftime("%Y-%m-%d"), "profile_version": PROFILE_VERSION,
                      "competency_version": COMPETENCY_VERSION, "source_run": run_dir.name,
                      "notice": "" if valid_for_release else
-                     "DRAFT built from an engineering run. Not a released profile; not a finding."},
+                     "DRAFT built from an engineering run. Not a released profile; not a finding.",
+                     },
         "corpus": {"evidence_source": report["evidence_source"],
                    "denominators": report["denominators"],
                    "strata": ({k: by_stratum[k] for k in ("version", "rule", "denominators",
@@ -271,6 +288,14 @@ def build(run_dir: Path, version: str, *, previous: Path | None = None,
                 "reference", "config", "capability_rule", "verb_table_version", "rule",
                 "scope", "summary", "elements", "denominators", "computed_from")}}}
            if refcov else {}),
+        # the classes of proposal Tabel 1.2 and the score per class (2026-12-04), when the run
+        # has the side files: the two non-competency lists travel with them
+        **({"classes": {k: cls_side.get(k) for k in (
+            "version", "notice", "rule", "labels", "config", "terms_file", "summary",
+            "pendukung", "sinyal_lain", "computed_from")}} if cls_side else {}),
+        **({"class_priority": {k: pri_side.get(k) for k in (
+            "version", "notice", "rule", "config", "inputs", "summary", "computed_from")}}
+           if pri_side else {}),
         "changelog": changelog(old, ordered),
         # the framework step by step, as this run carried it out (counts only), so the
         # dashboard can show that each step works (the researcher, 2026-11-22)
@@ -284,6 +309,14 @@ def build(run_dir: Path, version: str, *, previous: Path | None = None,
         (out_dir / "term_map.json").write_bytes((run_dir / "term_map.json").read_bytes())
     profile["out_dir"] = str(out_dir)
     return profile
+
+
+def _class_record(rec: dict | None) -> dict | None:
+    """The part of a classes.json record a reader needs (competency.classes)."""
+    if rec is None:
+        return None
+    return {k: rec.get(k) for k in ("class", "content_class", "mark", "general_duty",
+                                    "class_share", "class_terms", "would_change_with")}
 
 
 def _coverage_of(c: dict, side: dict, name: str) -> dict | None:

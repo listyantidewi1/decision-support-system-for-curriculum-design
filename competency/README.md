@@ -447,6 +447,117 @@ and with every switch of the audit against the Capaian Pembelajaran,
 with each switch, so none is settled before experts have scored a sample),
 the contract thresholds, and the verb table.
 
+## The expert review package (added 3 December 2026)
+
+Four parts prepare the expert review of a finished run; none changes the run's own files.
+The proposal pages below are the pages on which the section begins by the .docx's own table
+of contents (the .docx has no fixed pages).
+
+| Module | What it does | Proposal |
+|---|---|---|
+| `dacum.py` | `dacum-chart-v2`: the working list as a DACUM chart, okupasi -> duty area (one family = one work; its name is the object of its most demanded task with every tool word taken out, in English, and not unique: on run v17, 29 duty areas share 11 names) -> task (one competency per cognitive level, the written Indonesian statement VERBATIM; a statement that names its own tool is kept and marked, not rewritten) -> task evidence -> knowledge, tools, soft skills, work behaviours -> demand pooled and per country group (copied from `by_stratum.json`) -> status. KKNI is printed and orders nothing. A family under several okupasi sits under the one with most postings, "juga pada" the others. General duties (held back with `statement_too_general` only) are a list of their own; a competency already on the chart is never listed there again, and a working competency the marker called too general is a task once and counted. A tool term is matched in its written forms too (".NET" also as "NET", "Amazon Web Services (AWS)" also as "AWS"; at least two letters). Switches: `duty_level`, `statuses`, `include_general_duties`. `python -m competency.dacum --run <folder>` writes `dacum_chart.json`. | §2.4.2 (p. 33), §2.19 (p. 71) |
+| `themes.py` | `theme-audit-v2`: the demand-theme audit. A dated list of marker themes (`themes/marker_themes_v1.tsv`, read `themes/SOURCES.md`) is traced through the run: postings that mention a theme, that name it in a hard-skill phrase, only in a tool or knowledge phrase, only in another phrase, only in sentence text (the four add up), employer groups, country groups, hard-skill units left outside every family, and the working competencies that carry it (a unit shared by several working competencies credits each of them). Verdicts: supported as work / only a tool or knowledge / supported by the corpus but lost in the chain / weak or scattered / not detected; only the last two are "tidak direkomendasikan dari korpus ini". "Lost in the chain" means the postings pass a bar but no working competency names or lists the theme: the fault is the chain's, not the corpus's (`--no-chain-loss-verdict` gives the four verdicts of v1). Every reason gives the counts beside their bars. The employer/template groups (`leakage_groups.parquet`) must cover at least 90% of the run's postings, or the audit refuses and writes nothing (`--without-employer-groups` is the ablation; the output then says so and the package refuses that audit). The audit records checksums of the files it read, and the package refuses a stale one. Themes are probes, never seeds: no step that builds or words a competency reads the list (a test reads their sources). `python -m competency.themes --run <folder>` writes `theme_audit.json`. | §3.3.1 (p. 86), §3.6.3 (p. 125), Tabel 3.13 (p. 120) |
+| `review_forms.py` | `review-forms-v1`: the item codes, texts, scales, tick boxes and decisions of sheets C-1 to C-4 of instrument package C v3.0 (INS-C-DEVELOP), copied from the .docx and compared with it by a test whenever the file is present. Its fingerprint is registered. | instrument C v3.0 |
+| `review_package.py` | `review-package-v2`: `freeze` writes `FROZEN.json` (checksums of every run file, side file and the two sentence-pool files, versions, registry checksum, settings, permissions, the GLADI reasons) and the local key `kunci_lokal.json` once; `sheets` writes two Excel workbooks per reviewer once, refusing when any frozen file has changed: step 2 (Petunjuk, C-3, Pilihan) and step 3 (Petunjuk, C-1 ringkas, C-1 bukti, C-2, C-4, Bagan DACUM, Audit tema, Pilihan). Every string from the run passes `governance/leak_check.py` (`leak-check-v2`) and every workbook is scanned before any is saved. | §2.4.2 (p. 33), §3.2 (p. 80), Tabel 3.8 (p. 104), instrument C v3.0 C-0 |
+
+```
+python -m competency.dacum  --run DATA/competency/runs/<tag>
+python -m competency.themes --run DATA/competency/runs/<tag>
+python -m competency.review_package freeze --run DATA/competency/runs/<tag> --release GLADI-<date>
+python -m competency.review_package sheets --release GLADI-<date>
+```
+
+What to know before using it:
+
+- **Every package is a GLADI package today.** A package frozen from an engineering run, or
+  while the corpus is not declared valid (Tabel 3.8: "Korpus valid"), must have a release code
+  that begins with "GLADI", and every sheet says it is not to be sent to reviewers.
+- **Two steps, as instrument C v3.0 orders them.** Its C-0 gives step 2 "Telaah koherensi
+  pengelompokan | C-3" and step 3 "setiap penelaah menerima satu paket telaah | C-1, C-2, dan
+  C-4", and C-3 "Sebelum C-1". So each reviewer gets a step-2 workbook (C-3 only) and a step-3
+  workbook; the step-3 workbook is to be handed out after the C-3 sheet is returned (the
+  workbooks say so; nothing enforces it).
+- **C-3 is blind.** The system's group status is not shown (`--show-system-status-c3` shows
+  it), its codes (G-xxx) follow a seeded shuffle of the family ids, not the chart or the status,
+  and no G-code appears in the step-3 workbook: C-1 cards and the DACUM tab name a duty area by
+  its own code (A-xxx, in chart order). A family is named on C-3 by the grouping's own label
+  (unique across the families; `--c3-name main_work` gives the work the grouping reads, which is
+  not unique). The system's judgements stay in the local key for the comparison after the review.
+- **Phrases of a single employer do not leave the computer by default.** A phrase (on C-1
+  bukti, C-3 and Bagan DACUM, and the quoted parts of a C-3 name) is shown only when it occurs
+  in at least two employer/template groups (`--min-phrase-groups`); otherwise it is replaced by
+  "frasa hanya dari satu kelompok pemberi kerja, tidak disertakan". There are two permissions,
+  both the researcher's, not the developer's: `--allow-unique-phrases` shows every phrase, and
+  `--allow-verbatim-sentences` shows the posting sentences too (with employer names, links,
+  e-mail and phone numbers masked). Both are recorded in `FROZEN.json`.
+- **Nothing is written when the masking cannot be trusted.** The employer names must cover at
+  least 90% of the postings a workbook shows, read from the raw batches; with fewer, `sheets`
+  refuses and writes nothing. Links are masked in the shapes of `leak-check-v2` (scheme or www,
+  short-link hosts, Indonesian and other link endings, any domain with a path, three-part
+  domains); technology names written like a domain (ASP.NET, Socket.IO) are kept. Phone numbers
+  include the bare 62 form; SKKNI codes and money amounts are not phone numbers. A bare
+  two-part domain without a path whose ending is not one of the common ones (".com", ".co.id"
+  and the like), such as "rekaan.org", is not masked: a known limit.
+- **The numbers of items are starting values** (C-3: the families of the working list plus 40
+  others; C-1 and C-2: 120 statements spread over okupasi and cognitive level; C-4: the top 10
+  per okupasi in the first priority order, because the class-aware ranking the form names is
+  not built). The selection is seeded and the same for the three reviewers.
+- **The theme list is the developer's rehearsal list** (the nine old probes, with Indonesian
+  terms the developer added). The study's list is a new file whose sources the researcher names,
+  registered before the run it audits.
+- **Not built:** reading the filled workbooks back (step 8 of the design).
+
+The GLADI package `GLADI-2026-12-03c` of run `e0_pool_all_v17` (not sent; the earlier
+`GLADI-2026-12-03` of v1 and `GLADI-2026-12-03b` stay on disk, superseded): C-3 317 families
+(277 with a working competency), C-1 and C-2 120 statements, C-4 238 items for 33 okupasi; six
+workbooks (step 2: 674 cells checked each; step 3: 15,937), 8 employer names masked per
+reviewer, no id, internal code, link, e-mail or phone number left. The employer names cover 520
+of the 536 postings shown (97%). Under the default phrase rule 252 of the 600 C-1 bukti phrases
+were withheld because they come from one posting (333 withheld in all), and 26 of the 317 C-3
+families show no member phrase. The DACUM chart: 467 tasks, 277 duty areas, 31 okupasi (13
+official, 18 community), 118 general duties, 13 working competencies the marker called too
+general; 5 rule statements name their own tool (no written statement does). The theme audit on
+the rehearsal list (employer groups cover every posting of the run): 7 themes supported as
+work, 2 only as a tool (Python, Kubernetes), none lost in the chain.
+
+## Classes and the priority score per class (added 4 December 2026)
+
+Proposal Tabel 1.2 asks for a ranking that "tidak mencampur semua jenis keterampilan dalam satu
+daftar tunggal, tetapi membedakan kompetensi teknis inti, proses rekayasa, keterampilan
+pendukung, dan sinyal lain sebelum menetapkan prioritas", and §3.6.5 (p. 126) a score per class
+from seven components whose weights are "ditetapkan pada tahap pengembangan dan diuji melalui
+ablation study". Three side files beside a finished run do that; none changes the run's own files,
+any status, the profile's `rank` or the dashboards' default order.
+
+| Module | What it does | Proposal |
+|---|---|---|
+| `classes.py` | `classes-v1`: one class per competency. A competency is `proses_rekayasa` when at least half of its postings name, in one of its own hard-skill phrases, a term of an active facet of `classes/process_terms_v1.tsv` (a DRAFT list: of its 115 rows, 15 quote a source word for word, 89 are the developer's renderings and 11 the developer's own readings; the quotations, with their pages, and the three tensions of the boundary are in `classes/SOURCES.md`); from a quarter it stays `teknis_inti` with the mark `golongan_campuran`. Facets on: planning and method, review, documentation, version control, coordination. Testing, deployment and maintenance are OFF (proposal §2.7 lists them with the technical competencies) and every run reports what each switch would move. A general duty held back for that alone (`statement_too_general`) is `sinyal_lain`. Two lists that are never competencies (a reading NOT yet decided: question 1 of the draft pre-registration): `pendukung` (TERMS of the tags SS and WB with postings, share and lift; whether work behaviours belong there is part of the question) and `sinyal_lain` (general duties; the families the REUSED cluster audit excluded as support process, each also read by the term list, since whether a coherent process family should be a process competency is open; and experience/credential requirements, empty until D1-D3 run in the chain). `python -m competency.classes --run <folder>` writes `classes.json`, current only while the run's competencies, groups, evidence and the term list are unchanged and the configuration is the default; in the pipeline behind `--classes` (off by default). | Tabel 1.2, §2.7, §3.3.1 |
+| `priority.py` | `class-priority-v1`: the seven components (prevalence of the Indonesian postings, source support = employer/template groups, evidence quality = groups per posting, grounding, cluster coherence, future lift, expert acceptance), each with a named basis and a percentile inside class x status. Two forms are stored, each `model_only` (never the experts) and `with_experts`: `demand_product` = prevalence x ((1 - a) + a x the weighted mean of the others), the starting form with a = 1.0, which is the plain product: the other components then weigh as much as demand, so it is not led by demand (only a < 1 keeps part of the score pure demand); and `weighted_sum`. A component constant in a cell is left out and named; another missing one is left out of that competency's score and flagged; a competency without its own prevalence in a cell that has it is left unscored and placed after the scored ones of its status (`missing_demand`), never ranked on the other components alone and never read as 0. KKNI, tools and the class never enter; `contract.decide` takes no score; the weights are never tuned on the C-4 answers. `python -m competency.priority --run <folder>` writes `class_priority.json`; `delta.priority_order(comps, order="class-priority-v1", classes=..., by_stratum=..., future=...)` gives that order as one list, status first across the classes, and the default `order="persistence"` is exactly the old one. | §3.6.5 |
+| `rank_metrics.py` | Jaccard of two Top-K lists, entries and exits, rank shift, Kendall's tau; NDCG@K (linear or exponential gain; undefined, not 0, when the reference finds nothing relevant) and P@K against a graded reference, per reviewer and as their mean, and leave-one-reviewer-out. Tested on lists made by hand. | §3.6.5, Tabel 3.14 |
+| `ranking_ablation.py` | `ranking-ablation-v1`: per class of the working list (and per okupasi x class), the order without each component against the full order; a component that cannot move the order is reported as inert, never as stable; sensitivity to the form, the adjustment share, the pooled prevalence and the weights, and comparisons with the demand order, today's order and priority-v2; what each class switch does to each Top-K; the sizes of the okupasi x class cells of sheet C-4. NDCG@K and P@K only with a reference (`c4-reference-v1`, with a provenance block); a synthetic reference is refused beside a run. `python -m competency.ranking_ablation --run <folder> [--reference <file> --out-dir <folder>]` writes `ranking_ablation.json`. | §3.6.5, Tabel 3.13 |
+
+`profile.py` carries `golongan` and `class_priority` per recommendation (and the two lists) only
+when the side files exist, and refuses a stale one. The public dashboard shows them in the tab
+"Golongan & prioritas" (only then); the admin page "Pemeringkatan per golongan" shows the
+ablation. The draft pre-registration of the score is
+`docs/experiments/drafts/PREREG_priority_score_DRAFT.md` (NOT registered).
+
+The old chain had its own three classes (`scripts/apply_scientific_sprint1.py`:
+`core_technical`, `engineering_process` "Engineering process / leadership",
+`employability_support`); they map onto `teknis_inti`, `proses_rekayasa` and `pendukung`. That
+code is pre-approval and is not imported: its process class also took leadership, and its
+support class held competency statements, which `pendukung` never does.
+
+On run `e0_pool_all_v17` (ENGINEERING, the postings collected so far): of the 467 competencies
+of the working list 449 are teknis inti and 18 proses rekayasa (9 marked mixed); all 118 general
+duties are sinyal lain; 99 supporting terms. With every facet on, 113 would be proses rekayasa
+(testing alone: +46). Of the 11 families the cluster audit excluded as support process, the term
+list would class 3 (Agile ceremonies, sprint planning, Scrum) as proses rekayasa. In both
+classes grounding (1.0 for all) and the future lift (no row gives one) are inert; source support
+follows the number of postings (Spearman 0.97 in teknis inti); and the Top-10 of teknis inti
+shares two of its ten competencies with the demand order (Jaccard 0.11): with `adjust_share` 1.0
+the other components weigh as much as demand. Not a finding.
+
 ## Not built yet
 
 The education-level distribution (it needs the education field of the postings,

@@ -563,7 +563,7 @@ def test_the_report_and_the_groups_record_each_step():
     assert d["work_profile"]["levels"] == {"create": 1.0}
     # what made the work keys is recorded with the run
     dep = rep["work_reading"]["depends_on"]
-    assert dep["reading_version"] == "deterministic-v2.3" and dep["word_lists_sha256"] == \
+    assert dep["reading_version"] == "deterministic-v2.4" and dep["word_lists_sha256"] == \
         G.word_lists_sha256() and len(dep["quality_terms_sha256"]) == 64
     assert {"verb_table_version", "verb_table_sha256", "nominals_version",
             "statement_rule_method"} <= set(dep)

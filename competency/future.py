@@ -15,7 +15,7 @@ What this module does, for a finished run and without changing any of its files:
                researcher's sentence rule of 2026-11-22; never the whole posting)
   matching     a member reaches a row of the reference file by its exact canonical key, by a
                term found inside it as whole words, or through its category (the O*NET
-               commodity title or ESCO parent group of lexicon v3). A term is looked for
+               commodity title or ESCO parent group of the chain's lexicon). A term is looked for
                INSIDE a key only when it has two or more runs of letters or digits: two
                words ("machine learning") or one compound joined by a mark ("ci/cd",
                "e-commerce"; switch `match_compound_terms_inside`). A term of one run
@@ -76,7 +76,7 @@ from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 
-from . import STATUS_RANK, WORKING_STATUSES
+from . import CHAIN_LEXICON, STATUS_RANK, WORKING_STATUSES
 
 # v1.1 (2026-12-03, after two reviews of v1 on the same day): a minimum number of postings
 # beside the share; compound terms found inside a key; the mean over all members; an
@@ -174,7 +174,7 @@ class FutureConfig:
     # a label. While the reference is a draft, nothing is lifted. False is an engineering
     # exercise that must be asked for by name; its output says so in its first line.
     checked_rows_only: bool = True
-    lexicon_version: str = "v3"
+    lexicon_version: str = CHAIN_LEXICON
     version: str = FUTURE_VERSION
 
 
@@ -368,7 +368,7 @@ def draft_rows(csv_path: Path = LEGACY_DOMAINS) -> tuple[list[dict], list[dict]]
 
 
 # ------------------------------------------------------------------ matching
-def category_index(lexicon_version: str = "v3") -> dict[str, list[tuple[str, str, str]]]:
+def category_index(lexicon_version: str = CHAIN_LEXICON) -> dict[str, list[tuple[str, str, str]]]:
     """technology or knowledge name (lower case) -> [(link kind, category value in lower
     case, category as printed)], from the derivation files of the lexicon."""
     from fivetag.lexicon import CS_MARK, LEXICON_ROOT

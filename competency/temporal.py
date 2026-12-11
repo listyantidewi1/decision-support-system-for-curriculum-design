@@ -52,6 +52,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Mapping, Sequence
 
+from . import CHAIN_LEXICON
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OUT_ROOT = REPO_ROOT / "DATA" / "competency" / "temporal"
 GS_DIR = REPO_ROOT / "DATA" / "gold_standard"
@@ -406,7 +408,7 @@ def aggregate(member_weights: Sequence[tuple[float, float]]) -> dict:
                                          if total > 0 else None)}
 
 
-def esco_parents(lexicon_version: str = "v3") -> dict[str, tuple[str, str]]:
+def esco_parents(lexicon_version: str = CHAIN_LEXICON) -> dict[str, tuple[str, str]]:
     from fivetag.lexicon import LEXICON_ROOT
     path = LEXICON_ROOT / lexicon_version / "ESCO_ICT.tsv"
     out: dict[str, tuple[str, str]] = {}
@@ -441,10 +443,11 @@ def write(result: dict, out_dir: Path, name: str = "temporal") -> Path:
 
 
 def posting_months(gs_dir: Path = GS_DIR, only_stratum: str | None = None) -> dict[str, int]:
-    import pandas as pd
-    df = pd.read_parquet(gs_dir / "sentence_pool.parquet",
-                         columns=["posting_id", "date_posted", "stratum"]).drop_duplicates(
-        "posting_id")
+    """posting id -> month, through the hold-back guard (holdback-v1): a posting of
+    the held-back window has no month in any development time analysis."""
+    from governance import holdback as HB
+    df = HB.read_pool(["posting_id", "date_posted", "stratum"], gs_dir=gs_dir,
+                      where="competency.temporal.posting_months").drop_duplicates("posting_id")
     if only_stratum:
         df = df[df["stratum"] == only_stratum]
     out = {}
@@ -456,16 +459,18 @@ def posting_months(gs_dir: Path = GS_DIR, only_stratum: str | None = None) -> di
 
 
 def run_pool(tag: str, tags: Sequence[str] = ("TT",), only_stratum: str | None = None,
-             lexicon: str = "v2", cfg: TemporalConfig | None = None, log=print) -> dict:
+             lexicon: str = CHAIN_LEXICON, cfg: TemporalConfig | None = None,
+             log=print) -> dict:
     """Skill-level time analysis over the WHOLE sentence pool with the rule
     extractor. No grouping is needed at this level, so every dated posting is
     used."""
     import pandas as pd
     from fivetag.e0_rules import E0Rules
     from .evidence import canonical_key
+    from governance import holdback as HB
     months = posting_months(only_stratum=only_stratum)
-    df = pd.read_parquet(GS_DIR / "sentence_pool.parquet",
-                         columns=["posting_id", "sentence_text"])
+    df = HB.read_pool(["posting_id", "sentence_text"], gs_dir=GS_DIR,
+                      where="competency.temporal.run_pool")
     df = df[df["posting_id"].isin(set(months))]
     log(f"{len(df)} sentences from {len(months)} dated postings"
         + (f" (stratum {only_stratum})" if only_stratum else ""))
@@ -514,7 +519,7 @@ def main() -> None:
     ap.add_argument("--tag", required=True, help="name of the output folder")
     ap.add_argument("--tags", nargs="+", default=["TT"], help="which of TT KN SS WB SH")
     ap.add_argument("--stratum", default=None, help="indonesia | asean | oecd")
-    ap.add_argument("--lexicon", default="v2")
+    ap.add_argument("--lexicon", default=CHAIN_LEXICON)
     args = ap.parse_args()
     results = run_pool(args.tag, args.tags, args.stratum, args.lexicon)
     for tag_code, r in results.items():

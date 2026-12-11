@@ -833,12 +833,15 @@ def test_the_light_verb_stands_in_only_for_an_activity_with_a_named_object():
                  "end-to-end delivery", "end to end delivery", "practical implementation",
                  "seamless integration", "system implementation", "successful project delivery",
                  "day-to-day management", "24/7 management", "2 integration",
-                 "continuous integration"):
+                 "proactive monitoring", "detailed analysis", "improved deployment"):
         assert wp(bare) is None, bare
     for named in ("data migration", "incident management", "migration of legacy data",
                   "integration of payment systems", "integration with payment gateways",
-                  "configuration management", "application deployment", "system integration"):
+                  "configuration management", "application deployment", "system integration",
+                  "continuous integration", "automated deployment"):
         assert wp(named)[:2] == ("perform", named), named
+    # v2.3 (an adjective never counts) is the switch off: her answer (6) of 2026-12-03 changed it
+    assert wp("continuous integration", kind_adjective=False) is None
     assert S._activity_and_named_object(["integration", "testing"], False) == ("testing", True)
     # the switch off is v2.2: a one-word activity takes the light verb
     assert wp("integration", named_object=False)[:3] == ("perform", "integration", "light verb")
@@ -881,6 +884,70 @@ def test_the_light_verb_stands_in_only_for_an_activity_with_a_named_object():
     assert "and maintain" not in st.text.lower() or st.verb_source != "light verb", st.text
     for flag in ("light_verb_needs_a_named_object", "light_verb_never_sets_the_level"):
         assert getattr(S.READING, flag) is True and getattr(S.LEGACY_READING, flag) is False
+
+
+def test_a_participation_verb_before_a_named_activity_is_read_on_the_activity_s_level():
+    """The researcher's answers of 2026-12-03 (EXP-062): (4) "mendukung user acceptance testing"
+    becomes a competency on the level of its activity; (6) an adjective that names a kind of
+    work counts as naming the object ("continuous integration"). A bare activity stays a
+    general duty (her answer (2)), and so does support as a service (her answer (5))."""
+    from competency import structure as ST
+    rp = S.read_phrase
+    v23 = S.ReadingConfig(participation_verb_reads_as_light=False,
+                          kind_adjective_names_the_object=False)
+    for phrase, verb in (("support user acceptance testing", "test"),
+                         ("Support root-cause analysis", "analyse"),
+                         ("mendukung pengujian penerimaan pengguna", "menguji"),
+                         ("support continuous integration", "integrate"),
+                         ("support automated testing", "test"),
+                         ("mendukung integrasi berkelanjutan", "mengintegrasikan")):
+        r = rp(phrase)
+        assert (r.how, r.verbs) == ("light+deverbal", (verb,)), (phrase, r)
+        assert rp(phrase, rules=v23).verbs[0] in S.PARTICIPATION_VERBS, phrase      # v2.3
+    for phrase in ("support testing", "mendukung implementasi", "support timely delivery",
+                   "support smooth integration", "support proactive monitoring",
+                   "support detailed analysis", "support production systems",
+                   "support the implementation", "support and maintain integrations"):
+        r = rp(phrase)
+        assert r.how == "verb" and r.verbs[0] in S.PARTICIPATION_VERBS, (phrase, r)
+    # the two switches are independent: (6) off leaves "continuous integration" bare
+    only4 = S.ReadingConfig(kind_adjective_names_the_object=False)
+    assert rp("support continuous integration", rules=only4).how == "verb"
+    assert rp("support user acceptance testing", rules=only4).how == "light+deverbal"
+    for flag in ("participation_verb_reads_as_light", "kind_adjective_names_the_object"):
+        assert getattr(S.READING, flag) is True and getattr(S.LEGACY_READING, flag) is False
+    # through a family: the support phrase counts on the testing level; no support part is left
+    ev, n, groups = _corpus([
+        ("Test payment ledgers daily.", [("Test payment ledgers", "SH")], 6),
+        ("Support user acceptance testing.", [("Support user acceptance testing", "SH")], 4)])
+    fams = _families(ev, n, lambda e: "uat")
+    parts, rep = ST.split_by_level(fams, ev, n, posting_group=groups)
+    by = {p.level: p for p in parts}
+    assert set(by) == {"evaluate"} and by["evaluate"].n_postings == 10
+    acted = rep["reading_rules_that_acted"]
+    assert acted["a participation verb before an activity that names its object is read as a "
+                 "light verb"]["n_units"] == 4
+    assert not any(v in S.PARTICIPATION_VERBS
+                   for v in S.deterministic_statement(by["evaluate"]).text.lower().split())
+    old, _ = ST.split_by_level(fams, ev, n, posting_group=groups, reading=v23)
+    assert {p.level for p in old} == {"evaluate", "apply"}                          # v2.3
+    # the grouping keys a phrase on its object AS WRITTEN: the rule changes the verb and the
+    # level, not the work (run v18 lost "Perform incident management" the other way)
+    from competency.grouping import WorkReader
+    wr, wr23 = WorkReader(ev, GroupingConfig()), WorkReader(ev, GroupingConfig(), reading=v23)
+    for phrase in ("support incident management", "Support user acceptance testing",
+                   "support continuous integration"):
+        assert wr._reading(phrase) == wr23._reading(phrase), phrase
+    # the statement path: a bare activity is recorded as bare before its level is compared
+    from types import SimpleNamespace
+    notes = []
+    g = SimpleNamespace(n_postings=404, verbs=[{"verb": "support", "n_postings": 86}])
+    assert S._work_behind_participation(g, "support", "testing", "apply", {}, [],
+                                        notes=notes) is None
+    assert "names no object" in notes[-1]
+    assert S._work_behind_participation(g, "support", "testing", "apply", {}, [], notes=notes,
+                                        object_first=False) is None
+    assert "another level" in notes[-1]                                             # v2.3
 
 
 def test_the_run_report_counts_what_the_participation_rule_did():
@@ -1290,7 +1357,7 @@ def test_the_generator_describes_the_family_and_the_competencies_keep_their_own_
     (c,) = comps
     # the competency of the level keeps its verb + knowledge statement ...
     assert c["statement"]["text"] == "Develop REST APIs" and c["statement"]["method"] == \
-        S.RULE_METHOD == "deterministic-v2.3"
+        S.RULE_METHOD == "deterministic-v2.4"
     # ... and the generator's paragraph describes the family it belongs to
     d = c["family"]["description"]
     assert d["text"].startswith("Develop REST APIs for internal services")
@@ -1753,7 +1820,7 @@ def test_a_run_of_verbs_continues_only_across_a_joiner():
     assert f("Build and deployment scripts") == (["build"], "deployment scripts")
     assert f("Plan, build and test") == ([], "Plan, build and test")      # no object
     v = S.ReadingConfig()
-    assert v.version == S.RULE_METHOD == "deterministic-v2.3"
+    assert v.version == S.RULE_METHOD == "deterministic-v2.4"
     assert S.LEGACY_READING.version == "deterministic-v1"
 
 

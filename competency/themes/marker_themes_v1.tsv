@@ -1,0 +1,10 @@
+theme_id	label_id	label_en	terms_en	terms_id	list	source	added_on	note
+python	Python	Python	python		gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	a programming language: a tool name
+rest_api	REST/API	REST/API	rest|api|apis|graphql		gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	"rest" as a whole word also matches the ordinary word ("the rest of"); kept as the old probe had it
+kubernetes	Kubernetes	Kubernetes	kubernetes|k8s		gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	a product name: a tool name
+data_pipelines	Pipeline data	Data pipelines	data pipeline*|etl|airflow|spark	pipeline data	gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	two of the four English terms are product names
+testing	Pengujian otomatis	Automated testing	testing|test automation|pytest|jest|cypress|selenium	pengujian|uji otomatis|otomasi pengujian	gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	four of the six English terms are product names
+debugging	Debugging dan penelusuran masalah	Debugging/troubleshooting	debug*|troubleshoot*|root cause*	perbaikan bug	gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	
+cloud_iac	Cloud dan infrastruktur sebagai kode	Cloud/IaC	aws|azure|gcp|terraform|infrastructure as code|iac	komputasi awan	gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	four of the six English terms are product names
+nlp_genai	NLP dan AI generatif	NLP/GenAI	nlp|genai|llm|large language*	pemrosesan bahasa alami|kecerdasan buatan generatif	gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	
+architecture_review	Arsitektur dan telaah desain	Architecture/design review	architecture|design review|system design	arsitektur|desain sistem|perancangan sistem	gladi	pipeline_scientific_audits.THEME_PROBES	2026-12-03	

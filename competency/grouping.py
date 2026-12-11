@@ -80,7 +80,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable, Sequence
 
-from . import GROUP_STATUS
+from . import CHAIN_LEXICON, GROUP_STATUS
 from .evidence import Evidence
 
 MULTILINGUAL_EMBEDDER = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -201,7 +201,7 @@ class GroupingConfig:
     # corpus most often asks for in the same sentences as the tool, when at least
     # `tool_area_min_postings` postings and `tool_area_min_share` of the tool's
     # postings with such an object say so; "onet" = its O*NET commodity category
-    # (fivetag/lexicons/v2/ONET_DERIVATION.tsv); "none" = no area.
+    # (ONET_DERIVATION.tsv of the chain's lexicon, `competency.CHAIN_LEXICON`); "none" = no area.
     tool_area_source: str = "corpus"
     tool_area_min_postings: int = 5
     tool_area_min_share: float = 0.2
@@ -684,7 +684,7 @@ _SPLITTABLE = frozenset({"valid_cluster", "split_required", "mixed_domain"})
 # the statuses of families that may be merged by work (after this audit's own changes)
 _MERGEABLE = frozenset({"valid_cluster", "weak_low_frequency_theme"})
 _LEVELS = ("remember", "understand", "apply", "analyze", "evaluate", "create")
-ONET_DERIVATION = (Path(__file__).resolve().parents[1] / "fivetag" / "lexicons" / "v2"
+ONET_DERIVATION = (Path(__file__).resolve().parents[1] / "fivetag" / "lexicons" / CHAIN_LEXICON
                    / "ONET_DERIVATION.tsv")
 
 
@@ -795,6 +795,17 @@ class WorkReader:
                                 base_verb, read_phrase)
         self.cfg = cfg
         self.reading = reading or READING
+        # (deterministic-v2.4) the work a phrase names is read from its object AS WRITTEN:
+        # reading a participation verb as a light verb (`participation_verb_reads_as_light`)
+        # changes the phrase's verb and level (structure, statement), not the object the
+        # grouping keys on. Read as a light verb, "support incident management" was keyed on
+        # "incident" (the words before the activity), left its part and took that part below
+        # its minimum size; a family of data analysis merged into one of data development
+        # the same way (run v18, EXP-062)
+        import dataclasses as _dc
+        self._object_reading = (_dc.replace(self.reading, participation_verb_reads_as_light=False)
+                                if hasattr(self.reading, "participation_verb_reads_as_light")
+                                else self.reading)
         self._read_phrase, self._base_verb = read_phrase, base_verb
         self._nominals, self._verbs = NOMINALS, VERBS
         self._id_verbs, self._light = frozenset(INDONESIAN_VERBS), frozenset(LIGHT_VERBS)
@@ -857,7 +868,7 @@ class WorkReader:
         ends at the first word that ends a noun phrase in either language; its language is
         that of its OWN words, not of the verb: "membangun REST API" has an Indonesian verb
         and an English noun phrase, read head-last like "build REST APIs" (review of v2)."""
-        r = self._read_phrase(text, None, self.reading)
+        r = self._read_phrase(text, None, self._object_reading)
         if r.how == "verb":
             obj = r.obj
         elif r.how in ("deverbal", "light+deverbal"):

@@ -1,0 +1,122 @@
+# process_terms_v1: the term list of classes-v1 (competency/classes.py). DRAFT of 2026-12-04 by the developer, not reviewed by the researcher.
+# Read SOURCES.md beside this file: what every source code means, the quoted passage and its page, and what is the developer's reading.
+# Columns: term (lower case; compared word by word after the same normalisation as a phrase), language (en | id), facet, kind (process | not_process),
+# position (any = whole words anywhere in the phrase; verb = the phrase's first word, or a word right after "and", "or", "dan", "atau", "serta" or a comma
+# among its first words), source (a code of SOURCES.md: a bare code = quoted verbatim from that source; DEV:<code> = the developer's rendering of the concept that source names; DEV = the developer's own reading, named by no source), note.
+# A not_process row names longer work that contains a process word; the longest match wins, so it blocks the shorter term inside it.
+term	language	facet	kind	position	source	note
+sprint planning	en	planning_method	process	any	DEV:P27	"perencanaan sprint" in English (P27 writes the Indonesian form)
+sprint	en	planning_method	process	any	DEV:P27	the sprint that "perencanaan sprint" plans
+agile	en	planning_method	process	any	DEV	a named development method; no source names one (CP456 says only "dengan metode")
+scrum	en	planning_method	process	any	DEV:P27	the framework to which the sprint of "perencanaan sprint" belongs; no source names Scrum
+kanban	en	planning_method	process	any	DEV	a named development method; no source names one (CP456 says only "dengan metode")
+backlog	en	planning_method	process	any	DEV:P27	what sprint planning plans from
+story point	en	planning_method	process	any	DEV:P27	the unit of sprint planning estimates
+effort estimation	en	planning_method	process	any	DEV:P27	planning the work; "estimation" alone is not a term (pose estimation is machine learning)
+retrospective	en	planning_method	process	any	DEV:P27	an event of the same framework as the sprint planning of "perencanaan sprint"
+stand up	en	planning_method	process	any	DEV:P27	the daily meeting of the same framework as the sprint planning of "perencanaan sprint" ("stand-up")
+standup	en	planning_method	process	any	DEV:P27	the same, written as one word
+software development life cycle	en	planning_method	process	any	DEV:CP456	"langkah-langkah kerja dalam pengembangan perangkat lunak"
+sdlc	en	planning_method	process	any	DEV:CP456	the abbreviation of the line above
+development methodology	en	planning_method	process	any	DEV:CP456	"dengan metode"
+development process	en	planning_method	process	any	DEV:CP456	"langkah-langkah kerja dalam pengembangan"; "process" alone is never a term
+waterfall	en	planning_method	process	any	DEV	a named development method; no source names one (CP456 says only "dengan metode")
+project management	en	planning_method	process	any	DEV:CP455B	"manajemen proyek"
+project planning	en	planning_method	process	any	DEV:CP857	"manajemen pekerjaan (perencanaan, ...)"
+project plan	en	planning_method	process	any	DEV:CP857	"manajemen pekerjaan (perencanaan, ...)"
+project scope	en	planning_method	process	any	DEV:CP455B	part of "manajemen proyek"
+project timeline	en	planning_method	process	any	DEV:CP455B	part of "manajemen proyek"
+project schedule	en	planning_method	process	any	DEV:CP455B	part of "manajemen proyek"
+manajemen proyek	id	planning_method	process	any	CP455B	verbatim
+manajemen pekerjaan	id	planning_method	process	any	CP857	verbatim
+perencanaan sprint	id	planning_method	process	any	P27	verbatim
+perencanaan proyek	id	planning_method	process	any	DEV:CP857	"manajemen pekerjaan (perencanaan, ...)"
+metodologi pengembangan	id	planning_method	process	any	DEV:CP456	"dengan metode"
+metode agile	id	planning_method	process	any	DEV	"agile" with "metode"; no source names a method (CP456 says only "dengan metode")
+metodologi agile	id	planning_method	process	any	DEV	"agile" with "metodologi"; no source names a method (CP456 says only "dengan metode")
+code review	en	review	process	any	P27	verbatim
+review code	en	review	process	any	DEV:P27	"code review" as a verb phrase
+reviewing code	en	review	process	any	DEV:P27	"code review" as a verb phrase
+peer review	en	review	process	any	DEV:P27	a code review by a colleague
+pull request	en	review	process	any	DEV:P27	the unit a code review works on
+merge request	en	review	process	any	DEV:P27	the unit a code review works on
+design review	en	review	process	any	DEV:P27	a review of a design document
+review	en	review	process	verb	DEV:P27	the phrase's verb is "review": the work is reviewing a work product. It also reaches requirement and design review ("Review system specifications"), which P427 places among the core competencies ("analisis kebutuhan, perancangan sistem"); see SOURCES.md
+tinjauan kode	id	review	process	any	DEV:P27	"code review" in Indonesian
+review kode	id	review	process	any	DEV:P27	"code review" as Indonesian postings write it
+meninjau	id	review	process	verb	DEV:P27	the phrase's verb is "meninjau"
+mereview	id	review	process	verb	DEV:P27	the phrase's verb is "mereview"
+documentation	en	documentation	process	any	DEV:P27	"dokumentasi"
+document	en	documentation	process	verb	DEV:P27	the phrase's verb is "document"
+documenting	en	documentation	process	verb	DEV:P27	the phrase's verb is "documenting"
+technical writing	en	documentation	process	any	DEV:P27	writing documentation
+dokumentasi	id	documentation	process	any	P27	verbatim
+pendokumentasian	id	documentation	process	any	DEV:P27	"dokumentasi" as the noun of the act; the word is verbatim in CP858, which places it inside the programming elements (the core reading; see SOURCES.md)
+mendokumentasikan	id	documentation	process	any	DEV:P27	the verb of "dokumentasi"
+version control	en	version_control	process	any	P27	"penggunaan version control"
+source control	en	version_control	process	any	DEV:P27	another name of version control
+revision control	en	version_control	process	any	DEV:P27	another name of version control
+git	en	version_control	process	any	DEV:P27	the version control system named by its tool; a tool word classifies a phrase here and never enters a statement
+github	en	version_control	process	any	DEV:P27	a host of git repositories (as "git")
+gitlab	en	version_control	process	any	DEV:P27	a host of git repositories (as "git")
+bitbucket	en	version_control	process	any	DEV:P27	a host of git repositories (as "git")
+branching strategy	en	version_control	process	any	DEV:P27	how version control is used by a team
+gitflow	en	version_control	process	any	DEV:P27	a branching strategy
+kontrol versi	id	version_control	process	any	DEV:P27	"version control" in Indonesian
+pengendalian versi	id	version_control	process	any	DEV:P27	"version control" in Indonesian
+client communication	en	coordination	process	any	DEV:P27	"komunikasi dengan klien"
+communicate with client	en	coordination	process	any	DEV:P27	"komunikasi dengan klien"
+communication with client	en	coordination	process	any	DEV:P27	"komunikasi dengan klien"
+team coordination	en	coordination	process	any	DEV:P27	"koordinasi tim"
+coordinate with	en	coordination	process	any	DEV:P27	"koordinasi tim"
+coordinate	en	coordination	process	verb	DEV:P27	the phrase's verb is "coordinate"
+collaborate with	en	coordination	process	any	DEV:CP857	"kerja sama tim"
+collaborate	en	coordination	process	verb	DEV:CP857	the phrase's verb is "collaborate"
+cross functional	en	coordination	process	any	DEV:P27	"diskusi lintas fungsi" ("cross-functional")
+stakeholder management	en	coordination	process	any	DEV:P27	"komunikasi dengan klien", widened to every party of the project
+stakeholder communication	en	coordination	process	any	DEV:P27	as above
+communicate with stakeholder	en	coordination	process	any	DEV:P27	as above
+work with stakeholder	en	coordination	process	any	DEV:P27	as above
+koordinasi	id	coordination	process	any	P27	"koordinasi tim"
+berkoordinasi	id	coordination	process	any	DEV:P27	the verb of "koordinasi"
+berkolaborasi	id	coordination	process	any	DEV:CP857	"kerja sama tim"
+lintas fungsi	id	coordination	process	any	P27	verbatim ("diskusi lintas fungsi")
+komunikasi dengan klien	id	coordination	process	any	P27	verbatim
+kerja sama tim	id	coordination	process	any	CP857	verbatim
+testing	en	testing	process	any	DEV:P427	"pengujian"; facet OFF by default
+test	en	testing	process	any	DEV:P427	"pengujian" (tests, test cases, test plans, unit tests); facet OFF by default
+quality assurance	en	testing	process	any	DEV:P427	"pengujian"; facet OFF by default
+qa	en	testing	process	any	DEV:P427	"quality assurance"; facet OFF by default
+tdd	en	testing	process	any	DEV:P427	test-driven development; facet OFF by default
+pengujian	id	testing	process	any	P427	verbatim; facet OFF by default
+menguji	id	testing	process	any	DEV:P427	the verb of "pengujian"; facet OFF by default
+uji	id	testing	process	any	DEV:P427	"uji coba", "uji unit"; facet OFF by default
+deploy	en	deployment	process	any	DEV:P427B	"continuous deployment"; facet OFF by default
+deployment	en	deployment	process	any	DEV:P427B	"continuous deployment"; facet OFF by default
+ci cd	en	deployment	process	any	DEV:P427B	"continuous integration/continuous deployment" ("CI/CD"); facet OFF by default
+continuous integration	en	deployment	process	any	P427B	verbatim; facet OFF by default
+continuous deployment	en	deployment	process	any	P427B	verbatim; facet OFF by default
+continuous delivery	en	deployment	process	any	DEV:P427B	a form of continuous deployment; facet OFF by default
+devops	en	deployment	process	any	P427B	verbatim; facet OFF by default
+release management	en	deployment	process	any	DEV:P427B	releasing software; facet OFF by default
+release	en	deployment	process	verb	DEV:P427B	the phrase's verb is "release"; facet OFF by default
+github actions	en	deployment	process	any	DEV:P427B	a CI/CD service; longer than "github", so it wins over it; facet OFF by default
+gitlab ci	en	deployment	process	any	DEV:P427B	a CI/CD service; longer than "gitlab", so it wins over it; facet OFF by default
+rilis	id	deployment	process	any	DEV:P427B	"release" in Indonesian; facet OFF by default
+maintenance	en	maintenance	process	any	DEV:P427	"pemeliharaan perangkat lunak"; facet OFF by default
+maintain	en	maintenance	process	verb	DEV:P427	the phrase's verb is "maintain"; facet OFF by default
+troubleshoot	en	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+troubleshooting	en	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+debug	en	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+debugging	en	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+bug fix	en	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+fix bug	en	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+pemeliharaan	id	maintenance	process	any	P427	verbatim; facet OFF by default
+memelihara	id	maintenance	process	any	DEV:P427	the verb of "pemeliharaan"; facet OFF by default
+perbaikan bug	id	maintenance	process	any	DEV:P427	part of maintaining software; facet OFF by default
+predictive maintenance	en	-	not_process	any	DEV	an application of machine learning (core technical work); wins over "maintenance"
+document management	en	-	not_process	any	DEV	building document management systems (core technical work); wins over the verb "document"
+document processing	en	-	not_process	any	DEV	processing documents by software (core technical work); wins over the verb "document"
+business process	en	-	not_process	any	DEV	the subject matter of the work, not how the work is run; written out so the reading is explicit ("process" alone is never a term)
+etl process	en	-	not_process	any	DEV	a data pipeline (core technical work); written out so the reading is explicit
+proses bisnis	id	-	not_process	any	DEV	"business process" in Indonesian; written out so the reading is explicit

@@ -67,8 +67,10 @@ from pathlib import Path
 from .grouping import SPECIFIC_WORK_VERBS, Group, _verb_en
 
 # The rule statement's method and version. v2 (2026-11-22, EXP-038): the reading rules
-# of `ReadingConfig`; v1 is every switch off.
-RULE_METHOD = "deterministic-v2.3"
+# of `ReadingConfig`; v1 is every switch off. v2.4 (2026-12-04, EXP-062): the researcher's
+# answers (4) and (6) of 2026-12-03, `participation_verb_reads_as_light` and
+# `kind_adjective_names_the_object`.
+RULE_METHOD = "deterministic-v2.4"
 VERB_TABLE_VERSION = "verbs-v2.3-sourced-unreviewed"
 VERB_TABLE = Path(__file__).resolve().parent / "verbs" / "bloom_verbs_v2.tsv"
 # A statement that lists every tool of a group is a tool list, not a
@@ -269,6 +271,31 @@ class ReadingConfig:
     # level: "perform" is the method's wording and never sets the cognitive level (the
     # researcher, 2026-11-20)
     light_verb_never_sets_the_level: bool = True
+    # (v2.4, the researcher's answer (4) of 2026-12-03: "mendukung user acceptance testing"
+    # becomes a competency on the level of its activity) a phrase whose only verbs say that
+    # one takes part (`PARTICIPATION_VERBS`, alone or with a light verb) in front of a noun
+    # of an activity that names what is worked on (`light_verb_needs_a_named_object`'s test)
+    # is read like a light verb: the activity is the work, and its verb sets the phrase's
+    # level, so the phrase counts on that level of its family ("support user acceptance
+    # testing" with the family's testing, C5), not on the level the verb table gives
+    # "support". A bare activity ("support testing") keeps its participation verb and stays
+    # a general duty (her answer (2)). Off: the participation verb is the phrase's verb and
+    # its level (v2.3), and `_work_behind_participation` checks the level before the object.
+    # The grouping (`grouping.WorkReader`) keeps reading such a phrase's object AS WRITTEN:
+    # this rule changes a phrase's verb and level, not the work the grouping keys it on (run
+    # v18, EXP-062: keyed on the words before the activity, "support incident management"
+    # left its part and a data-analysis family merged into a data-development one).
+    participation_verb_reads_as_light: bool = True
+    # (v2.4, her answer (6) of 2026-12-03: an adjective that names a kind of work counts, as
+    # in "continuous integration") an adjective standing right against the noun of the
+    # activity (English: just before it; Indonesian: just after it) names what kind of work
+    # it is, and so names its object ("continuous integration", "automated testing",
+    # "integrasi berkelanjutan"), unless it is a quality word (`qualifiers.QUALITY_TERMS`,
+    # `formulate._QUALITY_ID`), a vague or general modifier (`formulate.VAGUE_MODIFIERS`,
+    # `structure._GENERAL_MODIFIERS`, `structure._PLAIN_ADJECTIVES`), a manner word (-ly,
+    # `_NO_OBJECT_WORDS`) or a manner adjective (`_MANNER_ADJECTIVES`): those say how well,
+    # how carefully or how often, never which kind. Off: an adjective never counts (v2.3)
+    kind_adjective_names_the_object: bool = True
     version: str = RULE_METHOD
 
 
@@ -283,7 +310,8 @@ LEGACY_READING = ReadingConfig(**{f: False for f in (
     "joined_gerunds_describe_their_noun",
     "light_verb_needs_a_work_noun", "default_phrase_names_no_tool",
     "participation_verb_gives_way", "light_verb_needs_a_named_object",
-    "light_verb_never_sets_the_level")},
+    "light_verb_never_sets_the_level", "participation_verb_reads_as_light",
+    "kind_adjective_names_the_object")},
     version="deterministic-v1")
 
 # English plural endings that are not plurals
@@ -790,8 +818,30 @@ def read_phrase(text: str, compounds: frozenset | set | None = None,
                 modifiers: frozenset | set | None = None) -> Reading:
     rules = rules or READING
     verbs, obj = split_verb_object(text, compounds, rules, trace, modifiers)
-    if verbs and any(v not in LIGHT_VERBS for v in verbs):
+    light_like = (LIGHT_VERBS | PARTICIPATION_VERBS if rules.participation_verb_reads_as_light
+                  else LIGHT_VERBS)
+    if verbs and any(v not in light_like for v in verbs):
         return Reading(tuple(verbs), "verb", verbs[0] in INDONESIAN_VERBS, obj)
+    # (v2.4, `participation_verb_reads_as_light`) a participation verb is read as a light
+    # verb only in front of an activity that names what is worked on; otherwise the phrase
+    # keeps it as its verb, exactly as in v2.3 ("support testing" stays a general duty)
+    took_part = bool(verbs) and any(v in PARTICIPATION_VERBS for v in verbs)
+    as_written = Reading(tuple(verbs), "verb", bool(verbs) and verbs[0] in INDONESIAN_VERBS, obj)
+
+    def stands_in(head_word: str, indonesian: bool) -> bool:
+        """The activity the reader found is the one the named-object test reads, and it
+        names its object; a mismatch keeps the participation verb (the careful side)."""
+        words_np = (obj or "").split()
+        act, named = _activity_and_named_object(words_np, indonesian,
+                                                rules.kind_adjective_names_the_object)
+        if not (named and act == head_word):
+            return False
+        _mark(trace, "a participation verb before an activity that names its object is read "
+                     "as a light verb")
+        if rules.kind_adjective_names_the_object and not _activity_and_named_object(
+                words_np, indonesian, False)[1]:
+            _mark(trace, "an adjective that names a kind of work names the object")
+        return True
     np_text = obj if verbs else text.strip(" ,.")
     kind = "light+deverbal" if verbs else "deverbal"
     light = verbs[0] if verbs and rules.light_verb_keeps_its_language else ""
@@ -800,6 +850,8 @@ def read_phrase(text: str, compounds: frozenset | set | None = None,
     low = [w.lower() for w in words]
     # Indonesian: the noun comes first and its object follows it
     if low and NOMINALS.get(low[0], {}).get("lang") == "id":
+        if took_part and not stands_in(low[0], True):
+            return as_written
         nominal = np_text
         if rules.noun_phrase_ends_at_a_list_or_indonesian_word:
             end = next((i for i in range(1, len(low)) if low[i] in _NP_END_ID
@@ -826,6 +878,8 @@ def read_phrase(text: str, compounds: frozenset | set | None = None,
         after_of_end = end
     head = cut - 1
     if head >= 0 and NOMINALS.get(low[head], {}).get("lang") == "en":
+        if took_part and not stands_in(low[head], False):
+            return as_written
         after_of = (" ".join(words[cut + 1:after_of_end])
                     if cut < len(low) and low[cut] == "of" else "")
         return Reading((NOMINALS[low[head]]["verb"],), kind, False, after_of,
@@ -916,7 +970,8 @@ def deterministic_statement(group: Group, max_technologies: int = 0,
 # nouns that end in -ly; any other such word is read as a manner word ("timely delivery")
 _LY_NOUNS = {"supply", "family", "assembly", "anomaly", "anomalies", "rally", "reply", "monopoly",
              "ally", "belly", "jelly", "lily", "melly", "poly", "italy"}
-# `ReadingConfig.light_verb_needs_a_named_object`: its word lists (named-object-words-v1).
+# `ReadingConfig.light_verb_needs_a_named_object`: its word lists (named-object-words-v2;
+# v2 adds `_MANNER_ADJECTIVES` and `_KIND_RIGHT_AFTER_THE_ACTIVITY` below, 2026-12-04).
 # Words that join two items of an object; a separator between two activity nouns makes them a
 # coordination ("integration & delivery"), not one activity with its kind
 _OBJECT_JOINERS = {"and", "or", "&", "/", "-", "\u2013", "+", "and/or", "dan", "atau", "serta",
@@ -934,9 +989,21 @@ _NO_OBJECT_WORDS = {
     "ini", "itu", "tersebut", "kami", "kita", "mereka", "anda", "harian", "sehari-hari", "mulus",
     "lancar", "sukses", "penuh", "lengkap", "akhir", "berkelanjutan", "tepat", "waktu", "cepat",
     "baik", "efektif", "efisien", "rutin", "utama"}
+# (named-object-words-v2, `ReadingConfig.kind_adjective_names_the_object`) adjectives shaped
+# like a kind ("-ous", "-ive", "-ful", "-ual", a past participle) that say how carefully, how
+# intensely or how well work is done, never which kind: "proactive monitoring", "rigorous
+# testing", "detailed analysis", "improved deployment"
+_MANNER_ADJECTIVES = {"proactive", "rigorous", "meticulous", "careful", "thoughtful",
+                      "extensive", "intensive", "continual", "detailed", "focused", "dedicated",
+                      "sophisticated", "improved", "enhanced", "streamlined", "simplified",
+                      "accelerated", "expanded", "increased"}
+# words of `_NO_OBJECT_WORDS` that name a kind when they stand right after the Indonesian
+# activity: "integrasi berkelanjutan" is continuous integration (elsewhere: "ongoing")
+_KIND_RIGHT_AFTER_THE_ACTIVITY = {"berkelanjutan"}
 
 
-def _activity_and_named_object(words: list, indonesian: bool) -> tuple[str, bool]:
+def _activity_and_named_object(words: list, indonesian: bool,
+                               kind_adjective: bool = True) -> tuple[str, bool]:
     """(the noun of the activity, whether a word of the object names what is worked on), for
     `ReadingConfig.light_verb_needs_a_named_object`. "data migration", "incident management",
     "migration of legacy data" and "integration testing" (a noun of an activity directly at
@@ -944,14 +1011,18 @@ def _activity_and_named_object(words: list, indonesian: bool) -> tuple[str, bool
     object. "the implementation", "timely delivery", "integration and delivery" (two
     activities joined) and "system implementation" (a general noun) do not; a general noun
     counts only with an activity whose verb names specific work by itself ("application
-    deployment", as "Deploy applications" is a competency: `formulate.SPECIFIC_VERBS`). An
-    adjective never counts, also one that names a kind ("continuous integration"): a known
-    cost. English: the activity stands before a preposition, else last; Indonesian: first, and
-    a "yang" or "secara" clause is a quality."""
+    deployment", as "Deploy applications" is a competency: `formulate.SPECIFIC_VERBS`).
+    `kind_adjective` (`ReadingConfig.kind_adjective_names_the_object`, the researcher's answer
+    (6) of 2026-12-03): an adjective right against the activity names its kind ("continuous
+    integration", "automated testing") unless it is a quality, vague, general or manner word;
+    off, an adjective never counts (v2.3). English: the activity stands before a preposition,
+    else last; Indonesian: first, and a "yang" or "secara" clause is a quality."""
     from .formulate import (CATEGORY_OBJECTS, EMPTY_OBJECTS, GENERIC_OBJECTS,  # noqa: I001
                             PLACEHOLDER_OBJECTS, SPECIFIC_VERBS, VAGUE_MODIFIERS,
                             _OBJ_DETERMINERS, _QUALITY_ID)        # formulate imports this module
-    from .structure import _DETERMINERS, is_adjective, looks_like_an_adjective
+    from .qualifiers import QUALITY_TERMS
+    from .structure import (_DETERMINERS, _GENERAL_MODIFIERS, _PLAIN_ADJECTIVES, is_adjective,
+                            looks_like_an_adjective)
     items: list[list] = []                 # [word, a joiner or comma stands before it]
     joined = False
     for raw in words:
@@ -989,6 +1060,8 @@ def _activity_and_named_object(words: list, indonesian: bool) -> tuple[str, bool
     plain = _STOP | _DETERMINERS | _OBJ_DETERMINERS | _NO_OBJECT_WORDS | set(_QUALITY_ID)
 
     def names(w: str, at_head: bool) -> bool:
+        if kind_adjective and at_head and w in _KIND_RIGHT_AFTER_THE_ACTIVITY:
+            return True                    # "integrasi berkelanjutan"
         if not any(ch.isalpha() for ch in w) or w in plain or w in never or singular(w) in never:
             return False
         if w in PARTICIPATION_VERBS or w in LIGHT_VERBS:
@@ -997,8 +1070,15 @@ def _activity_and_named_object(words: list, indonesian: bool) -> tuple[str, bool
             return at_head                 # its kind ("integration testing"), not a second activity
         if w in category or singular(w) in category:
             return specific
-        return not (looks_like_an_adjective(w) or is_adjective(w)
-                    or (w.endswith("ly") and len(w) > 4 and w not in _LY_NOUNS))
+        if w.endswith("ly") and len(w) > 4 and w not in _LY_NOUNS:
+            return False                   # a manner word ("timely delivery")
+        if looks_like_an_adjective(w) or is_adjective(w):
+            # (v2.4) an adjective right against the activity names its kind ("continuous
+            # integration"), unless it says how well, how carefully or how often
+            return (kind_adjective and at_head and w not in QUALITY_TERMS
+                    and w not in _GENERAL_MODIFIERS and w not in _PLAIN_ADJECTIVES
+                    and w not in _MANNER_ADJECTIVES)
+        return True
     named = any(names(w, bool(not indonesian and j == len(before) - 1 and not head[1]))
                 for j, (w, _) in enumerate(before))
     if indonesian:
@@ -1011,13 +1091,19 @@ def _activity_and_named_object(words: list, indonesian: bool) -> tuple[str, bool
 def _work_behind_participation(group: Group, verb: str, obj: str, wanted_level: str | None,
                                 objects: dict, known: list,
                                 named_object: bool = True, needs_level: bool = True,
-                                notes: list | None = None) -> tuple | None:
+                                notes: list | None = None, kind_adjective: bool = True,
+                                object_first: bool = True) -> tuple | None:
     """(verb, object, source, note) of the work a participation verb stands in front of
     (`ReadingConfig.participation_verb_gives_way`), or None when the part names none.
     `named_object` (`ReadingConfig.light_verb_needs_a_named_object`): the light verb
     stands in only for a noun of an activity with a word that names what is worked on;
     `needs_level` (`ReadingConfig.light_verb_never_sets_the_level`): and only on a part
-    whose postings state a level. A light verb declined is recorded in `notes`."""
+    whose postings state a level. A light verb declined is recorded in `notes`.
+    `kind_adjective`: `ReadingConfig.kind_adjective_names_the_object`. `object_first`
+    (`ReadingConfig.participation_verb_reads_as_light`, v2.4): a bare activity is recorded as
+    bare before its level is compared; a phrase whose activity names its object has already
+    been read on the activity's level, so what reaches this point on another level is the
+    part's shared object, and it still does not stand in (counted in the run report)."""
     n = max(1, group.n_postings)
     counts: Counter = Counter()
     written: dict[str, list[str]] = {}
@@ -1050,11 +1136,20 @@ def _work_behind_participation(group: Group, verb: str, obj: str, wanted_level: 
         return None
     indonesian = verb in INDONESIAN_VERBS
     if named_object:
-        head, named = _activity_and_named_object(words, indonesian)
+        head, named = _activity_and_named_object(words, indonesian, kind_adjective)
     else:
         head, named = (words[0] if indonesian else words[-1]).lower().strip(",.;:()"), True
     nom = NOMINALS.get(head) or NOMINALS.get(singular(head))
     if not nom or nom.get("lang") != ("id" if indonesian else "en"):
+        return None
+
+    def bare() -> None:
+        if notes is not None:
+            notes.append(f"'{verb}' kept: '{obj}' names no object of the activity "
+                         f"'{head}', so the light verb does not stand in (a bare activity "
+                         f"after '{verb}' is mostly the purpose of another task)")
+    if object_first and not named:
+        bare()
         return None
     if not wanted_level and needs_level:
         if notes is not None:
@@ -1067,10 +1162,7 @@ def _work_behind_participation(group: Group, verb: str, obj: str, wanted_level: 
                          f"('{VERBS.get(nom['verb'])}') than the part ('{wanted_level}')")
         return None
     if not named:
-        if notes is not None:
-            notes.append(f"'{verb}' kept: '{obj}' names no object of the activity "
-                         f"'{head}', so the light verb does not stand in (a bare activity "
-                         f"after '{verb}' is mostly the purpose of another task)")
+        bare()
         return None
     light = "melakukan" if indonesian else "perform"
     clean = " ".join(w.strip(",.;:()") if i == len(words) - 1 else w for i, w in enumerate(words))
@@ -1130,9 +1222,11 @@ def _deterministic_statement(group: Group, max_technologies: int = 0,
         cp = compounds if as_noun(m["text"]) else None
         found, obj = (split_verb_object(m["text"], cp, rules, None, modifiers)
                       if m["tag"] in ("SH", "SS") and not no_verb_part else ([], ""))
-        if found and all(v in LIGHT_VERBS for v in found) and \
+        if found and all(v in LIGHT_VERBS or (rules.participation_verb_reads_as_light
+                                              and v in PARTICIPATION_VERBS) for v in found) and \
                 read_phrase(m["text"], cp, rules, None, modifiers).how == "light+deverbal":
             found = []                       # "perform code reviews": the work is in the noun
+            # (v2.4) so is "support user acceptance testing"
         if found:
             # in a part cut for one level, the phrase speaks through its verb on
             # that level ("design and maintain X" is "maintain X" on C3)
@@ -1250,7 +1344,9 @@ def _deterministic_statement(group: Group, max_technologies: int = 0,
             part_obj = " ".join(toks)
         found = _work_behind_participation(group, verb, part_obj, wanted_level, objects, known,
                                            rules.light_verb_needs_a_named_object,
-                                           rules.light_verb_never_sets_the_level, notes)
+                                           rules.light_verb_never_sets_the_level, notes,
+                                           rules.kind_adjective_names_the_object,
+                                           rules.participation_verb_reads_as_light)
         if found:
             gave_way = verb
             verb, obj, source, note = found
