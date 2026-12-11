@@ -98,12 +98,19 @@ def test_worked_examples_cited_are_the_ones_quoted():
 
 
 def test_decision_order_names_all_ss_abilities():
-    """The short help's question 4 lists every ability the guideline's question 4 lists."""
-    src = APP.read_text(encoding="utf-8")
-    flat = re.sub(r'"\s*\n\s*"', "", src)
-    assert ("kemampuan berkomunikasi, bekerja sama, memimpin, berkoordinasi, atau "
-            "mengelola diri? Bila ya, SS") in flat
-    assert "sifat atau cara seseorang berperilaku? Bila ya, WB" in flat
+    """The decision order on the page (since 2026-12-11 in the illustrated guide,
+    gold_standard/visual_guide.py) asks question 4 with every ability the guideline lists,
+    and its answers are SS and WB. tests/test_visual_guide.py holds all five questions to
+    the guideline's §5 table."""
+    import sys
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from gold_standard import visual_guide
+    q4, q5 = visual_guide.DECISION[3], visual_guide.DECISION[4]
+    assert q4 == ("Apakah frasa menggambarkan kemampuan berkomunikasi, bekerja sama, memimpin, "
+                  "berkoordinasi, atau mengelola diri?", "SS"), q4
+    assert q5 == ("Apakah frasa menggambarkan sifat atau cara seseorang berperilaku?", "WB"), q5
+    assert "visual_guide.show(st, SS_WB_HELP)" in APP.read_text(encoding="utf-8")
 
 
 def _run_standalone() -> None:

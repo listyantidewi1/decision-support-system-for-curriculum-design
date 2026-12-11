@@ -187,6 +187,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from gold_standard.spans import trim_span                     # noqa: E402
 from gold_standard import consistency as has5_check            # noqa: E402
+from gold_standard import span_checks, visual_guide            # noqa: E402
 
 
 def tokenize(text: str) -> list[tuple[str, int, int]]:
@@ -567,27 +568,12 @@ sel = sorted(st.session_state.get(sel_key, []) or [])
 sel_set = set(sel)
 committed = committed_token_idxs(toks, cur.get("spans", []))
 
-with st.expander("📖 Pedoman ringkas: lima tag, urutan keputusan, dan batas span"):
-    for c, full in TAGS.items():
-        st.markdown(f"**{c} · {full}**: {TAG_HELP[c]}")
-    st.markdown("**Urutan keputusan:** (1) Apakah itu nama teknologi? Bila ya, TT. "
-                "(2) Apakah itu tindakan teknis? Bila ya, SH. (3) Apakah itu konsep yang "
-                "perlu dipahami? Bila ya, KN. (4) Apakah itu kemampuan berkomunikasi, "
-                "bekerja sama, memimpin, berkoordinasi, atau mengelola diri? Bila ya, SS. "
-                "(5) Apakah itu sifat atau cara seseorang berperilaku? Bila ya, WB.")
-    st.markdown("**Batas span:** Ambil span terpendek yang masih bermakna. Jangan "
-                "sertakan kata pembuka seperti *must*, *able to*, atau *experience in*. "
-                "Pisahkan tindakan dari nama teknologi, dan jangan sertakan tanda baca di "
-                "luar span. Pendidikan, pengalaman, sertifikasi, dan syarat bahasa tidak "
-                "diberi tag: bila kalimat hanya memuat hal-hal tersebut, kalimat tetap "
-                "RELEVANT dengan has_5tag TIDAK, dan diberi penanda OUT_OF_SCHEMA bila perlu.")
-    st.markdown("**Kata kerja yang berbagi satu objek yang sama adalah satu span** "
-                "(Adendum 1, aturan 6.11): \"creating, compiling, and debugging programs\" "
-                "adalah satu span SKILL_HARD.")
-
-with st.expander("🤝 SKILL_SOFT (SS) atau WORK_BEHAVIOR (WB)? Penjelasan dan contoh kasus"):
-    for block in SS_WB_HELP:
-        st.markdown(block)
+# One collapsed panel holds all the help (visual-guide-v1; the researcher, 2026-12-11: "a
+# visualizer or infographic ... understand the guide easier", "keep the UI clean and
+# user-friendly"). It replaced the short text guide and the SS/WB panel, which is a tab.
+with st.expander("📖 Panduan anotasi bergambar: alur kerja, lima tag, batas span, contoh, "
+                 "dan SS atau WB"):
+    visual_guide.show(st, SS_WB_HELP)
 
 st.subheader(f"Kalimat {i + 1} dari {len(sample)}")
 st.caption(f"Negara: {rec['country_iso']} · Sumber: {rec['site']} · Bahasa: "
@@ -667,7 +653,8 @@ if sel:
 
 s1, s2, s3 = st.columns(3)
 label = s1.selectbox("Label", [""] + list(TAGS), key=f"label::{nonce}",
-                     format_func=lambda c: "Pilih label" if c == "" else f"{c} — {TAGS[c]}")
+                     format_func=lambda c: "Pilih label" if c == "" else f"{c} — {TAGS[c]}",
+                     help="\n\n".join(f"**{c}**: {TAG_HELP[c]}" for c in TAGS))
 conf = s2.selectbox("Tingkat keyakinan", [""] + CONFIDENCE, key=f"conf::{nonce}",
                     format_func=lambda x: "Pilih tingkat keyakinan" if x == "" else f"{x} — {CONF_WORD[x]}")
 flag = s3.selectbox("Penanda untuk span (bila perlu)", list(FLAGS), key=f"flag::{nonce}",
@@ -679,6 +666,18 @@ if flag == "OP" and cur.get("spans"):
                           key=f"parent::{nonce}")
 note = st.text_input("Catatan untuk span (wajib diisi bila ada penanda atau tingkat "
                      "keyakinan 2 ke bawah)", key=f"note::{nonce}")
+
+# Form reminders for the span being marked (span-form-checks-v1, the researcher's request of
+# 2026-12-11): rules 6.3, 6.5, 6.8 and 6.9 only, shown and never enforced. Nothing here
+# judges a label or a missed entity (§10.1: no model output in front of the expert).
+reminders = span_checks.check(
+    {"span_text": span_text, "start_char": span_start, "end_char": span_end, "label": label,
+     "flag": flag, "parent_span_id": parent},
+    cur.get("spans", [])) if rel == "RELEVANT" and span_text else []
+if reminders:
+    st.warning("\n\n".join(r["text"] for r in reminders)
+               + "\n\n*Ini hanya pengingat tentang bentuk span. Bila Anda yakin, span tetap "
+                 "dapat ditambahkan.*")
 
 note_required = flag != "" or (conf != "" and conf <= 2)
 add_disabled = (rel != "RELEVANT" or not sel or span_start == span_end
@@ -710,6 +709,7 @@ if note_required and not note.strip():
 
 if cur.get("spans"):
     st.markdown("**Span yang sudah ditambahkan pada kalimat ini:**")
+saved_reminders = span_checks.check_saved(cur.get("spans", []))
 for n, s in enumerate(cur.get("spans", [])):
     cols = st.columns([5, 3, 2, 1])
     cols[0].markdown(f"**{n + 1}.** «{esc(s['span_text'])}»")
@@ -722,6 +722,9 @@ for n, s in enumerate(cur.get("spans", [])):
         ann[sid] = cur
         save_ann(split, code, ann)
         st.rerun()
+    if n in saved_reminders:
+        st.caption("⚠️ Pengingat: " + "; ".join(r["short"] for r in saved_reminders[n])
+                   + ". Bila perlu, hapus span ini lalu tandai ulang.")
 
 st.divider()
 n1, n2, n3 = st.columns(3)
