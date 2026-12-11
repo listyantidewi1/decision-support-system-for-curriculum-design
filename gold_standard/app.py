@@ -186,6 +186,7 @@ import sys                                                     # noqa: E402
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 from gold_standard.spans import trim_span                     # noqa: E402
+from gold_standard import consistency as has5_check            # noqa: E402
 
 
 def tokenize(text: str) -> list[tuple[str, int, int]]:
@@ -521,6 +522,30 @@ with st.sidebar:
         st.session_state.pills_nonce += 1
         st.session_state.idx = target
         st.rerun()
+    # Every judged sentence whose relevance, has_5tag and spans contradict each other
+    # (has5-consistency-v1, approved 2026-12-11 after the practice round: EXP-063 and
+    # EXP-067). The open sentence is read from the answers on screen, not yet saved.
+    _now = sample.iloc[st.session_state.idx]["sentence_id"]
+    _live = {f: st.session_state[k] or "" for f, k in (
+        ("relevance", f"rel::{code}::{_now}"), ("has_5tag", f"has5::{code}::{_now}"))
+        if k in st.session_state}
+    open_issues = has5_check.issues(list(sample["sentence_id"]), ann, {_now: _live})
+    st.divider()
+    st.markdown("**Perlu diperiksa kembali**")
+    if open_issues:
+        st.caption("Pada kalimat berikut, jawaban relevansi, has_5tag, dan span belum "
+                   "saling sesuai. Klik untuk membuka kalimatnya.")
+        for _no, _psid, _codes in open_issues:
+            if st.button(f"Kalimat {_no}: {has5_check.describe(_codes)}",
+                         key=f"issue::{_psid}", use_container_width=True):
+                if _no - 1 != st.session_state.idx:
+                    persist_sid(_now)
+                    st.session_state.pills_nonce += 1
+                    st.session_state.idx = _no - 1
+                st.rerun()
+    elif done:
+        st.caption("Tidak ada. Jawaban has_5tag pada semua kalimat yang sudah dinilai "
+                   "sesuai dengan span-nya.")
     st.divider()
     if st.button("Siapkan Formulir A-1 (CSV)", use_container_width=True):
         csv = to_form_a1(sample, ann, code).to_csv(index=False).encode("utf-8")
@@ -601,7 +626,11 @@ if has5 is None:
     # removed at the researcher's request, 2026-12-03: not relevant to annotators.
     st.warning("Pertanyaan has_5tag belum dijawab.")
 elif has5 == "YA" and not cur.get("spans"):
-    st.caption("Anda menjawab has_5tag YA. Silakan tandai span-nya pada bagian di bawah.")
+    # A warning, not a grey caption: the caption did not stop a YA without spans in the
+    # practice round (EXP-063). Guideline §3.3: every entity of a YA sentence is a span.
+    st.warning("Anda menjawab has_5tag YA, tetapi kalimat ini belum memiliki span. Menurut "
+               "Pedoman Bagian 3.3, setiap entitas pada kalimat ini dicatat sebagai span. "
+               "Silakan tandai span-nya pada bagian di bawah.")
 elif has5 == "TIDAK" and cur.get("spans"):
     st.warning("Anda menjawab has_5tag TIDAK, tetapi kalimat ini sudah memiliki span. "
                "Mohon periksa kembali salah satunya agar keduanya sesuai.")
@@ -712,3 +741,6 @@ if n3.button("Berikutnya ⟶", disabled=i >= len(sample) - 1, use_container_widt
     st.session_state.pills_nonce += 1
     st.session_state.idx = min(len(sample) - 1, i + 1)
     st.rerun()
+if i >= len(sample) - 1 and open_issues:
+    st.warning(f"Ini kalimat terakhir. Masih ada {len(open_issues)} kalimat yang perlu "
+               "diperiksa kembali; daftarnya ada di bagian samping (Perlu diperiksa kembali).")
