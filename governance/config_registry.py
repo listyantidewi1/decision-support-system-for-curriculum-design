@@ -70,6 +70,59 @@ def collect() -> list[dict]:
     add(area, "span-end rule (page, IAA, model-span verifier)", spans.TRIM_VERSION, DESIGN,
         "gold_standard/spans.py", "guideline rule 6.7; brackets and quotes added after the "
         "researcher's practice annotation, 2026-12-03 (EXP-053), before any real annotation")
+    add(area, "interval level of every agreement figure", iaa.CI_CONFIDENCE, DESIGN,
+        "gold_standard/iaa.py", "two-sided percentile bootstrap, resampling sentences")
+
+    # enlargement order (enlargement-v2)
+    from gold_standard import enlargement as EN
+    from gold_standard import split as SP
+    E = EN.DEFAULT
+    prereg_en = "docs/experiments/PREREG_gold_enlargement_order.md"
+    add(area, "enlargement rule version", EN.RULE_VERSION, REGISTERED, prereg_en,
+        "narrows ENLARGE_R1 and the density rule of PREREG_gold_standard_size.md §4")
+    add(area, "enlargement: test support a tag needs / lowest curable support",
+        [E.min_test_support, E.lowest_curable_support], REGISTERED, prereg_en,
+        "a tag projected at 60 to 119 is curable by the one doubling of the test part")
+    add(area, "enlargement: early trigger only below this adjudicated pilot density",
+        E.pilot_density_below, REGISTERED, prereg_en, "and only with a curable tag")
+    add(area, "enlargement: total and test part before / after",
+        [E.base_total, E.enlarged_total, E.base_test, E.enlarged_test], REGISTERED, prereg_en,
+        "at most one enlargement")
+    add(area, "enlargement: rule the splitter records (switch)", SP.ENLARGEMENT_RULE, REGISTERED,
+        prereg_en, "v1 gives back ENLARGE_R1/ENLARGE_R2 of 2026-11-16")
+    add(area, "enlargement: frozen registry entries (content SHA-256, first 16)",
+        {k: v["content_sha256"][:16] for k, v in EN.registered_rules().items()
+         if k.startswith("ENLARGE_V2")}, DESIGN,
+        "gold_standard/split_registry.json", "written once on 2026-12-03, never rewritten")
+
+    # Gate 2, the main sample's reliability (main-gate-v1)
+    M = gate.MAIN_DEFAULT
+    prereg_g2 = "docs/experiments/PREREG_gate2_reliability.md"
+    add(area, "main gate version", gate.MAIN_RULE_VERSION, REGISTERED, prereg_g2)
+    add(area, "main gate: lower / upper line as registered",
+        [gate.MAIN_REGISTERED_LOWER, gate.MAIN_REGISTERED_UPPER], REGISTERED, prereg_g2,
+        "may rise after the pilot's calibration, never fall")
+    add(area, "main gate: lines in force", [M.lower_line, M.upper_line], REGISTERED, prereg_g2,
+        f"{len(M.raises)} raise(s) recorded")
+    add(area, "main gate: read on", f"lower bound of the {M.confidence:.0%} interval, "
+        f"{M.bootstrap_resamples} resamples of {M.resample_unit}s", REGISTERED, prereg_g2)
+    add(area, "main gate: deciding measures", [m for m, _ in gate.MAIN_MEASURES], REGISTERED,
+        prereg_g2, "Fleiss kappa, Krippendorff alpha and span F1 printed beside, never deciding")
+    add(area, "main gate: share judged by all three before reading", M.min_complete_share,
+        REGISTERED, prereg_g2, "guideline §10.7")
+    add(area, "main gate: monitoring batch (sentences)", M.batch_size, REGISTERED, prereg_g2,
+        "a batch figure warns and never decides")
+    add(area, "main gate: batch warning below (observed)", M.batch_warning, REGISTERED, prereg_g2,
+        "follows the lower line unless set")
+    add(area, "main gate: re-annotations allowed (weakest batch)", M.max_reannotations,
+        REGISTERED, prereg_g2, "weakest = lowest observed value on a measure below the upper "
+        "line; tie -> earlier batch")
+    add(area, "main gate: per-tag reliability-limited flag",
+        "observed token-level kappa of the tag below the upper line", REGISTERED, prereg_g2,
+        "a tag nobody used (no kappa) is listed too")
+    add(area, "main gate: an undefined lower bound reads as", M.undefined_reads_as, STARTING,
+        "gold_standard/gate.py", "the registration names no verdict for it; NOT MET keeps "
+        "Gerbang 2 from being met on a figure that does not exist")
 
     # ---- labelling
     import labeling
@@ -104,12 +157,21 @@ def collect() -> list[dict]:
     from fivetag.encoder import EncoderConfig
     area = "Extraction and typing"
     add(area, "fivetag version", fivetag.FIVETAG_VERSION, DESIGN, "fivetag/__init__.py")
-    for v in ("v1", "v2", "v3"):
+    for v in ("v1", "v2", "v3", "v4", "v5"):
         if (lexicon.LEXICON_ROOT / v).is_dir():
             add(area, f"lexicon {v} (SHA-256)", lexicon.lexicon_sha256(lexicon.LEXICON_ROOT / v),
                 DESIGN, f"fivetag/lexicons/{v}/")
-    add(area, "default lexicon of fivetag", lexicon.DEFAULT_VERSION, DECIDED, "fivetag/lexicon.py",
-        "v1 kept as default so earlier numbers stay reproducible")
+    add(area, "default lexicon of fivetag (the project's dictionary)", lexicon.DEFAULT_VERSION,
+        DECIDED, "fivetag/lexicon.py",
+        "v5 by the researcher's decisions of 2026-12-11 (EXP-068): E0, D1, D2 and the router "
+        "load it by default; it was v1 until then, and earlier numbers that name no version "
+        "were made with v1 (load it by name to reproduce them)")
+    import competency
+    add(area, "lexicon of the competency chain", competency.CHAIN_LEXICON, DECIDED,
+        "competency/__init__.py",
+        "the same value as fivetag's default, read by the extractor of a run, the O*NET "
+        "classes, the ESCO parent groups and the future weight's category links; runs up to "
+        "e0_pool_all_v19 read v2 and v3")
     add(area, "E0 rules version", e0_rules.RULES_VERSION, DESIGN, "fivetag/e0_rules.py")
     add(area, "E0 rules v2: quality words a listed object may open with",
         f"{len(e0_rules.QUALITY_MODIFIERS)} words", STARTING, "fivetag/e0_rules.py",
@@ -550,6 +612,92 @@ def collect() -> list[dict]:
         "use_future off is the ablation 'tanpa future weight' (the demand order); the corpus "
         "trend enters only with use_trend on and adequate time data; the prior never enters "
         "one order twice (a test holds it)")
+    # ---- the classes of Tabel 1.2 and the score per class of 3.6.5 (2026-12-04): side files
+    # beside a run; the default order (status, then the persistence weight) is unchanged
+    from competency import classes as _cls
+    from competency import priority as _pri
+    from competency import ranking_ablation as _rabl
+    kc = {f.name: f.default for f in dataclasses.fields(_cls.ClassConfig)}
+    add(area, "classes version", kc["version"], STARTING, "competency/classes.py",
+        "four classes (teknis inti, proses rekayasa, pendukung, sinyal lain); a class is a label "
+        "that changes no status and orders nothing by itself; in the pipeline behind --classes, "
+        "off by default")
+    _src = [t.source for t in _cls.load_terms()]
+    _n_dev = sum(1 for s in _src if s == "DEV")
+    _n_rend = sum(1 for s in _src if s.startswith("DEV:"))
+    add(area, "classes: process term list (SHA-256, first 16)",
+        _cls.file_sha256(_cls.TERMS_DIR / kc["terms_file"])[:16], STARTING,
+        "competency/classes/process_terms_v1.tsv",
+        f"DRAFT, unreviewed: of {len(_src)} rows, {len(_src) - _n_dev - _n_rend} quote the "
+        f"proposal (2.7) or the national CP word for word (pages in "
+        f"competency/classes/SOURCES.md), {_n_rend} are the developer's renderings and {_n_dev} "
+        f"the developer's own readings; classes.json goes stale when this file changes")
+    add(area, "classes: facets on / off", {"on": list(kc["facets_on"]),
+                                           "off": list(kc["facets_off"])}, STARTING,
+        "competency/classes.py",
+        "the narrow process class of the 2026-12-02 design; testing, deployment and maintenance "
+        "stay teknis inti (proposal 2.7 lists them among the technical competencies); every "
+        "switch's effect is in classes.json")
+    add(area, "classes: process share / mixed band from / verb window",
+        [kc["min_share"], kc["mixed_band_low"], kc["verb_window"]], STARTING,
+        "competency/classes.py", "share of a competency's postings naming an active term")
+    add(area, "classes: single words never a term", f"{len(kc['ambiguous_words'])} words",
+        DESIGN, "competency/classes.py",
+        "'process', 'standard', 'project' and the like alone say nothing about the class; the "
+        "loader refuses them as rows")
+    add(area, "classes: general duty rule / supporting terms (tags, min postings, top n)",
+        [kc["general_duty_rule"], list(kc["support_tags"]), kc["support_min_postings"],
+         kc["support_top_n"]], STARTING, "competency/classes.py",
+        "a general duty held back for that alone is sinyal lain; supporting skills are terms, "
+        "never statements")
+    kp = {f.name: f.default for f in dataclasses.fields(_pri.ClassPriorityConfig)}
+    add(area, "priority per class version", kp["version"], STARTING, "competency/priority.py",
+        "seven components of proposal 3.6.5, per class and status, beside the default order "
+        "(delta.priority_order(order='class-priority-v1')); KKNI, tools and the class never "
+        "enter; never tuned on C-4 answers (draft pre-registration in docs/experiments/drafts/)")
+    add(area, "priority per class: form / adjust share / weights",
+        [kp["form"], kp["adjust_share"], {c: round(w, 4) for c, w in kp["weights"]}], STARTING,
+        "competency/priority.py",
+        "demand_product = prevalence percentile x ((1-a) + a x weighted mean of the others); at "
+        "a = 1.0 the plain product, in which the other components weigh as much as demand (not "
+        "led by demand); form and a are one decision; both forms and model_only / with_experts "
+        "are stored")
+    add(area, "priority per class: country group / source basis / quality basis",
+        [kp["country_group"], kp["source_basis"], kp["quality_basis"]], STARTING,
+        "competency/priority.py",
+        "prevalence is the share of the Indonesian postings (her decision of 2026-12-03 to give "
+        "Indonesian figures apart); no minimum")
+    add(area, "priority per class: grounding / coherence / future / expert acceptance bases",
+        {"grounding": kp["grounding_basis"], "coherence": kp["coherence_basis"],
+         "future": kp["future_basis"], "future_zero_sources": list(kp["future_zero_sources"]),
+         "expert": kp["expert_basis"]}, STARTING, "competency/priority.py",
+        "a future lift from no source, the hand-set Expert_consensus row or a model's suggestion "
+        "counts 0, labelled saran_model (proposal 3.6.5); expert acceptance only in with_experts, "
+        "no C-1 loader built")
+    add(area, "priority per class: missing demand / tie rule",
+        {"missing_demand": kp["missing_demand"], "neutral_demand": kp["neutral_demand"],
+         "tie_break": list(kp["tie_break"])}, STARTING, "competency/priority.py",
+        "a competency without its own prevalence in a cell that has it is unscored and placed "
+        "after the scored ones of its status (never ranked on the others alone, never read as "
+        "0); order: status, scored before unscored, score, postings, id")
+    add(area, "priority per class: cells and constant components",
+        {"classes_ranked": list(kp["classes_ranked"]), "drop_constant": kp["drop_constant_components"],
+         "cell_by_okupasi": kp["cell_by_okupasi"], "okupasi_top_n": kp["okupasi_top_n"]},
+        STARTING, "competency/priority.py",
+        "percentiles inside class x status; a component the same for the whole cell is left out "
+        "and named; a missing one is left out of that competency's score and flagged")
+    ka = {f.name: f.default for f in dataclasses.fields(_rabl.AblationConfig)}
+    add(area, "ranking ablation version", ka["version"], DESIGN, "competency/ranking_ablation.py",
+        "leave one component out per class; inert components reported as inert, never as "
+        "stable; NDCG@K and P@K only against a reference, which a synthetic file can never be "
+        "beside a run")
+    add(area, "ranking ablation: K / NDCG gain / P@K cut / reference format",
+        [list(ka["ks"]), ka["gain"], ka["precision_cut"], _rabl.REFERENCE_FORMAT], STARTING,
+        "competency/ranking_ablation.py", "K 10 and 20 as on sheet C-4; relevance 0-3")
+    add(area, "ranking ablation: sensitivity variants",
+        {"adjust_shares": list(ka["adjust_shares"]),
+         "prevalence_weights": list(ka["prevalence_weights"]),
+         "duplicate_rho": ka["duplicate_rho"]}, STARTING, "competency/ranking_ablation.py")
     add(area, "delta rule version", delta.DELTA_VERSION, DESIGN, "competency/delta.py",
         "'mengurangi penekanan' capped at eksploratif by the proposal")
     add(area, "profile: same-competency overlap (Jaccard)", profile.MATCH_JACCARD, STARTING,
@@ -563,6 +711,135 @@ def collect() -> list[dict]:
         [endtoend.EXTRACTION_MODEL, endtoend.STATEMENT_MODEL], STARTING, "competency/endtoend.py",
         "rehearsal choices, not registered")
 
+    # ---- the expert review package (item "dacum" of the 2026-12-02 design; 2026-12-03)
+    from competency import dacum as _dacum
+    from competency import review_forms as _forms
+    from competency import review_package as _package
+    from competency import themes as _themes
+    from governance import leak_check as _leak
+    area = "Expert review package"
+    add(area, "review instrument", f"{_forms.INSTRUMENT['code']} v{_forms.INSTRUMENT['version']}",
+        DECIDED, "competency/review_forms.py",
+        "package C, validated by three experts with Aiken's V, no revision asked (2026-11-18); "
+        "the .docx is local only")
+    add(area, "review forms version", _forms.FORMS_VERSION, DESIGN, "competency/review_forms.py",
+        "C-1 to C-4 item codes, texts, scales and options copied from the v3.0 .docx; a test "
+        "compares them with the file when it is present")
+    add(area, "review forms: wording of C-1 to C-4 (SHA-256)", _forms.forms_sha256()[:16], DESIGN,
+        "competency/review_forms.py", "changes when any word of the copied forms changes")
+    dc = {f.name: f.default for f in dataclasses.fields(_dacum.DacumConfig)}
+    add(area, "DACUM chart version", _dacum.DACUM_VERSION, DESIGN, "competency/dacum.py",
+        "okupasi -> duty area (one family = one work) -> task (one competency per cognitive "
+        "level, the written statement verbatim) -> task evidence -> K, S, A -> status; KKNI "
+        "printed, never orders. v2: general duties are only those HELD BACK for being too "
+        "general (a working task marked too general is a task, never listed twice; its id is "
+        "kept for the local key); a tool term is found in its surface forms")
+    add(area, "DACUM chart: tool-term surface forms (letters left after stripping)",
+        _dacum.MIN_FORM_LETTERS, DESIGN, "competency/dacum.py",
+        "a tool term is also found without leading/trailing punctuation when this many letters "
+        "remain ('.NET' -> 'NET', as the upstream text writes it; 'C#' never 'C') and as each "
+        "part of 'X (Y)'")
+    add(area, "DACUM chart settings",
+        {**{k: v for k, v in dc.items() if k != "version"},
+         "statuses": "WORKING_STATUSES" if dc["statuses"] == _dacum.WORKING_STATUSES
+         else dc["statuses"]}, STARTING, "competency/dacum.py",
+        "duty_level 'family' (no okupasi level), statuses None (every competency) and "
+        "include_general_duties off are the plainer layouts; a family under several okupasi "
+        "sits under the one with most postings")
+    tc = {f.name: f.default for f in dataclasses.fields(_themes.ThemeAuditConfig)}
+    add(area, "theme audit version", _themes.THEME_AUDIT_VERSION, DESIGN, "competency/themes.py",
+        "supported as work / supported by the corpus, lost in the chain (v2) / only a tool or "
+        "knowledge / weak or scattered / not detected; only the last two are 'tidak "
+        "direkomendasikan dari korpus ini'; a theme no hard-skill phrase names is never "
+        "supported as work. v2 also credits a unit to every working competency that holds it, "
+        "records the checksum of every input, and refuses to run without employer groups")
+    add(area, "theme audit: marker-theme list v1 (SHA-256; rehearsal list)",
+        _themes.theme_list_sha256()[:16], STARTING, "competency/themes/marker_themes_v1.tsv",
+        "REHEARSAL: the developer's nine old probes (pipeline_scientific_audits.THEME_PROBES) "
+        "with Indonesian terms the developer added; not the study's list. The real list is a "
+        "new file whose sources the researcher names, registered before the run it audits")
+    add(area, "theme audit: bars",
+        {k: tc[k] for k in ("min_postings", "min_share_of_postings", "min_employer_groups",
+                            "min_employer_group_coverage")},
+        STARTING, "competency/themes.py",
+        "a stage supports a theme from max(min_postings, share x run postings) postings (at "
+        "least one) AND this many employer/template groups; the groups must cover this share "
+        "of the run's postings, else the audit refuses")
+    add(area, "theme audit: switches",
+        {"read_written_statements": tc["read_written_statements"],
+         "mention_source": tc["mention_source"], "statuses": "WORKING_STATUSES",
+         "chain_loss_verdict": tc["chain_loss_verdict"],
+         "require_employer_groups": tc["require_employer_groups"]},
+        STARTING, "competency/themes.py",
+        "mention_source 'evidence' (only sentences that hold a phrase), chain_loss_verdict off "
+        "(the v1 cascade) and require_employer_groups off are the ablations; the review "
+        "package refuses an audit made without employer groups")
+    add(area, "leak check version", _leak.LEAK_CHECK_VERSION, DESIGN, "governance/leak_check.py",
+        "one pattern for tracked files (the hygiene test imports it) and for files sent to "
+        "people; masks ids, internal codes, links, e-mail, phone numbers and employer names; "
+        "fails closed when the employer list cannot be read or covers too few of the postings "
+        "shown. v2: short links, domains with a path or of three parts with common endings, "
+        "and phone numbers written 62... without '+'")
+    add(area, "leak check: patterns and limits",
+        {"posting_id": _leak.ID_PATTERN.pattern, "internal_id": _leak.INTERNAL_ID_PATTERN.pattern,
+         "url": _leak.URL_PATTERN.pattern, "email": _leak.EMAIL_PATTERN.pattern,
+         "phone": _leak.PHONE_PATTERN.pattern,
+         "min_phone_digits": _leak.MIN_PHONE_DIGITS,
+         "min_phone_digits_62": _leak.MIN_PHONE_DIGITS_62,
+         "min_name_letters": _leak.MIN_NAME_LETTERS},
+        DESIGN, "governance/leak_check.py",
+        "a company name equal to, or a whole-word part of, a technology the postings ask for or "
+        "a platform name is masked only in its own posting's sentences")
+    add(area, "leak check: link endings, short-link hosts and technology hosts",
+        {"bare_endings": list(_leak.BARE_ENDINGS), "link_endings": list(_leak.LINK_ENDINGS),
+         "short_link_hosts": list(_leak.SHORT_LINK_HOSTS),
+         "tech_hosts": sorted(_leak.TECH_HOSTS)}, DESIGN, "governance/leak_check.py",
+        "a bare two-part domain with a link ending ('rekaan.org' without a path) is not "
+        "masked, because 'ASP.NET' and 'Socket.IO' have that shape; a technology host is "
+        "never a link")
+    add(area, "leak check: employer names must cover the postings shown",
+        _leak.MIN_EMPLOYER_COVERAGE, STARTING, "governance/leak_check.py",
+        "below this share (or with no name at all) nothing is written: a raw folder that "
+        "reads fine but holds other postings would mask nothing")
+    pc = {f.name: f.default for f in dataclasses.fields(_package.ReviewPackageConfig)}
+    add(area, "review package version", _package.REVIEW_PACKAGE_VERSION, DESIGN,
+        "competency/review_package.py",
+        "freeze once (manifest with checksums of run files and read-only inputs, local key), "
+        "then, once, two workbooks per reviewer as the instrument's steps: C-3 (step 2) and "
+        "the C-1/C-2/C-4 package (step 3, handed out after C-3 is returned); a package from "
+        "an engineering run or before the corpus is declared valid is a GLADI package and its "
+        "release code must begin with 'GLADI'. v2: C-3 in a seeded random order with its own "
+        "codes; duty areas coded A-...; the theme audit must be current")
+    add(area, "review package: selection",
+        {k: pc[k] for k in ("seed", "c3_other_families_n", "c1_sample_n", "c4_k", "n_sentences",
+                            "n_members_c3")}, STARTING, "competency/review_package.py",
+        "C-3: every family of the working list plus a seeded sample of the others, shuffled "
+        "with the seed; C-1/C-2: a seeded sample spread over okupasi and cognitive level; C-4: "
+        "top K per okupasi in the first priority order. The numbers of items are the "
+        "researcher's to set")
+    add(area, "review package: C-3 shows the system's group status",
+        pc["show_system_status_c3"], STARTING, "competency/review_package.py",
+        "off: the reviewers judge the families blind, as the validated layout has no such column")
+    add(area, "review package: name of a family on C-3", pc["c3_name"], STARTING,
+        "competency/review_package.py",
+        "'grouping_label' (the grouping's own label, the same rule for every family; G3 judges "
+        "it) or 'main_work'; never the DACUM duty name, which only families on the chart have")
+    add(area, "review package: verbatim posting sentences may leave the computer",
+        pc["allow_verbatim_sentences"], STARTING, "competency/review_package.py",
+        "OFF until the researcher allows it; off, a card shows the posting's platform, country "
+        "and month and its phrase under the phrase rule; on, the sentences (and so their "
+        "phrases) are shown, masked")
+    add(area, "review package: phrases of a single employer group may leave the computer",
+        {"allow_unique_phrases": pc["allow_unique_phrases"],
+         "min_phrase_groups": pc["min_phrase_groups"]}, STARTING, "competency/review_package.py",
+        "an extracted phrase is a verbatim span of a posting: by default only phrases seen in "
+        "at least min_phrase_groups employer/template groups go out (C-1 bukti, C-3, Bagan "
+        "DACUM); allow_unique_phrases is the researcher's permission, recorded in the manifest")
+    add(area, "review package: system coverage status -> C-2 box", _package.COVERAGE_BOX,
+        STARTING, "competency/review_package.py",
+        "'masukan_pembaruan' is ticked 'Belum tercakup' with the note 'berpotensi menjadi "
+        "masukan pembaruan'; 'Tidak dapat dipetakan' only when nothing was compared")
+
     # ---- acquisition
     roster = json.loads((REPO_ROOT / "acquisition" / "configs" / "monthly_roster.json").read_text(
         encoding="utf-8"))
@@ -574,6 +851,76 @@ def collect() -> list[dict]:
     add(area, "sources and cadence (days)",
         {s["key"]: s["cadence_days"] for s in roster["sources"] if s.get("enabled", True)},
         DECIDED, "docs/corpus/SOURCE_AUDIT.md", "each source has a recorded Kn decision")
+
+    # ---- the time window held back from all development (holdback-v1)
+    from governance import holdback as HB
+    H = HB.DEFAULT
+    area = "Temporal hold-back"
+    prereg_hb = "docs/experiments/PREREG_temporal_holdback.md"
+    add(area, "hold-back version", HB.HOLDBACK_VERSION, REGISTERED, prereg_hb)
+    add(area, "held-back window (posting date)", [H.window_start, H.window_end], REGISTERED,
+        prereg_hb, "the dates do not move once a posting dated inside it is collected")
+    add(area, "development windows end", H.development_end, REGISTERED, prereg_hb)
+    add(area, "comparison window", [H.comparison_start, H.comparison_end], REGISTERED, prereg_hb)
+    add(area, "opened once, in", H.opening_month, REGISTERED, prereg_hb,
+        "needs the selection receipt; a second opening is refused")
+    add(area, "top-K at the opening", list(H.top_k), REGISTERED, prereg_hb,
+        "competency/robustness.py window; robustness TOP_KS (25, 50, 100) unchanged")
+    add(area, "exploratory below (postings in the window, all groups)", H.min_postings_in_window,
+        REGISTERED, prereg_hb)
+    add(area, "pass mark between windows / minimum for the Indonesian figure",
+        [H.stability_pass_mark, H.indonesian_minimum], REGISTERED, prereg_hb, "none, both")
+    add(area, "undated posting first collected on or after the window start", HB.HELD_BACK,
+        REGISTERED, prereg_hb)
+    add(area, "guard on by default", H.guard_enabled, REGISTERED, prereg_hb,
+        "pool builder and every competency read of pool text; counts in the run report")
+    add(area, "undated posting with no collection date", H.undated_without_collection_date,
+        STARTING, "governance/holdback.py", "the developer's reading: cannot be shown to be old")
+    add(area, "which reading of the posting date counts", H.date_basis, STARTING,
+        "governance/holdback.py", "either the date as written or its UTC date in the window")
+    add(area, "postings dated after the window withheld until the opening",
+        H.drop_after_window, STARTING, "governance/holdback.py",
+        "they are in no development window (§2)")
+
+    # ---- sources taken out by a recorded Kn decision (source-exclusions-v1, 2026-12-11)
+    from governance import GOVERNANCE_VERSION
+    from governance import source_exclusions as SXR
+    area = "Source exclusions"
+    sx = SXR.summary()
+    add(area, "source-exclusion register version", SXR.VERSION, DESIGN,
+        "governance/configs/source_exclusions.json",
+        "one switch: collection refused, out of N_eligible, out of the main draw")
+    add(area, "governance (ladder) version", GOVERNANCE_VERSION, DESIGN, "governance/__init__.py")
+    add(area, "sources excluded (agreed decisions)",
+        {s: e["decision"] for s, e in sx["applied"].items()}, DECIDED,
+        "docs/corpus/SOURCE_AUDIT.md",
+        "drafts that exclude nothing: " + (", ".join(
+            f"{s} ({d})" for s, d in sx["drafts_not_applied"].items()) or "none"))
+
+    # ---- the corpus profile behind the data explorer, and the warning signs (2026-12-10)
+    from governance import corpus_profile as CPR
+    from governance import warning_signs as WSG
+    area = "Corpus profile and warning signs"
+    add(area, "corpus profile version", CPR.PROFILE_VERSION, DESIGN, "governance/corpus_profile.py",
+        "one row per collected posting, no text; titles of guard-withheld postings blanked")
+    add(area, "corpus targets beside the counts (indonesia / asean / oecd)", CPR.TARGETS, DECIDED,
+        "governance/corpus_profile.py", "the approved proposal, 3.4.1; they decide nothing here")
+    add(area, "warning-signs version", WSG.VERSION, STARTING, "governance/warning_signs.py",
+        "flags only: nothing in the ladder, the pool or the competency chain reads them")
+    add(area, "warning signs switched on", list(WSG.DEFAULT.on()), STARTING,
+        "governance/warning_signs.py", "the researcher's request of 2026-12-09; one switch each")
+    add(area, "chat sign: words between an application word and the app", WSG.DEFAULT.chat_window_words,
+        STARTING, "governance/warning_signs.py", "the developer's reading of the probe")
+    add(area, "employer placeholders (count of whole values)", len(WSG.EMPLOYER_PLACEHOLDERS), STARTING,
+        "governance/warning_signs.py", "plus '<recruiter> client(s)'; from the probe of 2026-12-09")
+    from governance import genuineness_check as GCK
+    add(area, "manual genuineness check version", GCK.VERSION, REGISTERED, GCK.REGISTRATION,
+        "written 2026-12-10 before any draw; approved by the researcher the same day")
+    add(area, "genuineness check: random part per stratum / flagged part / per sign",
+        [GCK.RANDOM_PART, GCK.FLAGGED_PART, GCK.PER_SIGN], REGISTERED, GCK.REGISTRATION)
+    add(area, "genuineness check: seed", GCK.SEED, REGISTERED, GCK.REGISTRATION)
+    add(area, "genuineness check: answers", list(GCK.ANSWERS), REGISTERED, GCK.REGISTRATION,
+        "precision of a sign = share 'meragukan' or 'tidak asli'; no pass mark")
     return rows
 
 

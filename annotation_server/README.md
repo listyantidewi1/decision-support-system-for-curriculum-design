@@ -52,6 +52,16 @@ each machine its own volume and split the three annotators across two databases
 with no error. `fly.toml` pins `min_machines_running = 1` and
 `auto_stop_machines = false`.
 
+**The UI sleeps; the collector does not.** Streamlit Community Cloud puts an app
+to sleep after 12 hours without a visit, and has no setting to prevent it. A
+visitor then sees "Yes, get this app back up!"; anyone with the link may click
+it (about a minute). If the page then says "Tautan yang Anda gunakan tidak
+lengkap", the annotator opens their personal link again. The researcher decided
+(2026-12-04) to wake the page by hand: she or the annotator clicks the button.
+A scheduled GitHub Actions visit was tried the same day (commit `dbf0176`) and
+removed (`bef2169`): GitHub refused to run it while the account is locked over
+a billing issue.
+
 The one requirement that is not negotiable: **the collector database must sit on
 storage that survives a restart.** If it does not, use the local-file mode
 instead and collect the three JSON files by hand.

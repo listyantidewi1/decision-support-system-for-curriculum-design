@@ -4610,6 +4610,1223 @@ Asked one by one with real examples; her answers:
 
 ---
 
+## EXP-056 — Three rules registered before the pilot (enlargement, Gate 2, hold-back), guideline addendum 6.11, and her other answers of the evening
+
+- **Date / status:** 2026-12-03 (late evening) · DEVELOPMENT (documents only; no code,
+  no data, no model call). These are decisions and registrations, not measurements; no
+  number here is a result.
+- **State of the data when the rules were registered (checked 22:21 local time):** the
+  hosted collector (`rpl-annotation-collector`) answered `/admin/progress` with no split
+  and no saved annotation; `DATA/gold_standard/annotations/` and `iaa/` are empty;
+  `main_1200` is not drawn; the newest posting date in `posting_keys.parquet` is
+  2026-11-15. So every rule below was fixed before any figure it reads exists.
+- **Her answers (verbatim where quoted).** To the six points of the evening summary:
+  "1. yes, put them as four quick multiple choice questions here now 2. i will tomorrow
+  3. ir does not require an ethics note. Yes, annotators may be told. Conventional c1
+  verbs add it before the pilot 4. The official kepmen is no longer there, but that copy
+  is exactly the same. WHere do i check the copied spektrum/cp? 5. yes 6. ok". Item 3
+  answered the three promotor questions: storing the annotators' work on the Fly.io
+  server in Singapore needs no ethics note; annotators may be told "1,300 sentences,
+  possibly up to 2,500"; convention C1 goes into the guideline before the pilot. Item 5
+  accepted the hold-back window 1 January to 30 June 2027. Item 6 accepted finishing the
+  12 informant interviews by the end of December.
+  Multiple-choice answers on (f) and (c): early trigger "Pilot may, with a rescuable tag
+  (Recommended)"; pool "Present pool (Recommended)"; lines "0.40 and 0.60, buat we will
+  calibrate later. I cannot decide now"; middle band "Re-annotate the weakest batch"
+  (NOT the developer's recommendation, which was "Met with limits, freeze"; the option
+  she chose stated "re-annotated sentences are no longer independent annotations").
+  Asked again how "calibrate later" is registered: "Register now; may rise, never fall
+  (Recommended)"; read on "Lower end of the interval (Recommended)".
+  Later the same evening: "remember, we are developing a framework/kerangka kerja, so any
+  educational institution can follow our model".
+- **Registered (new files; the drafts in `docs/experiments/drafts/` stay unchanged as
+  the record of what was weighed; `drafts/README.md` points to the registrations):**
+  1. `docs/experiments/PREREG_gold_enlargement_order.md` (`enlargement-v2`): enlarge at
+     most once, to 2,400, only for a *curable* tag (projected test support 60 to 119 at
+     240 test sentences); early trigger on the adjudicated pilot only when its density
+     is below 1.5 AND a tag is curable; later trigger on the adjudicated train+dev of the
+     main 1,200, test sealed; a tag below 60 is declared support-limited before the
+     benchmark; main sample from the pool of 2026-11-16. It narrows
+     `PREREG_gold_standard_size.md` §4 and `ENLARGE_R1`, and says so; a dated pointer was
+     added to the evidence section (§2) of the size registration, whose registered
+     sections were not edited. Registered as the developer recommended, not asked
+     separately: which pilot density the early trigger reads (the adjudicated one) and
+     what happens if an added 1,200 fails Gate 2 (not merged; triggering tags
+     support-limited). Funding of a second 1,200 was not asked separately.
+  2. `docs/experiments/PREREG_gate2_reliability.md` (`main-gate-v1`): three measures
+     (PABAK relevance, PABAK `has_5tag`, token-level Fleiss' kappa), each read on the
+     lower bound of its 95% bootstrap interval; MET at 0.60 on all three; below 0.40 on
+     any: NOT MET; between: a recorded calibration session, then the weakest batch of 300
+     is annotated again once, independently, and the rule is read a second time on the
+     whole sample with that batch's second annotations; still between: MET WITH LIMITS
+     (frozen, labelled reliability-limited); the first reading is always reported beside
+     the second. The lines may be RAISED after the pilot's calibration session, before
+     the first main sentence is saved, never lowered. 100% of sentences judged by all
+     three before the gate is read. An added 1,200 is read on its own. The weakest-batch
+     definition (lowest observed value on a measure whose lower bound fell below 0.60;
+     tie: earlier batch) and the per-tag flag are the developer's working-out.
+  3. `docs/experiments/PREREG_temporal_holdback.md` (`holdback-v1`): postings dated
+     2027-01-01 to 2027-06-30 are collected and counted but their text is read by
+     nothing until one logged opening in July 2027; undated postings collected inside or
+     after the window are held back; compared with 2026-07 to 2026-12, per country group,
+     top-K 20 and 50, no pass mark, exploratory below 200 postings, no Indonesian
+     minimum.
+  Each registration has a section "As a step of the framework" that separates the
+  general procedure from this study's values, after her reminder that any institution
+  should be able to follow the model; the enforcement code is to take the values as
+  parameters. Agreed with the promotors: not yet, for all three.
+- **Guideline addendum:** `docs/proposal/PDF/proposal_coworking/instruments/
+  B_Adendum_1_Aturan_6.11_v3.0.docx` (local; `docs/**/*.docx` is ignored by git), two
+  pages in Indonesian, dated 2026-12-03, for the briefing: rule 6.11 "Dua kata kerja atau
+  lebih yang berbagi satu objek dianotasi sebagai SATU span, mulai dari kata kerja
+  pertama sampai akhir objek yang dibagi bersama itu", four examples (including "creating,
+  compiling, and debugging programs" from her practice note and an Indonesian one), how
+  it relates to rule 6.5 (list items that stand on their own are still separate spans),
+  AMBIGUOUS_BOUNDARY for doubtful cases, one added line to the checklist of section 11.
+  The validated guideline v3.0 file is not changed; after calibration the rule is folded
+  into the frozen guideline. Made with the Python standard library (no Word library is
+  installed); rendered through a private Word instance and looked at page by page. C1 was
+  already convention C1 of `labeling/skillspan_guideline.py` and in prompt v2, which she
+  accepted on 2026-11-18. At her word ("yes, add a one-line mention") the short guideline
+  help of the annotation page names it in one line ("Kata kerja yang berbagi satu objek
+  = satu span (Adendum 1, aturan 6.11) …"); checked by a headless render against the
+  local dry-run collector (no exception, line shown) and test_spans 13/13,
+  test_gold_standard_pipeline 11/11, test_after_annotation 20/20, hygiene 2/2; the local
+  practice stack was restarted; committed alone as `8e4cb79` and pushed, so Streamlit
+  Community Cloud redeploys the hosted page from `main`. She then rewrote the line
+  ("Kata kerja yang berbagi satu objek yang sama adalah satu span …"), taken verbatim
+  (`81bfe6b`), and asked: "it is better to make every text in the UI more humanized, but
+  formal". Every message, label, button and help line of the annotator page and of her
+  overview was rewritten as full, polite Indonesian ("Anda", "Silakan", "Mohon"), without
+  "->", "=", "s.d." or developer words; each flag in the two flag menus carries a short
+  gloss from guideline section 9; the guideline's terms and every stored value are
+  unchanged (display only). Checked by headless renders of the annotator view, the
+  overview and a token-less link (no exception; every visible text listed and read);
+  test_spans 13/13, test_gold_standard_pipeline 11/11, test_after_annotation 20/20,
+  test_iaa 49/49, hygiene 2/2, test_annotation_server 23/23; pushed as `37c05f5`. The
+  dashboards in `dashboard_v3/` are not yet reworded (a build workflow is editing them).
+- **Spektrum/CP reference:** her statement about the Kepmen copy is recorded in
+  `DATA/spektrum_keahlian/reference_v1/SOURCES.md`, with a pointer to the new checking
+  sheet `LEMBAR_PERIKSA_spektrum-cp-v1.xlsx` (same folder): 38 lines for the 25 entries
+  with `verified: false` (9 Spektrum names, 3 subject headings, 13 CP elements each with
+  outcome and description), PDF page, a Ya/Tidak column and a note column. Earlier that
+  evening the developer had told her "27 entries"; the count of entries is 25.
+- **Not done, and why:** the enforcement code of the three registrations (none exists;
+  `gold_standard/gate.py` still holds only `pilot-gate-v1`). The enlargement code is due
+  before the pilot is adjudicated, the hold-back guard before the January 2027
+  collection round, the main-gate code before the main sample's agreement is read.
+  Config-registry rows come with that code.
+- **Cost:** $0.
+
+---
+
+## EXP-057 — The DACUM chart, the demand-theme audit and the expert-review package: built, reviewed twice, fixed, and a rehearsal package (GLADI) made
+
+- **Date / status:** 2026-12-03 · ENGINEERING. Every number below comes from run
+  `e0_pool_all_v17` (the postings collected so far, corpus not declared valid) and is a
+  rehearsal, not a finding. Nothing was sent to anyone.
+- **Question:** the audit of EXP-051 listed items the approved proposal promises and
+  nothing delivered: the DACUM worksheet, the demand-theme audit (proposal 3.3.4) and the
+  package the experts score with instrument C v3.0 (sheets C-1 to C-4). Can they be built
+  from the run's own output files, so that a package can be frozen, checked for leaks and
+  handed out?
+- **How:** one workflow (`wf_8b53cc1e-5e2`): a build step from the design specs in
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/`, then two independent
+  reviews (code; method against the proposal and instrument C), then a fix step. The
+  workflow's full result is saved as `dacum_build_and_reviews.json` in that folder.
+- **Built (new, untracked):** `competency/review_forms.py` (the instrument's items, read
+  from the validated v3.0 forms), `competency/dacum.py` (the chart: okupasi → duty area →
+  task), `competency/themes.py` with `competency/themes/marker_themes_v1.tsv` and
+  `SOURCES.md` (the theme audit), `competency/review_package.py` (freeze → sheets →
+  verify), `governance/leak_check.py` (masks employer names, posting ids, internal codes,
+  links, e-mail and phone numbers, and fails closed on what it cannot mask); the admin
+  page "Paket telaah ahli" in `dashboard_v3/admin.py` (read-only: it never imports the
+  package builder); the invented fixture `tests/fixtures/review_run.py` and five suites.
+  `tests/test_public_repo_hygiene.py` now takes its id pattern from the leak check.
+- **Reviews:** code review "sound with fixes", 12 findings (8 should-fix, 4 notes);
+  method review "sound with fixes", 11 findings (6 should-fix, 5 notes). Merged, 13
+  distinct findings; the fix step judged all 13 real and fixed all 13. The main ones:
+  (1) C-3 was not blind: its family codes ran in chart order, so the first 277 were the
+  families with a working competency; now a seeded shuffle, and C-3 is its own step-2
+  workbook, as instrument C sheet C-0 orders ("Sebelum C-1"). (2) 12 working
+  competencies appeared twice on the reviewers' DACUM tab, once as a task and once under
+  "ditahan dari daftar kerja hanya karena terlalu umum", which is false for them. (3)
+  ".NET" written as "NET" escaped the tool check. (5)/(13) The package could be frozen
+  from a theme audit of other inputs, or with unreadable employer groups. (7) Short links,
+  bare domains and phone numbers of common shapes were neither masked nor caught.
+  (8) A hard-skill unit shared by several competencies was credited to the first only.
+  (10) A theme whose evidence passes both bars but that no working competency carries was
+  called "not recommended from this corpus", blaming the corpus for a loss in the chain;
+  a fifth verdict, `didukung_korpus_hilang_di_rantai`, now says so. (11) Verbatim phrases
+  left the computer with the sentence switch off; now a phrase is shown only if it occurs
+  in at least 2 employer/template groups.
+- **Versions after the fixes (registered):** `dacum-chart-v2`, `theme-audit-v2`,
+  `leak-check-v2`, `review-package-v2`; the registry has 153 entries, 75 of them starting
+  values (`python -m governance.config_registry --check`: up to date). The new switches:
+  `chain_loss_verdict`, `require_employer_groups`, `c3_name`, `min_phrase_groups`,
+  `allow_unique_phrases`, `--show-system-status-c3`, `allow_verbatim_sentences`. Two
+  fixes have no switch back, because the old behaviour was a defect (crediting a shared
+  unit to one carrier; listing a chart task again as a general duty).
+- **DACUM chart (`dacum-chart-v2`, 0.6 s):** 467 tasks in 277 duty areas under 31
+  okupasi (13 official, 18 community); areas with 1/2/3/4 tasks: 148/82/33/14; 56 areas
+  also sit under another okupasi; 450 tasks have a written statement, 17 do not; 367
+  tasks are under a community okupasi; 259 distinct duty names, 29 areas share 11 names;
+  13 working competencies are marked too general and appear once, as tasks; 118 general
+  duties listed apart. Five statements name their own tool, all of them rule statements
+  ("Deliver Linux", "Perform Linux Development", "Maintain Ansible playbooks", "Maintain
+  NET applications", "Develop NET applications"); no written statement does (v1 had
+  reported 3 written ones).
+  Note on EXP-051: its "130 general duties" is the dashboard's list, which by the
+  researcher's decision of 2026-11-23 also shows review candidates whose statement is
+  marked too general; 130 − 12 = 118 is the same list without the tasks already on the
+  chart. That EXP-051 line is correct for the dashboard and was not changed.
+- **Theme audit (`theme-audit-v2`, 48 s), on the developer's rehearsal list of 9
+  themes:** denominator 18,667 postings (Indonesia 5,667, ASEAN 5,000, OECD 8,000); bar
+  94 postings and 10 employer groups; employer-group coverage 1.0. Verdicts: 7 supported
+  as work, 2 only as a tool (Python, Kubernetes), 0 lost in the chain, 0 weak, 0 not
+  detected. Python: named in 6,830 postings, in tool/knowledge phrases in 6,624, listed
+  beside 89 working competencies; its hard-skill phrases (254 postings) are carried by no
+  working competency (195 units outside every family, 105 in non-working competencies).
+  Kubernetes: 2,663 / 2,535 / beside 33; hard-skill phrases in 156 postings, carried by 9
+  competencies, none of which names it. The list is NOT the study's: the study's list
+  needs sources the researcher names and must be registered before the run it audits.
+- **Package `GLADI-2026-12-03c` (`review-package-v2`, local, gitignored under
+  `DATA/competency/review_packages/`):** freeze 1.1 s, sheets 10.2 s, manifest hash
+  `db2c59d1dd8e5108`. C-3: 317 families (277 with a working competency, 40 others); C-1/C-2:
+  120 statements (C3 42, C4 8, C5 24, C6 46); C-4: 238 items for 33 okupasi (17 with the
+  full 10); 585 competency codes, 277 duty-area codes. Six workbooks (step 2 and step 3
+  for each of three reviewers); cells checked per reviewer: 674 (step 2), 15,937 (step
+  3). Masked per reviewer: 8 employer names; 0 ids, internal codes, links, e-mail or
+  phones. Employer names known for 520 of the 536 postings shown (0.9701; bar 0.90).
+  Phrases withheld under the default rule, per reviewer: C-1 evidence 333 of 600 (252
+  from one posting only); C-3 members 2,620 of 3,752 (2,294); C-3 names, parts withheld
+  113 of 959 (41); DACUM tab 1,384 of 2,690 (999). 26 of the 317 C-3 families show no
+  member; 88 of the 317 names have a part withheld. Blindness: the first 277 shuffled
+  codes hold 241 chart families and the last 40 hold 36; the 16 families not "sahih" sit
+  at positions 21 to 313; no family code appears in step 3. The wider link pattern masks
+  links in 4,222 pool sentences.
+  Earlier packages of the same day stay in that folder as written (the code writes once
+  and never deletes): `GLADI-2026-12-03` (v1, C-3 not blind; manifest `46f35fbf65090093`)
+  and `GLADI-2026-12-03b` (29 SKKNI codes falsely masked as phone numbers in C-2).
+- **Tests (fix step, then the full sweep of the same evening, see below):**
+  test_review_forms 5/5, test_leak_check 11/11, test_dacum 10/10, test_themes 14/14,
+  test_review_package 22/22, test_dashboard_v3 21/21, test_competency 89/89,
+  test_formulate 49/49, test_future 37/37, test_config_registry 6/6,
+  test_reference_coverage 16/16, test_reference_spektrum 11/11, test_legacy_boundary 6/6,
+  test_public_repo_hygiene 2/2. Full sweep afterwards (every `tests/test_*.py`;
+  test_annotation_server under `.venv`; git on PATH): 38 suites, 947 tests, all passing,
+  no traceback printed; the six pytest-style files print nothing, as documented.
+- **Limits:** nobody has opened the six workbooks in Excel; the validated instruments
+  are Word forms and the package writes Excel. Reading the filled workbooks back (design
+  step 8) is not built, so nothing yet enforces that step 3 is handed out only after C-3
+  comes back. Duty-area names are English and not unique. The leak check cannot find an
+  employer named in another posting's sentence, a brand that is not the recorded name,
+  or a person's name, so a person must read each package before it leaves; a bare
+  two-part domain without a path ("rekaan.org") is not masked, because technology names
+  have that shape; one common-word employer name over-masks one SKKNI title. The
+  class-aware ranking for C-4 is not built (the sheets print "belum tersedia"). The new
+  modules are not yet named in `docs/IMPLEMENTATION_PLAN.md`.
+- **Decisions left to the researcher:** which sources the study's theme list uses;
+  how a C-3 family is named (grouping label, the default, or main work); the item
+  counts (C-3 working list + 40, C-1/C-2 120, C-4 top 10 per okupasi); the mapping from
+  coverage status to the C-2 box; whether unique phrases or whole sentences may be shown;
+  Excel or Word sheets; the line in the implementation plan; what to do with the 5 rule
+  statements that name a tool; whether the two older packages are deleted.
+- **Cost:** $0 (no paid model call; the chain was not run).
+
+---
+
+## EXP-058 — The code that enforces the three registered rules, and the dashboards reworded
+
+- **Date / status:** 2026-12-03 night to 2026-12-04 early morning · DEVELOPMENT (code
+  only; no gold-standard data exist, no figure was read, no model call). Two background
+  agents, one per item, on separate folders; the lead read the diffs, checked the claims
+  below independently and ran the full sweep.
+- **Interruption:** the enforcement agent stopped at 23:5x on the subscription's 5-hour
+  usage limit ("resets 2am (Asia/Jakarta)"); it was resumed after the reset with its
+  context intact and re-checked the files it had changed before going on (the researcher:
+  "auto resume whenever limit resets"). Her question whether the $100 monthly API credit
+  can carry Claude Code past a limit was checked against Anthropic's documentation: it
+  cannot (the subscriber-credit page lists "Doesn't cover | Claude Code").
+- **Enforcement code (new):** `gold_standard/enlargement.py` (`enlargement-v2`; CLI
+  `early`, `later`, `declare`, `--record`; append-only log
+  `DATA/gold_standard/splits/enlargement_log.jsonl`, not created), `gold_standard/main_gate.py`
+  (`main-gate-v1`; CLI `plan`, `second-reading`, `added-reading`, `merge`; log
+  `DATA/gold_standard/gate2/gate2_log.jsonl`, not created), `governance/holdback.py`
+  (`holdback-v1`; CLI `status`, `open --receipt`; log `DATA/holdback/open_log.jsonl`, not
+  created). Changed: `gold_standard/gate.py` (a second rule beside `pilot-gate-v1`, chosen
+  by split: `pilot_100` → pilot, `main_*` → main; a re-annotation split, `practice_10` and
+  unknown names are refused; the pilot rule's behaviour and thresholds are unchanged),
+  `gold_standard/iaa.py` (shared bootstrap intervals for PABAK and for token-level Fleiss'
+  kappa resampling whole sentences, per-tag token kappa and span F1, per-batch figures,
+  a `bootstrap` settings block in every report, `--batch-size` 300),
+  `gold_standard/after_annotation.py` (picks the rule by split; Gate 2 NOT READY writes the
+  gate file and stops before any figure is shown), `gold_standard/calibration.py`,
+  `gold_standard/split.py` + `split_registry.json` (three frozen entries
+  `ENLARGE_V2_EARLY`, `ENLARGE_V2_LATER`, `ENLARGE_V2_ORDER`; the five old entries' hashes
+  unchanged and pinned; switch `ENLARGEMENT_RULE`, `v1` gives back `ENLARGE_R1/R2`),
+  `gold_standard/__init__.py` (60 and 1.5), and the hold-back guard in
+  `gold_standard/build_pool.py`, `competency/pipeline.py` (`pool_sentences`, `zone_filter`,
+  the ensemble sample; count in `report.json` under `holdback`), `competency/temporal.py`,
+  `competency/endtoend.py`, `competency/robustness.py` (new `window` comparison, refused
+  before the opening). Every value is a parameter whose default is the registered number;
+  this study's registration refuses other values, and an institution names its own
+  registration to set its own (the framework rule). Gate 2 lines can be raised only by a
+  dated `LineRaise` before the main annotation starts; a lower or equal line is refused.
+- **Checks by the lead:** the three registration files are unchanged since 2026-12-03
+  22:23–22:24 (mtime); the tests read the numbers from the registration text itself
+  (`test_the_numbers_in_the_code_and_the_registration_are_identical` in test_enlargement
+  and test_main_gate, `test_the_dates_in_the_code_and_the_registration_are_identical` in
+  test_holdback). Hold-back on the real local data, run by the lead
+  (`python -m governance.holdback status`, counts only): sentence pool 18,667 postings, 0
+  withheld; posting keys 85,740, 0 withheld (1 undated, development by its collection
+  date); raw registry first sightings 226,333, 0 withheld (1,836 undated, all first
+  collected before 2027-01-01). So the guard changes no current output.
+- **Registry:** 31 rows added (gold standard 18, a new area "Temporal hold-back" 13), 4 of
+  them starting values; 184 entries in all, 79 starting values; `--check` up to date.
+- **Dashboards reworded (`dashboard_v3/`, display text only):** about 190 visible strings
+  in six files rewritten as natural, formal Indonesian (her rule of 2026-12-03); technical
+  details in captions "Keterangan teknis: …"; the method's terms kept as printed, with a
+  gloss; display-only helpers for stored codes (`code_text`, `blocker_text`); no stored
+  value, key, import, data flow or test changed; "Sah untuk dirilis" still unticked by
+  default (checked by the lead). One label changed meaning: the framework tab's count
+  "Kandidat tinjauan" counted the whole working list and is now "Daftar kerja", which is
+  what it counts under `contract-v3`. Rendered headless on the invented fixture and on
+  draft `2026-0-draf13` (no exception). Pinned strings left as they are: "Bobot
+  persistensi = …", "Sebelum run: …", the English "DRAFT" / "ENGINEERING RUN" notices
+  (now after an Indonesian explanation), admin page names, the term-map tab name.
+- **Tests:** new test_enlargement 15/15, test_main_gate 19/19, test_holdback 14/14. Full
+  sweep by the lead after both items (every `tests/test_*.py`; test_annotation_server
+  under `.venv`; git on PATH): 41 suites, 995 tests, all passing, no traceback; the six
+  pytest-style files print nothing, as documented.
+- **Limits:** the pre-approval chain (`preprocess_jobs_pipeline.py`,
+  `scripts/run_full_v2_pipeline.py`) is not guarded (not touched, by rule), so it must not
+  be run on postings collected from 2027-01-01 on. The pool builder's guard was tested
+  only on a fixture (the pool was not rebuilt); `--holdback-window` was never used in a
+  real competency run. No command draws the re-annotation batch as a collector split yet
+  (`plan` gives the ids and the name). The after-annotation command no longer reads the
+  practice split (it never was evidence).
+- **Open points for the researcher:** (1) Gate 2 when a lower bound cannot be computed:
+  the registration names no verdict; default NOT MET (a parameter; the pilot rule uses
+  MIDDLE for its undefined case). (2) Hold-back details set as starting values: a
+  posting counts by its date as written or its UTC date; postings dated after the window
+  are withheld until the opening; an undated posting with no collection date is held
+  back; an opening later than July 2027 is allowed but marked. (3) The dashboards' number
+  format stays "18,667" / "0.85"; Indonesian usage would be "18.667" / "0,85". (4) The
+  dashboard wording itself, eleven points listed by the rewording agent (for example
+  "meragukan" for borderline, "keterpautan pernyataan pada bukti" for grounding).
+  Settled by the registered text, not asked: the later enlargement reading counts only
+  the adjudicated train and dev parts (§3 step 4: the test part stays sealed).
+- **Cost:** $0.
+
+---
+
+## EXP-059 — Competency classes and the class-aware priority score: built, reviewed twice, fixed; nothing in the default order changes
+
+- **Date / status:** 2026-12-04, 02:40 to about 03:50 · ENGINEERING. All numbers are from
+  run `e0_pool_all_v17` (extractor E0, unmeasured; the postings collected so far) and are
+  not findings.
+- **Question:** the proposal promises "pemeringkatan sadar-golongan" (Tabel 1.2): core
+  technical work, engineering process, supporting skills and other signals told apart
+  BEFORE priority is set, and a priority score of seven components (§3.6.5) judged
+  against instrument C sheet C-4 with NDCG@K and P@K, with ablations (Tabel 3.14). None
+  of it existed (audit EXP-051). Can it be built beside today's order, from a finished
+  run's files, without changing anything she has decided?
+- **How:** workflow `wf_dc87c17b-cf8` (script `build-promised-item`, implementer → code
+  review and method review in parallel → fix; Claude Opus 5.5 at extra-high effort, as
+  she asked on 2026-12-03); full result saved as
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/classes_ranking_build_and_reviews.json`.
+  Built on the design spec's recommended defaults; the plan and the registration are her
+  decisions, so the implementer wrote them as a draft only.
+- **Built (new, untracked):** `competency/classes.py` (`classes-v1`: one class per
+  competency, teknis_inti / proses_rekayasa / sinyal_lain, from its own hard-skill phrases
+  against the DRAFT term list `competency/classes/process_terms_v1.tsv`, 115 rows, 85
+  English and 30 Indonesian, sources in `SOURCES.md`; proses_rekayasa when at least half of
+  its postings name an active term, a quarter to a half marked `golongan_campuran`; facets
+  planning/method, review, documentation, version control, coordination ON, testing,
+  deployment, maintenance OFF, each a switch whose effect is reported; two lists that are
+  never competencies: "pendukung" (soft-skill and work-behaviour TERMS with postings,
+  share and lift) and "sinyal lain" (held-back general duties, support-process families,
+  and experience/credential requirements, empty until D1–D3 run in the chain)),
+  `competency/priority.py` (`class-priority-v1`: the seven components of §3.6.5, each with
+  a named basis: prevalence = share of the Indonesian postings, source support = employer
+  or template groups, evidence quality, grounding, coherence, future lift, expert
+  acceptance (never in the `model_only` score); percentiles inside a class × status cell;
+  forms `demand_product` and `weighted_sum`, each `model_only` and `with_experts`; status
+  always first, then score, then postings, then id), `competency/rank_metrics.py` and
+  `competency/ranking_ablation.py` (`ranking-ablation-v1`: Jaccard@K, entries and exits,
+  rank shift, Kendall's tau, NDCG@K and P@K tested on hand-made lists only; inert
+  components reported as inert; reference format `c4-reference-v1` with a provenance
+  block; a synthetic reference refused beside a real run), `dashboard_v3/classes_view.py`
+  (public tab "Golongan & prioritas", shown only when a profile has class data, default
+  order the profile's own rank; admin page "Pemeringkatan per golongan"), the draft
+  `docs/experiments/drafts/PREREG_priority_score_DRAFT.md` ("DRAFT, NOT REGISTERED", 40
+  settings each with a [TO DECIDE] row, a section "As a step of the framework", the
+  proposed plan rows in Appendix A), suites test_classes 19, test_priority 23,
+  test_ranking_ablation 13. Changed: `competency/delta.py` (`priority_order(order=…)`,
+  default `"persistence"` = the old order), `competency/pipeline.py` (`--classes`, off by
+  default), `competency/profile.py` (carries the class fields only when the side files
+  exist and refuses a stale one), registry (199 entries, 92 starting values), README,
+  `framework_methods.json` and the regenerated `docs/FRAMEWORK_METHODS.md`.
+- **Reviews:** code review "sound with fixes", 6 findings (3 should-fix, 3 notes); method
+  review "sound with fixes", 10 findings (5 should-fix, 5 notes). All 8 should-fix
+  findings were fixed: (1) a competency without its own demand figure was scored on its
+  other parts and could rank second; now it is unscored and last in its status (switch
+  `missing_demand`); (2) the one flat list put all core competencies of every status
+  before the process ones, so status no longer came first; now status first across
+  classes (0 inversions on v17, was 1); (3) the freshness check ignored the term list,
+  the evidence and the configuration; now all are checksummed; (4) the four-class reading
+  was written as settled; it is now open question 1; (5) sprint-planning and Scrum
+  families were shown as non-competencies although §2.7 names "perencanaan sprint"; now
+  labelled as excluded by the reused cluster audit, not by the class rule (3 of 11 would
+  be process); (6) the default form was called demand-led but at weight 1.0 is a plain
+  product in which the other parts weigh as much as demand; renamed `demand_product` and
+  described as it is; (7) the draft lacked the tie rule and several bases; completed, and
+  its proposal line numbers corrected and checked by a test; (8) the term list's sources:
+  only 15 of 115 rows quote a source word for word (89 are the developer's renderings, 11
+  the developer's own readings); re-cited where a source did not say what it was cited
+  for, and the counts are stated truly and held by a test.
+- **Default order unchanged (checked by the implementer, and by the lead
+  independently):** the 19 files of run v17 that existed before are byte-identical;
+  `report.json` keys unchanged; a profile rebuilt in the scratchpad has the same order,
+  rank and rank_v2 for all 972 recommendations; the lead's own check:
+  `delta.priority_order` on v17's `competencies.json` gives exactly the rank order of
+  draft `2026-0-draf13` (972 of 972). `docs/IMPLEMENTATION_PLAN.md` (mtime 2026-11-18) and
+  every registered PREREG are untouched; KKNI appears in the new score code only in
+  comments that say it never enters.
+- **Numbers (ENGINEERING, v17, side files only):** classes (2.4 s): of 972 competencies 816
+  teknis inti, 38 proses rekayasa, 118 sinyal lain, 24 mixed; of the 467 on the working
+  list 449 teknis inti and 18 proses rekayasa (9 mixed); with every facet on, 113 would be
+  proses rekayasa. Facet switches on the working list: testing +46, deployment +14,
+  maintenance +40, planning off −4, review off −5, documentation off −9, version control
+  and coordination 0. Lists: 99 supporting terms, 118 general duties, 11 support-process
+  families. Priority (0.6 s): 854 scored, no missing or imputed component, prevalence on
+  the Indonesian basis, future label "tidak tercantum" for all (the WEF table is
+  unchecked). Ablation (1.0 s): grounding and the future lift are inert in both classes;
+  source support repeats demand (Spearman 0.97); at weight 1.0 the teknis inti Top-10
+  shares 2 of 10 with the demand order (Jaccard@10 0.1111, Kendall's tau 0.6644 against
+  the demand order); without prevalence Jaccard@10 0.1111, tau 0.5204. No NDCG or P@K on
+  real data (no C-4 answers exist).
+- **Tests:** test_classes 19/19, test_priority 23/23, test_ranking_ablation 13/13,
+  test_dashboard_v3 23/23 (was 21). Full sweep by the lead afterwards (every
+  `tests/test_*.py`; test_annotation_server under `.venv`; git on PATH): 44 suites, 1,052
+  tests, all passing, no traceback; the six pytest-style files print nothing, as
+  documented.
+- **Limits:** the class is assigned per competency after grouping, while §3.3.1
+  classifies the evidence before grouping (a reading, stated in the draft); the term
+  list is the developer's draft with one published source still to be chosen; the
+  Indonesian rows are untested on real text and no second person has read a sample of
+  class labels; the verb row "review" also reaches requirement and specification review
+  ("Review system specifications", 10 postings), which §2.7 places in the core; the
+  switch that would let a coherent process family become a competency is not built (it
+  changes group statuses, so the chain); no C-1 loader for expert acceptance; the
+  run-level ablations ("tanpa taxonomy linking", "P3-tanpa-persistensi") not computed;
+  the C-4 packet export not built (it waits for her choice of cells).
+- **Decisions left to the researcher:** 17 questions in the draft, each with the
+  developer's recommendation; the ones that come first: the four-class reading (supporting
+  TERMS and "other signals" as lists beside the two competency classes, in writing for the
+  promotors, because sheet C-4 was validated with one column for all four); a narrow or
+  wide process class and one published source for the boundary; the score's form and how
+  much the other components may move demand (recommended `demand_product` at 0.5);
+  equal weights until the promotors set them; register the draft before any C-4 answer is
+  read. The class-aware score never becomes the default order before that.
+- **Cost:** $0 (no paid model call; the chain was not run).
+
+---
+
+## EXP-060 — The future-relevance table checked against the WEF report: evidence for each row, and a checking sheet for the researcher
+
+- **Date / status:** 2026-12-04, about 04:00 to 04:30 · DEVELOPMENT (reading of a
+  published report; no code changed, no model call, nothing orders). The table
+  `competency/future/external_prior_v1.tsv` is unchanged; no row is marked checked.
+- **Question:** the 24 rows of the draft future-relevance table were carried over from the
+  pre-approval `future_domains.csv` with hand-set names and scores (EXP-052). Twelve cite
+  the WEF *Future of Jobs Report 2025*. What does the report itself say for each row?
+- **How:** one read-only agent searched the report's text
+  (`DATA/reference_sources/wef_future_of_jobs_2025.txt`, extracted from the PDF she supplied
+  on 2026-12-03, 290 pages with page markers) and wrote the evidence to
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/wef_row_evidence.json`. The
+  lead checked every quote with a separate script: 47 of 47 quotes occur on the page given
+  (whitespace normalised; the lead's first script reported 47 failures because its page
+  split was wrong, corrected before any conclusion), and all 26 net-increase figures
+  of Figure 3.4 occur on PDF page 37. The sheet was made by
+  `make_wef_check_sheet.py` (same folder) as
+  `competency/future/LEMBAR_PERIKSA_external_prior_v1.xlsx` (sheets Petunjuk, Periksa,
+  Ukuran, Belum tercakup, Indonesia; formal Indonesian; a Ya/Tidak column, a decision list
+  and a note column per row). `competency/future/SOURCES.md` points to it.
+- **What the report says (to be confirmed by her in the PDF):** the report uses 26 skills
+  of the WEF Global Skills Taxonomy (Table A2, p. 101); its technology skills are five (AI
+  and big data; Design and user experience; Networks and cybersecurity; Programming;
+  Technological literacy). Of the 12 rows citing WEF: 2 match exactly (WEF03 "Networks and
+  cybersecurity", net increase 70; WEF08 "Technological literacy", 68); 6 partly (WEF01 and
+  WEF02 are both "AI and big data", 87, so both would count one figure twice; WEF06 is
+  "Environmental stewardship", 53, an attitude in the taxonomy; MCK04 is two skills,
+  Analytical thinking 55 and Creative thinking 66; MCK05 is two, Resilience, flexibility and
+  agility 66 and Curiosity and lifelong learning 61); not report skills: WEF04 (the word
+  "cloud" does not occur in the 290 pages), WEF05 ("platform" does not occur; e-commerce only
+  as a job role), WEF07 (human-machine collaboration is a mode of task delivery, not a
+  skill), DEC01 (declining job roles only), DEC03 (no support; Programming rises, 27). Rows
+  of other sources that the report could carry: ONET03 ("Design and user experience", 45),
+  MCK03 (Leadership and social influence, Talent management, 58 each), partly ONET01
+  (Programming, 27). Thirteen report skills are covered by no row (Systems thinking 51 …
+  Manual dexterity, endurance and precision −24).
+- **Which figure:** Figure 3.4 "Skills on the rise, 2025-2030" (p. 37) is the only change
+  measure printed for all 26 skills globally ("Skills are ranked based on net increase,
+  which is the difference between the share of employers that consider a skill category
+  to be increasing in use and those that consider it to be decreasing in use."). It can be
+  negative, so the registered starting rule (figure ÷ 100, kept in 0..1) would make a
+  negative value 0. The share of employers expecting an increase is printed only per
+  industry (Figure 3.5, top 10) and in country, region and industry profiles (top 5).
+  Indonesia's profile (pp. 150–151) gives figures for its top 5 skills only (AI and big data
+  100%, Creative thinking 77%, Technological literacy 71%, Networks and cybersecurity 71%,
+  Analytical thinking 64%, read as shares, not net figures). Choosing the figure is hers.
+- **Limits:** in the text extraction the skill names and the numbers of Figures 3.3 and 3.4
+  are separate lists; they were paired by order and checked against the report's own
+  sentences, but a few should be confirmed in the PDF. The report disagrees with itself
+  twice (Programming net +27 in Figure 3.4 but "remains stable" on p. 43; Manual dexterity
+  −24 in the figure but "24% … foreseeing a decrease" in the text). Some figures print no
+  numbers in the text (2.2, 2.3, 3.6, 3.7, B3.1). Page numbers are PDF pages.
+- **Cost:** $0.
+
+## EXP-061 — The operating model, the service protocol, the user guide and the decision register (draft, switches off)
+
+- **Date / status:** 2026-12-04 · DEVELOPMENT (code and documents; no chain run, no model
+  call, no network, nothing committed). Last of the six promised items of the proposal
+  audit (EXP-051). Workflow `wf_13cadd46-1bc` (build, then an independent code review and
+  method review, then a fixing round), with the script `build-promised-item-wf_db416216-eb9.js`;
+  full result in
+  `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/operating_model_build_and_reviews.json`.
+- **Question:** the proposal promises an operating model for the framework as a service:
+  who runs it, who decides at each human decision point (Tabel 3.3, H1–H6, each leaving an
+  artefact), the release cycle (3.3.7: "misalnya per semester"), and a user guide. What can
+  be built before the Define interviews have said who the operator should be?
+- **What was built (all new files untracked):**
+  - `governance/operating_model.json` (`operating-model-v1`): the one source of three
+    Indonesian documents, generated by `governance/operating_model.py`:
+    `docs/operasi/MODEL_OPERASIONAL.md` (598 lines), `PROTOKOL_LAYANAN.md` (666; SOP-1 to
+    SOP-8 and a trouble table) and `PANDUAN_PENGGUNA.md` (221). Each carries the label
+    "Rancangan awal, menunggu hasil wawancara". `check` fails if a document differs from the
+    JSON; `figures` checks every figure against its source, and the 14 figures backed by a
+    quotation against the number in the quotation.
+  - `governance/decisions.py` (`decision-record-v1`): an append-only decision register
+    (`DATA/governance/decisions.jsonl`, not yet created) with a checksum chain, date
+    checks, and a "head" (the number of records plus the SHA-256 of the last line) so that
+    a removed last line or a full rewrite is found by `verify --expect-head`.
+  - Nine roles (one new: `PENELITI_DOMAIN`, Tabel 3.3's "Anotator/peneliti domain"). Who
+    decides H1–H6, the expert review, Gate 1 and a new source is taken from the proposal
+    ("decided" in the registry, with its source). Who decides the corpus declaration,
+    stability, release and Gates 2–4 is left open with its options, and in either option an
+    operator alone is refused.
+  - Five switches, all off: `pipeline_reads_register` (the chain reads the three study facts
+    from the register: `competency.pipeline --facts-from`, refused while off),
+    `require_release_record` (publishing needs a RILIS record), `admin_register_page`
+    (read-only page `dashboard_v3/register_view.py`), and two with no feature built
+    (`admin_starts_free_run`, `guide_tab_in_public_dashboard`; a test fails if either is
+    turned on). A switch is on only when it is set with a recorded decision. Nine settings
+    (release cycle, operator seat, hosting, maintainer, where users open the dashboard,
+    posting sentences shown, guide during the user tasks, rating role clarity, tasks T1/T5/T6)
+    are empty.
+  - Changed: `competency/profile.py` (`build(..., require_release_record=False,
+    decisions_file=None)`; the register head enters a released profile's identity when the
+    switch is on), `competency/pipeline.py` (`facts_for_run`), `dashboard_v3/admin.py`,
+    `governance/config_registry.py`, `competency/framework_methods.json`, `.gitignore` (adds
+    `docs/operasi/` while the draft label stands: the repository is public and the Define
+    interviews run to the end of December 2026). Proposed plan rows:
+    `docs/experiments/drafts/OPERATING_MODEL_plan_rows_DRAFT.md` (the plan itself is not edited).
+  - Suites: `test_operating_model` 32, `test_decisions` 20; `test_dashboard_v3` 23.
+- **Reviews:** code review 9 findings, method review 14; 13 were should-fix and all 13 were
+  fixed, each with a test. Among them: the checksum chain alone could not see a removed last
+  line (now the head); the switches were declared but not wired (now wired, one rule); a
+  quoted figure was only checked for its quote, not its value; dates were not checked; the
+  first version let the operator decide on the corpus and the release; table pages were cited
+  from the section's start page (Tabel 3.3 is on p. 91, not 86); the documents could have
+  been committed while informants are still being interviewed.
+- **The lead's own checks:** a scratch profile built from run `e0_pool_all_v17` with every
+  switch off has the same 972 ids, order, `rank` and `rank_v2` as draft `2026-0-draf13`; it
+  differs only by side files written after draft 13 (classes, Spektrum/CP coverage).
+  `docs/IMPLEMENTATION_PLAN.md` is unchanged (mtime 2026-11-18 22:26); no file in the
+  instruments folder was added or changed. `python -m governance.operating_model check`: up
+  to date; `python -m governance.config_registry --check`: up to date. All five switches are
+  `false` and all nine settings empty in the JSON; no register file exists. The documents
+  write every open choice as "belum diputuskan" with its options and pick none. The lead
+  corrected one line of `docs/HANDOFF.md` that the build found: it said to register the
+  local annotation stack in pilot mode, which would have started a second pilot collector
+  beside the hosted one.
+- **Numbers:** registry 227 entries: 114 starting values, 53 by design, 35 registered,
+  25 decided. Full sweep: 46 suites, 1,104 of 1,104 tests pass (the six pytest-style suites
+  print nothing, as documented in `CLAUDE.md` §3).
+- **Decisions left to the researcher** (each with the developer's recommendation in the
+  result file and in the chat of 4 December): who decides the corpus declaration, stability
+  and release (recommended: the scientific lead, the operator only as recorder); who passes
+  Gates 2–4 (the scientific lead, as for Gate 1); whether the scientific lead is the promotor,
+  one code per promotor; whether she fills the new role "peneliti domain"; release cycle
+  (recommended: monthly collection, a release every semester); operator seat (after the
+  interviews); hosting (a private link with an access code, the corpus on the operator's
+  computer); maintainer after the study (outside the claim, with a list of needs); where
+  experts and trial users open the dashboard (an accompanied session on her computer);
+  posting sentences outside accompanied sessions (short phrase and count only); the guide
+  during the usability tasks (not before or during, so SUS items 4 and 10 are not biased);
+  rating role clarity and workload (no new items, recorded as a limit, unless the promotors
+  want the evidence); tasks T1, T5, T6 (build the three missing features before the trial
+  rather than change the validated sheet C-7b); a free run from the admin page (keep the
+  command line, record the difference from 3.3.7); the guide as a public tab (after the
+  trial); the register kept local (codes only, its head copied into this log with each
+  decision); when the three built switches go on (together, with the first real decision);
+  committing the item (all of it together, after the interviews).
+- **Not built:** the two switches without a feature; reading back filled workbooks (EXP-057).
+  The H1 "records" cell of Lampiran A is a snapshot of 3 December (practice annotation done,
+  hosted collector empty) and must be updated when the pilot starts.
+- **Limits:** the documents are the developer's draft from the proposal and the instruments,
+  written before the Define interviews; roles, the scientific-lead reading and every empty
+  setting are design assumptions or open choices, not findings. Nobody outside the
+  developer has read them. Nothing was tested with a user.
+- **Cost:** $0.
+- **Her answers (2026-12-04, later the same morning), recorded in
+  `governance/operating_model.json` and the regenerated documents:** (1) who declares the
+  corpus valid: "i'm thinking of developing an instrument that will validate the corpus,
+  the validators will be three persons". Recorded as a third option of `KORPUS_VALID`
+  (three validators judge the corpus with an instrument she will develop, and the scientific
+  lead records the decision from their judgment), still "belum diputuskan"; stability and
+  release were not answered and stay open. (2) Gates 2–4: the scientific lead, as for
+  Gate 1 (now "decided", source her answer). (3) The scientific lead is the promotors "and
+  me": the promotors and the researcher, each with an own code. (4) She fills
+  "peneliti domain". Registry 227 entries, 111 starting values (was 114).
+  `test_operating_model` 32/32, `test_decisions` 20/20, `test_config_registry` 6/6,
+  `test_dashboard_v3` 23/23. Open from (1): the corpus-validation instrument is new (not in
+  the validated v3.0 set) and would itself need validating before its judgment can decide.
+
+## EXP-062 — Her answers (4) and (6) of 3 December built: a participation verb before a named activity is read on the activity's level; an adjective that names a kind of work names the object (`deterministic-v2.4`)
+
+- **Date / status:** 2026-12-04 · DEVELOPMENT (rules and tests), then ENGINEERING (run v19
+  and draft 14, below; run v18 was a fault and is superseded). Her go: "i think my RAM is
+  free".
+- **Question:** her answers of 3 December (EXP-049, "The researcher's answers to the six
+  questions"): (4) "mendukung user acceptance testing" becomes a competency on the level of
+  its activity; (6) an adjective that names a kind of work counts as naming the object, as in
+  "continuous integration". In run v17, 13 rule statements were held on "Support …" only
+  because the activity is on another level than the part (`support` and `mendukung` are on
+  *apply* in the verb table, a developer-set row): "Support testing" (404 postings), "Support
+  design" (73), "Support User Acceptance Testing" (34), "Support system design" (32),
+  "Support System Integration Testing" (31), "Support root-cause analysis" (11) and seven
+  smaller ones.
+- **Why the rule is in the phrase reader, not in the statement:** a part is cut from its
+  family by the level of each phrase's verb (`structure.split_by_level`). Changing only the
+  statement's level would have made a second "Perform System Integration Testing" on C5 in
+  a family whose postings already test (443 of 470). The reader already reads "perform code
+  reviews" through its noun (the light verb is wording, the noun's verb sets the level);
+  the general rule is that a participation verb is read the same way when the activity after
+  it names what is worked on. Then the phrase counts with its family's level of that
+  activity, and the grouping and the statement follow the same reading.
+- **Built (`competency/statement.py`, rule method `deterministic-v2.4`):**
+  - `ReadingConfig.participation_verb_reads_as_light` (on): `read_phrase` reads a phrase
+    whose only verbs are participation (or light) verbs as `light+deverbal` when the noun of
+    the activity names its object by `_activity_and_named_object` and both name the same
+    activity noun; otherwise the phrase is read exactly as in v2.3 (the careful side). The
+    statement builder no longer counts such a phrase's participation verb. Its count is in
+    the run report (`reading_rules_that_acted`, "a participation verb before an activity
+    that names its object is read as a light verb").
+  - `ReadingConfig.kind_adjective_names_the_object` (on), word lists
+    `named-object-words-v2`: an adjective right against the activity (English: just
+    before it; Indonesian: just after it) names its kind, unless it is a quality word
+    (`qualifiers.QUALITY_TERMS`, `_QUALITY_ID`), a vague or general modifier
+    (`VAGUE_MODIFIERS`, `structure._GENERAL_MODIFIERS`, `_PLAIN_ADJECTIVES`), a manner word
+    (-ly, `_NO_OBJECT_WORDS`) or one of 19 manner adjectives added in v2 (`proactive`,
+    `rigorous`, `detailed`, `improved`, …). "berkelanjutan" names a kind only right after
+    the activity ("integrasi berkelanjutan"). Count in the run report: "an adjective that
+    names a kind of work names the object".
+  - `_work_behind_participation` (the statement's fallback path) records a bare activity as
+    bare before comparing levels when the first switch is on, so "Support testing" now says
+    why it is held (no named object), not "another level".
+  - All switches off is v2.3 (`LEGACY_READING` lists both). Registry regenerated (the
+    switches are in "phrase reader settings").
+- **Checked on phrases (the reader alone):** read on the activity's level: "support user
+  acceptance testing" (test, C5), "Support root-cause analysis" (analyse, C4), "mendukung
+  pengujian penerimaan pengguna" (menguji), "support continuous integration" and
+  "mendukung integrasi berkelanjutan" (integrate), "support automated testing", "support
+  functional testing". Kept on the participation verb (general duties): "support testing",
+  "support deployment", "mendukung implementasi", "support timely delivery", "support
+  smooth integration", "support proactive monitoring", "support detailed analysis" (first
+  draft read it as a kind; "detailed" added to the manner list), "support production
+  systems" (support as a service, her answer (5)), "support the implementation".
+- **Known costs:** "end-to-end testing" does not count ("end-to-end" is a registered vague
+  modifier); a mixed phrase with an Indonesian verb and an English noun followed by an
+  Indonesian word ("mendukung deployment aplikasi") is not read as an activity by the
+  reader (unchanged; its statement path of v2.2 handles it); an adjective outside the lists
+  that only says how well ("successful" is listed, others may not be) would count as a kind.
+- **Run v18 (`e0_pool_all_v18`, 08:42–08:54): a FAULT, superseded by v19, not to be
+  cited.** Against v17: 973 competencies (972), working list 471 (467), summed demand of
+  the working list 34,222 (33,761), held back as too general 171 (176). The rule acted on
+  444 units (424 postings, 253 phrases); the kind-adjective rule on 17 units (17 postings,
+  11 phrases). Participation report: evidence rewritten 2, read as light 0, kept 47,
+  declined for naming no object 10, declined for another level 1. The intended effects
+  were there: "Perform User Acceptance Testing" (C5) 4 → 34 postings, "Test integrations"
+  (C5) 443 → 463, "Analyse root causes" (C4) 108 → 115; "Support testing" (391), "Support
+  design" and "Support coding" stayed held, now with the note "names no object". **But the
+  grouping changed too, and it should not have.** The grouping's work reader
+  (`grouping.WorkReader`) uses the same phrase reader to find the one work a phrase names;
+  with the new reading, the object of "support incident management" became "incident"
+  instead of "incident management", so such phrases were keyed on the noun in front of the
+  activity. Two families changed because of that: (a) "Perform incident management"
+  (9 postings, on the working list in v17, her answer (3) example) was lost: its phrases
+  moved to a work "incident" and the part of `cluster_h0389` for "management" fell below
+  the split minimum; (b) the data-analysis family (`cluster_h0399`, held back in v17)
+  merged into data development (`cluster_h0213`), which then gave "Analyse data" (254),
+  "Monitor data quality" (206) and "Interpret data" (12) with employer text among their
+  postings. Neither is what her answers asked for: (4) and (6) are about the verb and the
+  level of a phrase, not about which work it names.
+- **Repair (before run v19):** the grouping keeps reading a phrase's object as written.
+  `WorkReader` holds a second reading setting, `_object_reading`, which is the run's
+  reading with `participation_verb_reads_as_light` off, and `_object_words` uses it; the
+  verb and the level still come from the full v2.4 reading. So the work keys of
+  participation phrases are those of v2.3, and only their verb and level change. A test
+  holds it: the work reader's object reading of "support incident management", "Support
+  user acceptance testing" and "support continuous integration" equals v2.3's.
+- **Run v19 (`e0_pool_all_v19`, 08:56–09:08, same command as v17:
+  `python -m competency.pipeline e0 --all --tag e0_pool_all_v19 --allow-unverified-reference
+  --classes`), ENGINEERING.** Same evidence as v17 (400,592 units from 18,667 postings);
+  610 groups (486 sahih, 111 perlu dipecah, 13 penampung). Against v17:
+  - 972 competencies (972), 971 with the same id; working list 468 (467), summed demand of
+    the working list 33,802 (33,761); by level C2 1, C3 166, C4 36, C5 88 (87), C6 177;
+    held back as too general 171 (176). Statements still on a participation verb: 47 (52).
+  - The rule acted on the same 444 units (424 postings, 253 phrases) as in v18; the
+    kind-adjective rule on 17 units (17 postings, 11 phrases).
+  - **The two faults of v18 are gone:** "Perform incident management" (9, working list)
+    and the other four parts of `cluster_h0389` are as in v17; the data-development family
+    (`cluster_h0213`, four parts) and the data-analysis family (`cluster_h0399`, nine parts)
+    are identical to v17 in statement, postings and status.
+  - **What her answers changed (the intended effects):** "Perform User Acceptance Testing"
+    (C5) 4 → 34 postings (its only blocker is `okupasi_unmapped`, as before; the part it
+    came from, "Support User Acceptance Testing" (34) on C3, is now "Facilitate User
+    Acceptance Testing" (4)); "Test integrations" (C5) 443 → 463 (from "Support System
+    Integration Testing" (31) on C3, which leaves "Manage system integration testing" (8),
+    now on the working list: in v17 it was held as too general); "Analyse root causes" (C4)
+    108 → 115 (from "Support root-cause analysis" (11), which leaves "Perform analyses" (4));
+    "Develop proposals" (C6) 41 → 45 and "Support proposal development" (5) is gone;
+    "Perform data validation" (C5, 5) joined the working list (from "Implement data
+    validation", 33 → 30); "Perform data migration" (31) is now "Migrate data" (29): the
+    phrases "support data migration" no longer go through the participation rewrite of
+    v2.2, so the statement takes the verb most phrases name. "Implement API testing" (C3)
+    left the working list (5 → 4 postings, below the minimum of 5; one phrase moved to "Test
+    API" on C5, 42 → 43). One new small part: "Test data migration projects" (C5, 2).
+  - Still held on "support", now with the reason "names no object": "Support testing"
+    (404 → 391), "Support design" (73), "Support system design" (32 → 31; "system" is a
+    general noun, v2.3), "Support product development" (12), "Support engineering" (6 → 5),
+    "Support research" (4), "Support coding" (3). One is still held for "another level": a
+    "Support development of <a named product>" (4), where the noun names a product, not a
+    kind of work.
+  - Robustness against v17 (`robustness_v17_vs_v19.json`, `robustness-v2`): 970 paired;
+    every v17 working-list item found, 466 of 467 still on the list (0.9979); top 25 / 50 /
+    100 overlap 1.0; Spearman of shares over 466 candidate pairs 0.9997.
+- **Statements (formulation v6, carried from v17):** `python -m competency.formulate --run
+  DATA/competency/runs/e0_pool_all_v19 --all --out formulated --carry-from
+  DATA/competency/runs/e0_pool_all_v17 --carry-refused --max-usd 0.25 --mark-max-usd 0.05
+  --confirm-max-usd 0.02`. 444 carried over, 24 written again (those whose evidence
+  changed); 449 of 468 accepted (v17: 450 of 467), so 19 working-list items have no
+  statement (17). Newly refused: "Manage system integration testing" (8), "Deliver system
+  designs" (7; accepted in v17), "Perform data validation" (5). Marked not work: 27 (27).
+  Calls: writer `openai/gpt-5.4-mini` 34, marker `qwen/qwen3.8-flash` 35, confirmation 4;
+  **cost $0.1189** provider-reported ($0.0940 + $0.0231 + $0.0018); not stopped by a cap.
+  The rewritten statements vary in quality, as the writer does: better "Melakukan
+  pengelolaan proses insiden" (was "Melakukan incident management"), "Melaksanakan pengujian
+  integrasi" (was "... integrasi program"); worse "Mengintegrasikan automated tests dalam
+  CI/CD" (was "Mengintegrasikan pengujian otomatis ke dalam alur CI/CD"; the English-word
+  check is uneven, known), "Melaksanakan pemeliharaan basis data" (was "Memelihara basis
+  data"), "Melakukan pemeliharaan automations", "Mendesain arsitektur dan desain sistem".
+  Not repaired; listed for her reading of draft 14.
+- **Side files of v19:** `coverage_spektrum_cp.json` (rerun after formulate,
+  `--allow-unverified`), `ranking_ablation.json` (no reference: sheet C-4 not filled),
+  DACUM chart (`dacum`: 116 general duties, 12 working items marked too general, 258 duty
+  names), theme audit (`themes`); `classes.json`, `class_priority.json`,
+  `future_relevance.json`, `by_stratum.json` from the run itself (`--classes`).
+- **Draft `2026-0-draf14`** (`competency.profile.build`, previous draft 13): 972
+  recommendations, 468 `eksploratif_menunggu_korpus`, 504 `eksploratif`; statement method
+  `deterministic-v2.4`; built without a stale side file. Changelog against draft 13: up 1
+  ("Manage system integration testing", no longer too general), down 1 ("Execute automated
+  API tests", now below 5 postings), in 2 ("Perform data validation", "Test data migration
+  projects"), out 2 ("Support proposal development", "Improve the verification and
+  validation process", whose evidence went to the part on its activity's level). Rank:
+  the top 10, 25 and 100 are the same sets as in draft 13, top 50 shares 49; 26 items moved
+  5 places or more, among them "Perform User Acceptance Testing" 767 → 517 and "Perform data
+  validation" 932 → 454.
+- **Limits:** an ENGINEERING run on the postings collected so far, from an extractor not yet
+  measured against the gold standard; nothing here is a finding. The participation and
+  kind-adjective word lists are the developer's (`named-object-words-v2`), not reviewed by
+  anyone else; no adversarial review of v2.4 was run. The grouping keys a participation
+  phrase on its object as written (the v2.3 grouping, unchanged); only the phrase's verb and
+  level follow the new reading.
+- **Tests:** `test_competency` 90/90 (one new test with the reader, a family through
+  `split_by_level`, the switches off and the fallback note; the test of EXP-049 now lists
+  "continuous integration" and "automated deployment" as named and "proactive monitoring",
+  "detailed analysis", "improved deployment" as bare); the version pins in
+  `test_competency` and `test_grouping_split_merge` say v2.4. Full sweep before run v18:
+  46 suites, 1,105 of 1,105. After the grouping repair the same test also holds the work
+  reader's object reading (still 90 tests). Full sweep after draft 14: 1,104 of 1,105; the
+  one failure was `test_operating_model.test_figures_equal_their_sources`, because the
+  operating model quotes this log's spending total, which this entry raised; the two
+  figures (`spend_total` 12.0590, `spend_upper` 12.6373) were updated, the documents and the
+  registry regenerated, and `test_operating_model` 32/32, `test_config_registry` 6/6,
+  `test_dashboard_v3` 23/23 pass. The operating model's other figures still name run v17,
+  which they describe; they were not moved to v19.
+
+## EXP-063 — Annotator AI's practice answers checked against the guideline
+
+- **Date / status:** 2026-12-09 · CALIBRATION MATERIAL (practice split `practice_10`, the
+  real collector; no model call). Practice sentences are not part of the pilot or of the
+  gold standard; nothing here is evidence and no stored annotation was changed.
+- **Data:** the researcher's admin export `annotations_practice_10_2026-12-09.zip`
+  (`practice_10_AI.json`, `events.csv`, `progress.json`; kept in her Downloads folder,
+  not in the repo). Annotator AI saved the 10 sentences on 2026-12-07 and 2026-12-08
+  (first save 13:11 UTC on the 7th, last 08:37 UTC on the 8th; 29 save events).
+- **Checked against:** guideline B v3.0 (AG-RPL-LIMA-v3.0) §3.1, §3.2, §4.1–4.5, §5,
+  rules 6.1–6.10, §7.8, §7.15, §9, §11, §12, and Adendum 1 (rule 6.11). The developer
+  read the answers; the readings marked "debatable" below are the developer's and are
+  for the calibration session to settle, not an answer key.
+- **Numbers:** relevance 7 RELEVANT, 3 NON_RELEVANT; has_5tag YA on 6 sentences, of
+  which 4 have no span at all (sentences 3, 4, 6, 7 in sample order); 4 spans in total
+  (sentence 8: SS + SH; sentence 10: SH + TT).
+- **Why the four YA sentences have no spans:** the page saves once per added span. Each
+  of the four was saved once before the final burst (the navigation save of relevance
+  and has_5tag), while sentence 8 was saved 4 times and sentence 10 twice. The final
+  burst (all 10 re-saved within 3 s at 08:37) is a new browser session re-sending what
+  the server already held; it kept the spans of sentences 8 and 10. So spans were never
+  added to sentences 3, 4, 6 and 7; nothing was lost by the page. The page shows a
+  small grey caption ("Anda menjawab has_5tag YA. Silakan tandai span-nya …") when YA
+  has no span; it did not stop the annotator.
+- **Clear departures from the guideline:** (a) YA without spans, four times (§3.3:
+  every entity of a YA sentence is recorded as a span). (b) Sentence 10: the tools are
+  one TT span "C++, Visual Studio, or JetBrains"; rule 6.5 and §12 example 5 make each
+  list item its own span, and the span stops before "IDEs" (6.4). (c) Sentence 8: the
+  SS span runs from "work closely" to the end of the sentence (194 characters), so it
+  takes in the SH span "deliver scalable, production-ready solutions" and two more
+  actions; rule 6.1 (shortest span that keeps the meaning) and 6.5, and the overlap has
+  no OVERLAP_POTENTIAL flag or parent_span_id (6.9). The SH span itself and the 6.11
+  span "Creating, compiling, and debugging programs" follow the rules.
+- **Agreeing with the guideline:** sentence 2 (RELEVANT, TIDAK, OUT_OF_SCHEMA for study
+  programme and location; §7.8, §12 example 7), sentence 5 (benefits; NON_RELEVANT,
+  §3.1), sentence 1 (company and role pitch; NON_RELEVANT is defensible).
+- **Debatable, for calibration:** sentence 9 ("individu yang berkompeten dan
+  bersemangat"): NON_RELEVANT, or RELEVANT with "bersemangat" as WB (§4.5); sentence 4:
+  "Komunikatif" (adjective form, communication ability: SS by §5 question 4, WB by the
+  §4.2 rule of thumb; AMBIGUOUS_LABEL), and whether "percaya diri" inside the appearance
+  bracket is WB; sentence 3: "work autonomously" (SS "mengelola diri" or WB), "take
+  initiative" (close to "proaktif", WB); sentence 6: activity and product nouns of UI/UX
+  work after a general verb ("wireframes", "prototypes", "design systems"): SH, KN, or
+  no tag; the guideline has no example (GUIDELINE_GAP); sentence 7: "Own the end-to-end
+  development process" as SH, against "ownership mindset" as WB in §7.15.
+- **Limits:** one annotator, ten sentences; the developer's reading of the debatable
+  items is one reading. The annotator saved before the fuller SS/WB help went on the
+  page (commit 4bba16f, 2026-12-09).
+
+---
+
+## EXP-064 — Warning signs that a posting may not be genuine: first counts, the faults found in them, and two repairs before the manual check
+
+- **Date / status:** 2026-12-10 · ENGINEERING (flags only; no model call, no cost). Her
+  agreement of 2026-12-09: "i agree for manual checks and flags warning signs". Nothing
+  is removed and nothing downstream reads the flags (`tests/test_warning_signs.py`).
+- **Rule:** `governance/warning_signs.py`, four signs, one switch each: `no_employer`
+  (company field empty, a placeholder such as "Private Advertiser", or "<recruiter>
+  client"), `personal_email` (gmail, yahoo, proton … in the e-mail field or the text),
+  `chat_application` (a WhatsApp/Telegram link; a chat app within 6 words after an
+  application word; an Indonesian mobile number), `payment_request` (a fee or deposit
+  in a sentence with no negation, notice or disclaimer). Computed in
+  `python -m governance.corpus_profile build` (`corpus-profile-v2`) on the text the
+  hold-back guard lets a development read see (none is withheld yet).
+- **Data:** all 86,302 eligible postings of ladder `20261209T165817Z` (EXP-065), all
+  checked (`eligible_checked` 86,302).
+- **Counts on the eligible postings (from `DATA/corpus_profile/manifest.json`):**
+
+  | Version | no_employer | personal_email | chat_application | payment_request | any sign |
+  |---|---|---|---|---|---|
+  | `warning-signs-v1` | 1,518 | 56 | 219 | 166 | 1,946 |
+  | `warning-signs-v1.1` | 1,518 | 56 | 51 | 25 | 1,647 |
+  | `warning-signs-v1.2` (current) | 1,518 | 56 | 51 | 10 | 1,632 |
+
+  v1.2 by stratum (Indonesia 6,280 / ASEAN 12,568 / OECD 67,454 eligible): no_employer
+  356 / 197 / 965; personal_email 1 / 26 / 29; chat_application 41 / 9 / 1;
+  payment_request 4 / 0 / 6; any sign 402 / 232 / 998. By code: no_employer empty 1,276,
+  placeholder 115, client placeholder 127; chat_application app named 43, mobile number
+  6, link 2. By portal: any sign on 1,286 of 81,755 Indeed postings, 345 of 1,903
+  Jobstreet, 1 of 61 Google, and none on Glassdoor (1,021), Glints (907), LinkedIn (263),
+  Kemnaker (227), Kalibrr (112) and Kitalulus (53), all of which give text and a named
+  employer.
+- **Faults found by reading masked matches** (`python -m governance.warning_signs probe
+  14`; no address, number or company shown), repaired before any posting was drawn
+  for the manual check; what a sign means did not change:
+  - v1 → v1.1: "application fee" had no word end ("mobile application feel" matched;
+    any "… feedback" after such a word would too); "wa" inside an address
+    ("@…wa.gov") read as WhatsApp; the application word and the app could stand in
+    different sentences or across a heading; a bare "applications" (a developer's
+    "mobile applications (… WhatsApp)") counted as applying; notices worded "neither …
+    nor … charge" and "fake application fees" read as requests; 0-prefixed office
+    numbers in Dutch, Thai and Vietnamese postings read as Indonesian mobiles (a
+    0-prefixed number now counts only in a posting for Indonesia; +62 anywhere). The
+    repairs together took chat_application from 219 to 51 and payment_request from 166
+    to 25; how much each repair contributed was not measured.
+  - v1.1 → v1.2: all 25 fee matches were read. 7 are as designed (5 × visa fees "the
+    responsibility of the successful candidate"; 2 × "interview fee IDR …", possibly a
+    freelance interviewer's pay; for the reader to judge). 15 asked the candidate for
+    nothing and were general kinds of text: 8 clauses on recruitment agencies' placement
+    fees, 4 professional registration fees the employer pays, 3 fraud notices ("induce
+    you to pay a fee", "apabila anda diminta membayar … agar diabaikan"). 3 stay as known
+    false hits, because a rule for them would be a patch for this corpus: a
+    coworking-space description (2) and a duty ("refunds, processing fees").
+  - The 14 chat matches read in v1.1 were as designed (recruiters giving a WhatsApp
+    number or link; one course advert with a mobile number).
+- **Speed and robustness (same day):** the first v1 profile build never finished: the
+  word-window pattern had overlapping character classes and backtracked exponentially
+  on long descriptions. Disjoint classes plus cheap substring tests first: 10.3 s → 3.09
+  s per 3,000 postings. Empty parquet cells (pandas NA) crashed the e-mail reading; now
+  read as empty text. A test checks a hostile 32,000-character text in under a second.
+- **Tests:** `test_warning_signs` 11/11 (with every trap case above),
+  `test_corpus_profile` 15/15, `test_genuineness_check` 7/7, `test_config_registry` 6/6.
+- **Limits:** the precision of each sign is unknown until the manual check
+  (`PREREG_posting_genuineness_check.md`) is read; the word lists were written and
+  repaired while reading masked matches of the same eligible postings from which the
+  sample is drawn, so the precision the check measures for the flagged part is
+  optimistic. `no_employer` counts an empty company field, which on some portals may be
+  a field the adapter did not fill, not a hidden employer. A sign is not a judgement:
+  recruiters often name no client, and a genuine vacancy can ask for a WhatsApp message.
+
+---
+
+## EXP-065 — The December collection round for Indonesia (first sessions)
+
+- **Date / status:** 2026-12-09, 16:14 to 16:58 UTC · ENGINEERING (corpus
+  accumulation; no model call, no cost). Run by `python -m acquisition.monthly run --go`
+  on the sources' due date (her decision of 2026-11-29), query plan
+  `monthly-roster-v1/202612`, look-back `hours_old` 794 (Indeed, Glints) and 793
+  (Kemnaker, Kitalulus). Glints sessions s2 to s4 rest 24 hours between sessions and are
+  run on the following days; this entry covers the first session of each platform.
+- **Batches** (`DATA/corpus_raw/`, from each `manifest.json`):
+
+  | Batch | Queries | Failed | Zero-row | Rows | Unique postings | New to the corpus | Of these eligible |
+  |---|---|---|---|---|---|---|---|
+  | `batch-202612-indeed-id` | 84 | 0 | 8 | 2,476 | 1,080 | 1,075 | 260 |
+  | `batch-202612-glints-id-s1` | 25 | 0 | 0 | 750 | 369 | 298 | 196 |
+  | `batch-202612-kemnaker-id` | 28 | 0 | 6 | 398 | 339 | 142 | 86 |
+  | `batch-202612-kitalulus-id` | 84 | 0 | 56 | 197 | 82 | 76 | 20 |
+  | **total** | | | | 3,821 | | 1,591 | 562 |
+
+  "New to the corpus" = first sighting in a December batch (registry, earliest
+  acquisition time); "eligible" = `eligible` in the ladder's record flags. A posting
+  seen before keeps its first batch (still open, not new demand).
+- **Ladder** `20261209T165817Z` (`results/corpus_audits/governance_ladder_20261209T165817Z.json`):
+  N_raw 300,115; valid metadata 276,512; unique exact 205,049; unique near-exact
+  177,520; unique 171,588; domain 88,607; **N_eligible 86,302** (85,018 without the
+  conditional platforms). By stratum: Indonesia **6,280** (5,718 before the round; +562,
+  equal to the sum of the new eligible postings above), ASEAN 12,568, OECD 67,454. Every
+  country in the coverage gate passes its floor of 1,000; Indonesia remains below the
+  proposal's 10,000.
+- **Checks (runbook `ACQUISITION_CADENCE.md` §4 step 6):** every batch contributed
+  eligible postings; no query failed; Kitalulus returned no row for 56 of its 84
+  queries, against 54 of 84 in the November round (the platform lists few IT postings
+  for the narrower terms; not a fault). Glints s1's `date_posted` reaches back to
+  2023-02-02 (old postings still listed); the ladder's date window decides on them.
+- **Limits:** Glints s2 to s4 not yet collected (due from 2026-12-10 23:02 local time).
+  Counts are of the postings collected so far, not of a finished corpus.
+- **Glints s2 (added 2026-12-11):** the daily run of 2026-12-11 09:07 did not fire, so
+  the session was started by hand at about 18:41 local time with `acquisition.monthly
+  run --go` (due since 2026-12-10 23:02; roster limits unchanged). `batch-202612-glints-id-s2`:
+  25 queries, 750 raw rows, 399 unique records, 0 failed queries, finished 19:05.
+  Ladder `20261211T120600Z`: N_raw 300,865; valid metadata 277,262; unique 171,824;
+  domain 88,722; **N_eligible 86,417** (85,133 without the conditional platforms);
+  Indonesia **6,395** (+115 since `20261209T165817Z`). Glints s3 and s4 rest until
+  2026-12-12 19:05; the round's closing entry follows after s4.
+
+## EXP-066 — What taking LinkedIn out would cost (for the draft decision K13)
+
+- **Date / status:** 2026-12-11 · REHEARSAL (counts and two in-memory draws; nothing
+  written to `DATA/`, no model call, no cost). Asked by the researcher ("yes, draft it",
+  2026-12-11) after LinkedIn did not answer her request for permission. The decision is
+  a DRAFT: `docs/corpus/drafts/K13_DRAF_mengeluarkan_LinkedIn.md`; nothing is excluded.
+- **Question:** how much of the corpus, the pool, the pilot and the future main sample
+  comes from LinkedIn, and does the main sample still meet its quotas without it?
+- **Code built for it (switched off):** `governance/source_exclusions.py`
+  (`source-exclusions-v1`) and its register `governance/configs/source_exclusions.json`
+  (LinkedIn, K13, status `draft`). An entry acts only as `agreed` with a date and who
+  agreed. It is read by `acquisition/run_batch.py` (refuses the source before any
+  query), `governance/ladder.py` (governance 1.1.0: not eligible; ladder key
+  `N_excluded_by_source_decision`, report block `source_exclusions`, flags column
+  `source_excluded`), `governance/corpus_profile.py` (outcome `sumber_dikecualikan`)
+  and `gold_standard/sample.py` (main draw only; pilot and practice never redrawn; main
+  manifest block `source_exclusions`). `tests/test_source_exclusions.py` 10/10.
+- **Raw batches** (`DATA/corpus_raw/*/records.parquet`): `batch-000` holds 19,491
+  LinkedIn rows (Indonesia 1,832, ASEAN 1,304, OECD 16,355; collected 2025-11-29 to
+  2025-12-05), none with a description; the source audit's "±10,5 ribu" is out of date.
+  `batch-002c` (2026-10-29, under K1) holds 600 rows, 397 unique postings, 525 rows
+  with a description.
+- **Eligible** (`record_flags_20261209T165817Z.parquet`): 263 LinkedIn postings, all
+  `batch-002c`, all Indonesia (238 English, 25 Indonesian): 4.2% of Indonesia's 6,280.
+  Without them Indonesia has 6,017. ASEAN and OECD unchanged.
+- **Pool** (`sentence_pool.parquet`, 2026-11-16): 235 LinkedIn postings, 5,974 of
+  662,248 sentences (0.9%), all Indonesia. `pilot_100`: 2 LinkedIn sentences (Indonesia,
+  English postings); `practice_10`: none. Glassdoor, not part of K13: 1,021 eligible
+  (OECD), 128 pool postings, 6,010 sentences, 5 pilot and 2 practice sentences.
+- **Main draw, simulated twice in memory** (seed and rules of `gold_standard.sample`,
+  `MAIN_N` 1,200, group cap, pilot and practice groups quarantined; the on-disk pilot
+  was first checked to equal today's pilot draw). Without the exclusion: 1,200 sentences,
+  Indonesia/ASEAN/OECD 540/240/420, Indonesian or mixed in Indonesia 326 (60.4%, design
+  minimum 60%), **15 LinkedIn sentences**, 1,146 postings. With LinkedIn excluded:
+  1,200, 540/240/420, 326 (60.4%), 0 LinkedIn, 1,141 postings; 160 candidate sentences
+  from 95 postings removed; 770 of the 1,200 sentences are the same as in the first draw
+  (a different candidate frame reshuffles the seeded draw).
+- **Found on the way, not caused by K13:** in both draws ASEAN has 0 Indonesian or
+  mixed sentences against its design minimum of 30% (`MIN_LOCAL_LANG_SHARE`, a design
+  value, not registered). The ASEAN pool holds 67 such sentences within the language and
+  length filters; all 67 sit in leakage groups that touch a pilot or practice posting, so
+  the quarantine removes every one.
+- **Public exposure:** the pre-purge history (backup bundle of 2026-11-17) was searched;
+  the per-row data files that were once in git name Indeed as their source, and their
+  "linkedin" matches are an employer name or posting text. The three `DATA/preprocessing`
+  CSVs that hold batch-000's LinkedIn rows were never committed.
+- **Limits:** the main sample is not drawn; the simulation uses the pool of 2026-11-16,
+  which does not hold the December round. Counts are of the postings collected so far.
+
+---
+
+## EXP-067 — Annotator AV's practice answers checked against the guideline
+
+- **Date / status:** 2026-12-11 · CALIBRATION MATERIAL (practice split `practice_10`,
+  the hosted collector; no model call). Practice sentences are not part of the pilot or
+  of the gold standard; nothing here is evidence and no stored annotation was changed.
+- **Data:** the admin export fetched by the developer from the hosted collector on
+  2026-12-11 (`GET /admin/export?split=practice_10`, admin code read from the local
+  token file, nothing printed), kept outside the repo in
+  `D:\Downloads\annotations_practice_10_2026-12-11\` (`practice_10_AV.json`,
+  `practice_10_AI.json`, `events.csv`, `progress.json`). AV saved the 10 sentences on
+  2026-12-11 between 10:50:30 and 11:03:57 UTC (37 saves; sentence 10 eleven times),
+  about 80 seconds a sentence. AI's record is unchanged since 2026-12-08.
+- **Checked against:** guideline B v3.0 (AG-RPL-LIMA-v3.0) §3.1, §3.2, §4.1–4.5, §5,
+  rules 6.1–6.10, §7.8, §7.15, the worked examples of §12, and Adendum 1 (rule 6.11),
+  read from the .docx files. Sentence numbers are the sample order, as in EXP-063.
+- **Numbers:** relevance 7 RELEVANT, 3 NON_RELEVANT; has_5tag YA 4 (sentences 7–10),
+  TIDAK 3 (1, 2, 5), **unanswered 3 (3, 4, 6), all three with spans**; 26 spans
+  (WB 7, SS 7, KN 6, SH 3, TT 3); OVERLAP_POTENTIAL on the 5 spans of sentence 10; no
+  AMBIGUOUS_LABEL and no sentence-level flag anywhere. Same relevance as AI on 8 of 10
+  (differ on 2 and 9); descriptive only, practice sentences are not scored.
+- **Clear departures from the guideline:**
+  (a) has_5tag left blank on sentences 3, 4 and 6, which have 5, 5 and 3 spans (§3.2;
+  checklist "Penanda has_5tag telah diisi"). The page showed its warning "Pertanyaan
+  has_5tag belum dijawab"; a blank is stored as blank and counts as "not answered" in
+  the agreement step. This is the mirror of AI's fault (YA without spans).
+  (b) Sentence 2 (study programme and location requirements) NON_RELEVANT; §3.1 counts
+  education among requirements, and §7.8 with §12 example 7 give RELEVANT, has_5tag
+  TIDAK, OUT_OF_SCHEMA.
+  (c) Sentence 10: the SKILL_HARD span runs on to "…using C++, Visual Studio, or
+  JetBrains IDEs"; rule 6.8, Adendum 1 ("nama teknologi tetap dipisahkan dari
+  tindakan") and §12 example 6 ("Write unit tests" without "using Jest") end it at
+  "programs". The three TOOL_TECHNOLOGY spans are right (6.5), and the OVERLAP_POTENTIAL
+  flags with a parent are the right mechanism, but here the overlap exists only because
+  the SKILL_HARD span is too long. KNOWLEDGE "programs" is not a concept to be
+  understood (§5 question 3).
+  (d) Sentence 8: "work closely with product managers, UX designers, and backend
+  engineers" is not marked; §12 example 3 marks the near-identical "Collaborate
+  effectively with product, QA, and design teams" as one SKILL_SOFT span.
+  (e) Sentence 7: SKILL_HARD "end-to-end development process" drops its verb "Own"
+  (rule 6.2: the verb stays when it is part of the ability); "research experiments" and
+  "production code" as KNOWLEDGE are the two ends of the process, not concepts to be
+  understood (§5 question 3).
+  (f) Sentence 9: SKILL_SOFT "mendukung pertumbuhan perusahaan secara berkelanjutan":
+  the subject of "mendukung" is "pengembangan teknologi informasi", so it says what the
+  technology will do, not an ability asked of the candidate (§4.2 definition).
+- **Agreeing with the guideline:** sentences 1 and 5 (company pitch, benefits:
+  NON_RELEVANT, §3.1); sentence 8's SKILL_HARD "deliver scalable, production-ready
+  solutions" and SKILL_SOFT "mentoring junior team members"; sentence 10's list split
+  (6.5) and its start at "Creating" without "Experience and/or education must include"
+  (6.3, 6.11); sentence 3's "manage multiple priorities" as SKILL_SOFT (§4.2
+  "mengelola kegiatan kerjanya").
+- **Debatable, for calibration:** sentence 3 "Independent" WB, "Collaborative" SS,
+  "work autonomously" and "take initiative" WB (the adjective rule of thumb against §4.5's
+  exception and the §5 order; see the researcher's question of 2026-12-10); sentence 4
+  "handal dalam public speaking" (is "handal dalam" an opening phrase, 6.3?), "mampu
+  berinteraksi dengan klien" unmarked, "rapi, profesional, percaya diri" inside the
+  appearance bracket, no OUT_OF_SCHEMA for sex, marital status and appearance (the flag
+  is "bila perlu"); sentence 6: KNOWLEDGE for three of the seven listed items
+  ("wireframes", "high-fidelity UI", "design systems", not "prototypes", "user flow",
+  "validation", "developer handoff"): the label is the GUIDELINE_GAP of EXP-063, the
+  partial list is a consistency point; sentence 8 "driving engineering best practices"
+  SS (leading) or SH; sentence 9 RELEVANT with "bersemangat" WB (AI: NON_RELEVANT).
+- **Limits:** one annotator, ten sentences; "debatable" items are the developer's
+  reading and are not an answer key. AV worked after the fuller SS/WB help went on the
+  page (commit 4bba16f, 2026-12-09).
+- **Reset (2026-12-11, about 19:05 local):** at the researcher's request ("clear the AV
+  practice data so he can practice from scratch again"), AV's 10 practice rows were
+  deleted on the hosted collector, so AV can redo the practice on the page with the span
+  reminders and the illustrated guide (commit 43052a9). Nothing else changed: AI's 10
+  practice rows stay, the 80 save events stay, and one event
+  `practice_reset_by_researcher` records the reset (81 events after). The collector held
+  no pilot or main answers. The answers analysed above are kept twice: the full database
+  copy taken just before
+  (`D:\Projects\_skill-extraction-ops\backups\collector_2026-12-11_before_AV_practice_reset.sqlite`,
+  also on the collector's volume) and the export of the same morning
+  (`D:\Downloads\annotations_practice_10_2026-12-11\`). A second AV practice, if analysed,
+  is a new entry, not a change to this one.
+
+## EXP-068 — Dictionary versions 4 and 5: O*NET 31.0 and ESCO v1.2.1 from the local downloads
+
+- **Date / status:** 2026-12-11 · DEVELOPMENT. Free: no model, no network.
+- **Why:** the researcher's taxonomy downloads (`docs/skill-taxonomy/`, local only) showed
+  that the dictionaries in use rest on O*NET 30.2 (v2) and on an ESCO version that was
+  never recorded, because v3 read ESCO through its web service on one day (EXP-021). She
+  agreed on 2026-12-11 to build new versions from her files. Nothing old was changed: v1,
+  v2 and v3 keep their hashes (a test pins all five).
+- **Sources:** O*NET 31.0 Database, August 2026 release, file *Software Skills*
+  (`software_skills.csv`, 31,821 rows; SHA-256 `6aabb96b…`), USDOL/ETA, CC BY 4.0. ESCO
+  v1.2.1, download "classification - en - csv" (`skills_en.csv` SHA-256 `d03b10ef…`,
+  `broaderRelationsSkillPillar_en.csv` `56b70f48…`, `skillGroups_en.csv` `644b68a1…`),
+  European Commission. The full hashes are in each version's `SOURCES.md`.
+- **Method:**
+  - `v4` = v1 + O*NET 31.0 (`fivetag/build_lexicon_v4.py`). Same filter and same rewriting
+    rules as v2: the builder imports v2's rule functions, it does not copy them. Only the
+    reader is new, because 31.0 names the file and its columns differently ("Workplace
+    Example", "Element Name" in place of "Example", "Commodity Title").
+  - `v5` = v4 + the ICT branch of ESCO v1.2.1 (`fivetag/build_lexicon_v5.py`): every
+    concept directly under a group of ISCED-F 061, sorted by v3's rule functions
+    (imported), plus three added rules, each a switch (see "First trial").
+  - Each pair was compared with `python -m fivetag.compare_lexicons` under E0 rules
+    `e0-rules-v3`: on the three development sets, and on the pool sample of seed 7 (20,021
+    sentences of 581 postings, read through the hold-back guard: 18,667 postings read,
+    none withheld).
+- **What the sources changed:**
+  - O*NET: 199 names pass the filter in 31.0 (194 in 30.2); 170 entries added to v1 (165
+    in v2). Technology entries: 416 in v2, 421 in v4. Three entries of v2 are gone
+    (InVision, Magellan Firmware, React Redux); eight are new (Microsoft Power Platform,
+    Power Platform, Microsoft Playwright, Google Looker Analytics, Looker Analytics, REST
+    Assured, Autodesk Navisworks, NavisWorks Jetstream).
+  - ESCO: 355 concepts (50 computer use, 126 database and network, 163 software
+    development, 16 residual) against the 295 of the November reading; 292 are in both, 63
+    are new, 3 are gone. 182 technology entries and 203 knowledge terms added (v3: 232 and
+    150). The alternative labels differ a great deal between the two readings: 72
+    technology entries of v3 are not in v5, almost all old version names from
+    alternative labels ("Php 5.3", "SQL Server 2008", "Adobe Photoshop CS4").
+- **First trial, with v3's rules only, and what it showed** (built in a scratch folder,
+  never in the repo): 203 technology entries and 206 knowledge terms. The development
+  sets changed (conformance 132 to 133 spans, SkillSpan batch 2 121 to 122): both new
+  spans were the knowledge term "web services" matched inside "Amazon Web Services". On
+  the pool sample 17 of the 228 new spans were that term (at least 3 of them inside the
+  product name); "adobe creative suite", which v1.2.1 writes in lower case, was sorted as
+  knowledge (4 hits); and v1.2.1 carries alternative labels that describe a use of a
+  product ("COBOL applications", "coding in Angular", "MATLAB algorithms": 24 such entries;
+  the November reading had none among its 163), one of which took the place of "COBOL" in a
+  sentence. Three rules were added to `build_lexicon_v5.py`, each a field of `Rules`; all
+  off gives v3's rules back (a test holds it):
+  - `alt_label_must_be_a_name`: an alternative label is taken only when it starts with its
+    name and does not end in a common word (24 entries dropped);
+  - `vendor_led_title_is_product`: a common-noun title that starts with a vendor name of
+    v2's list is a technology (2 entries moved: adobe creative suite, Oracle Application
+    Development Framework);
+  - `stoplist_bars_knowledge_terms`: v2's stoplist also bars knowledge terms (1 entry:
+    "web services").
+- **Result, v2 against v4:** no change on the three development sets (same spans: 132,
+  61, 121). Pool sample: technology spans 5,495 and 5,499; sentences with a technology
+  2,641 and 2,646; the other four tags identical. Six spans only under v4 ("power
+  platform" 5, "microsoft power platform" 1), two only under v2 ("invision").
+- **Result, v3 against v5:** no change on the three development sets. Pool sample:
+  knowledge spans 1,181 and 1,376 (+195, 16.5%), sentences with a knowledge span 1,022 and
+  1,172; technology spans 5,513 and 5,526 (+13); hard skill, soft skill and work behaviour
+  identical (4,457; 1,913; 925). 210 spans only under v5, 2 only under v3. Most frequent
+  new spans: machine learning 84, data engineering 34, computer vision 19, operating
+  systems 18, deep learning 13, data analytics 12, power platform 5, knowledge base 5,
+  adobe creative suite 4, quantum computing 4, VB.NET 3.
+- **Versions:** v4 SHA-256 `117b1d8f5e6251c2…`, v5 `ce520a6849bf6f2c…` (both in
+  `docs/CONFIG_REGISTRY.md`). No default moved: `fivetag` loads v1, the competency chain
+  v2, the time analysis and the future weight v3. Run v19 and profile draft 14 stay on v2
+  and v3. The readers of v3's tables can read v5's (`temporal.esco_parents("v5")`,
+  `future.category_index("v5")`; a test holds it).
+- **Files:** `fivetag/lexicons/v4/`, `fivetag/lexicons/v5/` (with `SOURCES.md`,
+  `ONET_DERIVATION.tsv`, `ESCO_DERIVATION.tsv`, `ESCO_ICT.tsv`);
+  `DATA/fivetag/lexicon_compare/v2_v4.json`, `v3_v5.json` (local);
+  `tests/test_lexicon_versions.py` (18 tests).
+- **Limits:**
+  - The new hits were read by the developer only (about 40 contexts); there is no
+    precision estimate. "Data Engineering" is sometimes a team's name ("partner with Data
+    Engineering"), not a field of knowledge.
+  - The three added rules and the sorting rule are the developer's; no expert has read
+    `ESCO_DERIVATION.tsv`. The first trial was read on the same pool sample the result is
+    reported on, so the result is optimistic for v5 in the way EXP-021 was for v3.
+  - v4 and v5 change nothing until a run is started with them. Whether the next run and
+    the confirmatory runs use them is the researcher's decision; a run on v5 will find
+    more knowledge terms than run v19 did, so its figures are not comparable with v19's
+    without saying so.
+  - In v4 and v5 the column `onet_commodity_title` of `ONET_DERIVATION.tsv` holds the
+    O*NET 31.0 element name; `competency/grouping.py` and `competency/structure.py` still
+    read v2's table by a fixed path and were not changed.
+  - `docs/FRAMEWORK_METHODS.md` still describes v1 to v3 only.
+- **Decision (2026-12-11, late evening):** after reading the result above and an
+  explanation of what the versions would change, the researcher decided to use them:
+  "alright lets use the dictionary". Built the same evening:
+  - One value, `competency.CHAIN_LEXICON = "v5"`, is now read by every step of the chain
+    that names a dictionary: the rule extractor of a run (`pipeline --lexicon`, `endtoend`,
+    `temporal.run_pool`), the O*NET classes of the tools (`grouping`, `structure`), the
+    technology names the phrase reader treats as names (`structure._tool_words`, until now
+    the union of v2 and v3), the ESCO parent groups (`temporal.esco_parents`) and the
+    category links of the future weight (`future`). Before, three places named v2 and two
+    named v3. `--lexicon v2` still reproduces the old extractor for one run.
+  - At that point `fivetag`'s own default was still v1 and the dictionary of the
+    benchmark's E0 condition was open. **Second decision, the same night:** asked which
+    dictionary the rule-based baseline uses when the models are compared on the gold
+    standard, she answered "let's use version 5 there too". `fivetag.lexicon.DEFAULT_VERSION`
+    is now `v5`, and `competency.CHAIN_LEXICON` is that same value (imported, not a second
+    constant), so E0, D1, D2, the router and the competency chain read one dictionary. The
+    decision was taken before any gold-standard annotation of the pilot or main set
+    existed and before any test label was opened. Consequence for the numbers above this
+    entry: every earlier figure that names no dictionary version was made with v1 (E0, D1,
+    D2 and the router on the development sets), and the chain's runs up to v19 with v2 and
+    v3; each is reproduced by naming its version. The registry row "default lexicon of
+    fivetag" changed from v1 to v5 with this note.
+  - The O*NET class of every tool both releases list is the same in v2's and v5's tables
+    (291 names compared, 0 differ; the class names are identical), and every class the
+    structure step leaves out exists in both, so the rules that read a tool's area read as
+    before. Five names are only in v2's table (InVision, Jest, Magellan Firmware, React
+    Redux and one spelling), thirteen only in v5's (among them LangChain, Hugging Face,
+    Playwright, Prometheus, Power Platform).
+  - Registry: new row "lexicon of the competency chain" = v5, decided. Method description
+    (`competency/framework_methods.json`, `docs/FRAMEWORK_METHODS.md`) updated.
+  - **Not yet done: no run has been made with v5.** Run v19 and draft 14 were made with v2
+    and v3 and stay the current run and profile until a run v20 exists. Run v20 on the same
+    sentence pool as v19 will show what the dictionary alone changes (same 18,667
+    postings, same rules); it needs free memory on this computer and a small paid step
+    for the statements whose evidence changes (within the $9 approved on 2026-11-22, of
+    which $4.30 is used).
+
+## EXP-069 — The taxonomy's measures for the January–June 2027 hold-back, registered
+
+- **Date / status:** 2026-12-11 (evening) · DEVELOPMENT (documents only; no code, no
+  model call). A registration, not a measurement; no number here is a result.
+- **Why:** the taxonomy article (local manuscript C, rewritten on 2026-12-11 as a
+  framework for a living skills taxonomy) tests a release against the held-back window
+  of `holdback-v1`. That registration (EXP-056) names only the competency measures, so
+  the taxonomy's three measures were fixed nowhere with a date, and the article's
+  held-back result would have been exploratory.
+- **What was registered:** `docs/experiments/PREREG_taxonomy_holdback.md`
+  (`taxonomy-holdback-v1`), from the draft `drafts/DRAFT_PREREG_taxonomy_holdback.md`
+  (kept unchanged). At the single opening of `holdback-v1`: M1 alias coverage (share of
+  posting–form pairs whose normalized form belongs to a concept of the release; interval
+  from a bootstrap over employer or template groups, 2,000 resamples, fixed seed);
+  M2 concepts the held-back postings form that match no concept of the release
+  (Equation 5 of the article, frozen τ and μ), with the share of postings naming one;
+  M3 the share of emerging concepts still meeting the floors of Equation 2, beside the
+  same share for established concepts. Each is read beside the same measure one window
+  ahead in the back-tested releases; no pass mark. The release compared is the automated
+  one before human review, built only from postings and reference files available on
+  2026-12-31. Confirmatory only if the taxonomy configuration and the release are frozen,
+  with hashes named in the selection receipt, before the opening; the opening is not
+  delayed for the taxonomy.
+- **Her answers:** "yes to Q1, Q3, Q4, Q2" (all four with the developer's
+  recommendation).
+- **State of the data at registration (22:53 WIB):** `python -m governance.holdback
+  status`: window not opened; 0 postings withheld of 18,667 (sentence pool), 85,740
+  (posting keys) and 228,187 (raw registry, first sighting). No posting dated inside the
+  window has been collected.
+- **Cost:** $0.
+- **Limits:** the registration's date becomes checkable when the file is committed (not
+  yet: she says when). Not agreed with the promotors yet. No code computes M1–M3, and the
+  taxonomy stages are not in `docs/IMPLEMENTATION_PLAN.md`: building them needs her
+  decision. `holdback-v1` is unchanged.
+
+---
+
 ## Spending on paid model calls
 
 | Entries | Charged |
@@ -4633,8 +5850,9 @@ Asked one by one with real examples; her answers:
 | EXP-047 (formulation v6: 37 refused statements of run v13 written again; provider-reported) | $0.2621 |
 | EXP-049 (formulation v6: 20 statements of run v16 written, 448 carried over; provider-reported) | $0.1105 |
 | EXP-051 (formulation v6: 1 statement of run v17 written, 466 carried over; provider-reported) | $0.0082 |
-| **Total recorded (metered runs)** | **$11.9401** |
-| **Upper bound including EXP-026** | **$12.5184** |
+| EXP-062 (formulation v6: 24 statements of run v19 written, 444 carried over; provider-reported) | $0.1189 |
+| **Total recorded (metered runs)** | **$12.0590** |
+| **Upper bound including EXP-026** | **$12.6373** |
 
 "Charged" is an upper estimate (see the shared settings). The provider's own
 balance is the authority.

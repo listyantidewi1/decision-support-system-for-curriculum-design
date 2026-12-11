@@ -1,7 +1,17 @@
-# DRAFT PROPOSALS — NOT REGISTERED — six rules the proposal promises to fix in advance
+# DRAFT PROPOSALS — six rules the proposal promises to fix in advance
 
-**EVERY FILE IN THIS FOLDER IS A DRAFT PROPOSAL. NOTHING HERE IS REGISTERED,
-AGREED OR IN FORCE, AND NO CODE MIRRORS ANY OF IT.**
+**EVERY FILE IN THIS FOLDER IS A DRAFT PROPOSAL. NOTHING HERE IS IN FORCE.**
+(The three registered rules below now have enforcement code, EXP-058; it follows
+the registrations, not these drafts. The seventh draft, added 2026-12-04, has
+code that computes its starting values beside the default order and never
+changes that order, EXP-059.)
+
+**Registered on 2026-12-03 (evening), from drafts (f), (c) and (b) with the
+researcher's answers:** `../PREREG_gold_enlargement_order.md`
+(`enlargement-v2`), `../PREREG_gate2_reliability.md` (`main-gate-v1`) and
+`../PREREG_temporal_holdback.md` (`holdback-v1`). Those three drafts stay here
+unchanged as the record of what was proposed and weighed; the registrations
+govern. Drafts (a), (d) and (e) are still drafts.
 
 Written by the developer on 2026-12-03, after the check of the build against
 the approved proposal (experiment log, EXP-051) found six places where the
@@ -31,7 +41,9 @@ dated December 2026 or later. All six can still be registered in time.
 | (c) | `DRAFT_PREREG_gate2_reliability.md` | `main-gate-v1` | the agreement the three annotators must reach on the main 1,200 for Gate 2 |
 | (d) | `DRAFT_PREREG_min_f1_per_tag.md` | `min-f1-v1` | the minimum F1 per tag, what happens to a tag below it, and how "Model terpilih ≥ baseline terbaik" is read |
 | (e) | `DRAFT_PREREG_rater_agreement.md` | `rater-agreement-v1` | how agreement between expert reviewers is read, and the two-rater judgement of groundedness that "kandidat tinjauan" needs |
+| (g) | `PREREG_priority_score_DRAFT.md` (2026-12-04) | `classes-v1`, `class-priority-v1`, `ranking-ablation-v1` | the competency classes, the seven-component priority score of §3.6.5 (form, weights, bases, missing-component rule, ties), the K values, NDCG gain and P@K cut against sheet C-4, and the rule that no weight is tuned on C-4; 17 questions, plus the proposed rows for `docs/IMPLEMENTATION_PLAN.md` in Appendix A |
 | (f) | `DRAFT_PREREG_gold_enlargement_order.md` | `enlargement-v2` | the enlargement rule the researcher chose on 2026-12-03 (per tag, only for a tag the enlargement can lift to 120 test spans), written out against the two registered rules, with the points she has not yet settled |
+| (h) | `DRAFT_PREREG_taxonomy_holdback.md` (2026-12-11) | `taxonomy-holdback-v1` | the three measures of the taxonomy (alias coverage, concepts the release lacks, emerging concepts that last) computed at the single opening of `holdback-v1`; **registered 2026-12-11** as `../PREREG_taxonomy_holdback.md` with her answers (yes to all four; EXP-069); this draft stays as the record |
 
 ## The order, and by when
 

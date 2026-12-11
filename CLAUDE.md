@@ -174,20 +174,43 @@ Current, passing, and the part of the repo you can trust:
 | `test_after_annotation` | 20 | `.venv-ml` |
 | `test_gold_to_models` | 10 | `.venv-ml` |
 | `test_fivetag` | 85 | `.venv-ml` |
-| `test_competency` | 89 | `.venv-ml` |
+| `test_competency` | 90 | `.venv-ml` |
 | `test_zoning` | 20 | `.venv-ml` |
 | `test_formulate` | 49 | `.venv-ml` |
 | `test_skkni` | 27 | `.venv-ml` |
 | `test_robustness` | 7 | `.venv-ml` |
 | `test_grouping_split_merge` | 37 | `.venv-ml` |
 | `test_config_registry` | 6 | `.venv-ml` |
-| `test_dashboard_v3` | 19 | `.venv-ml` |
+| `test_dashboard_v3` | 23 | `.venv-ml` |
+| `test_classes` | 19 | `.venv-ml` |
+| `test_priority` | 23 | `.venv-ml` |
+| `test_ranking_ablation` | 13 | `.venv-ml` |
+| `test_dacum` | 10 | `.venv-ml` |
+| `test_themes` | 14 | `.venv-ml` |
+| `test_review_forms` | 5 | `.venv-ml` |
+| `test_review_package` | 22 | `.venv-ml` |
+| `test_leak_check` | 11 | `.venv-ml` |
+| `test_enlargement` | 15 | `.venv-ml` |
+| `test_main_gate` | 19 | `.venv-ml` |
+| `test_holdback` | 14 | `.venv-ml` |
 | `test_future` | 37 | `.venv-ml` |
 | `test_reference_spektrum` | 11 | `.venv-ml` |
 | `test_reference_coverage` | 16 | `.venv-ml` |
 | `test_legacy_boundary` | 6 | `.venv-ml` |
 | `test_acquisition_monthly` | 11 | `.venv-ml` |
 | `test_public_repo_hygiene` | 2 | `.venv-ml` |
+| `test_operating_model` | 32 | `.venv-ml` |
+| `test_decisions` | 20 | `.venv-ml` |
+| `test_annotation_help` | 5 | `.venv-ml` |
+| `test_annotation_consistency` | 7 | `.venv-ml` |
+| `test_span_checks` | 7 | `.venv-ml` |
+| `test_visual_guide` | 10 | `.venv-ml` |
+| `test_lexicon_versions` | 18 | `.venv-ml` |
+| `test_corpus_profile` | 15 | `.venv-ml` |
+| `test_warning_signs` | 11 | `.venv-ml` |
+| `test_genuineness_check` | 7 | `.venv-ml` |
+| `test_dashboard_explanations` | 10 | `.venv-ml` |
+| `test_source_exclusions` | 10 | `.venv-ml` |
 | `test_annotation_server` | 23 | **`.venv`** |
 
 **Five suites silently do not run at all** — they are pytest-style with no
@@ -299,6 +322,81 @@ still referred to the old ones. Since 2026-11-19 it refuses to overwrite a
 sample whose sentences differ unless the split is named with `--redraw`. Never
 redraw a sample that people have annotated.
 
+**Postings dated 2027-01-01 to 2027-06-30 are held back, and only the new chain
+knows it.** `governance/holdback.py` (`holdback-v1`, `PREREG_temporal_holdback.md`)
+withholds their text from every development read of the new chain (pool build,
+competency pipeline, temporal, end-to-end) until one logged opening in July 2027;
+collection still counts them. The pre-approval chain (`preprocess_jobs_pipeline.py`,
+`scripts/run_full_v2_pipeline.py`) has no guard: never run it on postings collected
+from 2027-01-01 on. The enlargement rule (`gold_standard/enlargement.py`) and Gate 2
+(`gold_standard/main_gate.py`, the `main` rule of `gate.py`) are code too; their values
+are parameters that this study's registration refuses to change, and Gate 2's lines can
+only rise, by a dated `LineRaise`, before the first main sentence is saved. The taxonomy's
+own measures for the same window are registered in
+`docs/experiments/PREREG_taxonomy_holdback.md` (`taxonomy-holdback-v1`, 2026-12-11, written by
+the manuscript session at her word); nothing computes them yet, and the compared release may
+use no reference file dated after 2026-12-31.
+
+**The class-aware priority score exists beside the order, never as it.**
+`competency/classes.py` (`classes-v1`), `competency/priority.py`
+(`class-priority-v1`) and `competency/ranking_ablation.py` write side files
+(`classes.json`, `class_priority.json`, `ranking_ablation.json`) beside a finished
+run; `delta.priority_order` keeps `order="persistence"` as its default and the
+profile's `rank` is unchanged (EXP-059). Its values are a DRAFT
+(`docs/experiments/drafts/PREREG_priority_score_DRAFT.md`, 17 questions for her): do
+not make it the default order, and never tune a weight on C-4 answers. The form
+`demand_product` at weight 1.0 lets the other components weigh as much as demand; do
+not call it demand-led. The term list cites a source word for word in only 15 of 115
+rows. The side files go stale when the term list, the evidence or the configuration
+changes, and `profile.build` refuses a stale one: rerun the three commands after a
+new run.
+
+**The operating model is a draft that informants must not see, and every switch is
+off.** `governance/operating_model.json` (`operating-model-v1`) is the one source of
+the three Indonesian documents in `docs/operasi/` (`MODEL_OPERASIONAL`,
+`PROTOKOL_LAYANAN`, `PANDUAN_PENGGUNA`); never edit those by hand: edit the JSON and
+run `python -m governance.operating_model write` (`check` is the test). They carry
+"Rancangan awal, menunggu hasil wawancara", and `docs/operasi/` is gitignored while
+that label stands, because the repo is public and the Define interviews run to the end
+of December 2026. `dashboard_v3/admin.py` imports `dashboard_v3/register_view.py`,
+which reads the JSON: commit the three together or not at all. The decision register
+(`governance/decisions.py`, `decision-record-v1`, `DATA/governance/decisions.jsonl`,
+not yet created) is append-only with a checksum chain; a removed last line is found
+only with `verify --expect-head`, so copy `decisions head` into the experiment log
+with each decision. A switch (`pipeline_reads_register`, `require_release_record`,
+`admin_register_page`, and two with no feature built) is on only when set with a
+recorded decision; nine settings (release cycle, operator seat, hosting, …) are empty
+because they are hers to choose (EXP-061). Never fill one in or record a decision for her.
+
+**Nine tracked files always show as modified, and that difference IS the operating-model item.**
+On 2026-12-11 everything built since `659b131` was pushed at her word, except the operating
+model (when to commit it is her open decision). Seven files were committed WITHOUT their
+hooks to it: `competency/pipeline.py` (`--facts-from`, `facts_for_run`),
+`competency/profile.py` (`release_check`), `dashboard_v3/admin.py` (the register page),
+`dashboard_v3/explanations.py` (the four `register.*` entries),
+`governance/config_registry.py` (its rows), and `tests/test_dashboard_explanations.py` and
+`tests/test_dashboard_v3.py` (which name `register_view.py`); `docs/CONFIG_REGISTRY.md` and
+`docs/config_registry.json` were generated without its section. The working copies keep
+everything. So ` M` on those nine, and `governance/operating_model.json|.py`,
+`governance/decisions.py`, `dashboard_v3/register_view.py`, `tests/test_operating_model.py`,
+`tests/test_decisions.py` and `docs/experiments/drafts/OPERATING_MODEL_plan_rows_DRAFT.md` as
+untracked, is the correct state: never `git add` them or "clean up" the difference, and never
+`git checkout` or `git restore` those nine (that deletes the hooks). To commit another change
+to one of them, commit it without the hooks, the way `659b131` and the push of 2026-12-11
+were made: in a clean worktree of HEAD, with the tests run there. Two check sheets that she
+fills in (`LEMBAR_PERIKSA_*.xlsx`) are local too.
+
+**Two Claude sessions work in this folder.** The manuscripts in `docs/manuscripts/` are
+written by a Claude Desktop session ("Skill extraction" in `ListAgents`); this file, the code,
+the runs and the library `docs/articles/` belong to the Claude Code session. Both write to
+`docs/experiments/EXPERIMENT_LOG.md`, `docs/HANDOFF.md` and `TODO.md`: re-read before writing,
+never rewrite the other's lines, claim the next EXP number by message before using it. Either
+may commit at her word (pathspec only, announced first, the id sent after); before a push,
+`git log origin/main..main` must hold only what she approved. A manuscript number is copied
+only from a log entry, and no engineering-run number fills a result placeholder. The stages of
+the taxonomy article that are not in the plan (S3 to S8, the release package, back-testing,
+time to entry, M1 to M3) are NOT to be built until she decides.
+
 **The pilot go/no-go rule is registered and must not change once pilot data
 exist.** `docs/experiments/PREREG_pilot_gate.md` and `gold_standard/gate.py`
 carry the same thresholds (a test keeps them identical). The researcher
@@ -326,6 +424,23 @@ purpose clauses or pure outcomes; building relationships is a soft skill; an
 activity noun inside a knowledge term ("programming languages") is knowledge.
 Every rule is a field of `RulesConfig`; all off gives v2 back.
 
+**The competency chain reads ONE dictionary version, `competency.CHAIN_LEXICON`, and it
+is v5.** `fivetag/lexicons/v4` (v1 + O*NET 31.0) and `v5` (v4 + ESCO v1.2.1) were built on
+2026-12-11 from the researcher's downloads in `docs/skill-taxonomy/` (local only;
+EXP-068); they are the successors of v2 (O*NET 30.2) and v3 (ESCO through the web
+service, version never recorded). She decided the same day to use them ("alright lets use
+the dictionary"). The extractor of a run, the O*NET classes in `grouping` and `structure`,
+the ESCO parent groups in `temporal` and the category links in `future` all read that one
+constant: never give a step a version of its own again (a test reads the sources for it).
+Runs up to `e0_pool_all_v19` used v2 and v3; `--lexicon v2` reproduces the old extractor.
+Her second decision that night ("let's use version 5 there too") made v5 the default of
+`fivetag` as well (`fivetag.lexicon.DEFAULT_VERSION`, which `CHAIN_LEXICON` now IS), so E0
+in the benchmark, D1, D2 and the router read it; numbers before EXP-068 that name no
+version were made with v1 and are reproduced with `version="v1"`. Never edit a version in place and never rerun `build_lexicon_v3.py` (it
+stamps today's date into v3): `tests/test_lexicon_versions.py` pins all five hashes. v5's
+builder adds three switches to v3's rules (`build_lexicon_v5.Rules`); a new exclusion is a
+new version, not an edit.
+
 **A `competency.pipeline` run is an engineering run until the extractor behind it
 has been measured.** The first one (2026-11-19, E0 evidence, 581 postings) gave
 445 statements; they are not findings and the output says so. Three things to
@@ -336,7 +451,8 @@ instead; the KKNI labeller assigns almost nothing on this path (17 of 445)
 because it was built to correct an LLM's suggestion; and the status "siap
 ditelaah formal" is unreachable without three facts set by a person
 (`contract.StudyFacts`). Lexicon `v2` (v1 + O*NET-derived technology names) is
-what this pipeline uses; `fivetag`'s default is still `v1`.
+what this pipeline used up to run v19 and `fivetag`'s default was `v1`; since 2026-12-11 both
+read `v5` (see the paragraph on dictionary versions above).
 
 **A competency is a verb plus a knowledge, and its statement names no tool.**
 The researcher's decision of 2026-11-20 ("Perform programming", not "Perform
@@ -431,11 +547,24 @@ written before any paid call (EXP-042); three checks were read by two
 independent reviewers. Twice the bar failed on one point and the cause was
 repaired upstream instead of the bar being lowered; the fifth check met it,
 and only then were the statements written for all 532 review candidates of
-run `e0_pool_all_v13` (495 accepted, $2.72; EXP-046). **Since 2026-12-03
-`e0_pool_all_v17` is the current engineering run and draft `2026-0-draf13` the
-current profile** (EXP-049, EXP-051). Known and not repaired: the English-word
-check is uneven, the marker sees about half of the mixed families, 27 written
-statements are marked not work, 17 of the 467 have no statement.
+run `e0_pool_all_v13` (495 accepted, $2.72; EXP-046). **Since 2026-12-04
+`e0_pool_all_v19` is the current engineering run and draft `2026-0-draf14` the
+current profile** (EXP-062; run v18 is a fault, not to be cited). Known and not
+repaired: the English-word check is uneven, the marker sees about half of the
+mixed families, 27 written statements are marked not work, 19 of the 468 have no
+statement.
+
+**A participation verb before a named activity is read on the activity's level,
+but the grouping keys the phrase on its object AS WRITTEN** (`deterministic-v2.4`,
+her answers (4) and (6) of 2026-12-03, EXP-062). "Support user acceptance
+testing" counts with "test" (C5); "support testing" keeps "support" and stays a
+general duty ("names no object"); an adjective right against the activity names
+its kind ("continuous integration") unless it is a quality, vague, general or
+manner word. `grouping.WorkReader` reads objects with
+`participation_verb_reads_as_light` OFF (`_object_reading`): when the grouping
+used the new reading too (run v18), "support incident management" was keyed on
+"incident" and two families broke. Do not let the grouping take the v2.4 object
+reading; a test holds it.
 
 **Nothing is a "kandidat tinjauan" until the researcher declares the corpus valid.**
 The audit of 2026-12-03 (EXP-051) compared the build with the approved proposal;
@@ -522,6 +651,19 @@ session ended. `docs/experiments/EXPERIMENT_LOG.md` has every run with its
 numbers. Keep both current: they are what lets the next person, or the next
 assistant, continue without the conversation that produced the code.
 
+**Warning signs are flags, never a filter, and the manual check is registered.** `governance/warning_signs.py` (`warning-signs-v1.2`, her agreement of 2026-12-09: "manual checks and flags warning signs") marks four signs (no employer named, personal e-mail, applying by chat or mobile number, a fee not negated) in the corpus profile; no ladder rule, pool or competency step may read them (a test holds it). The text of a posting the hold-back guard withholds is not scanned, measured or titled in the profile (`corpus-profile-v2`). Their precision is measured by `PREREG_posting_genuineness_check.md` (`genuineness-check-v1`, registered 2026-12-10 with her approval): never redraw the sample
+once she has answered on the sheet (the code refuses), never tune a word list on that sample
+(a new list is v2, measured on new postings), and never fill in her answers.
+
+**A source leaves the study only through the register, and only with a recorded decision.**
+`governance/configs/source_exclusions.json` (`source-exclusions-v1`, 2026-12-11) is one switch for
+three effects: `acquisition/run_batch.py` refuses the source, `governance/ladder.py` (governance
+1.1.0) counts it out of N_eligible, and the MAIN gold-standard draw takes none of its sentences
+(pilot and practice are never redrawn). An entry acts only as `agreed` with `agreed_on` and
+`agreed_by`; a `draft` excludes nothing. LinkedIn is there as a DRAFT of K13
+(`docs/corpus/drafts/K13_DRAF_mengeluarkan_LinkedIn.md`, EXP-066): never set it to `agreed`
+until she says her promotors agreed, and then follow the steps in that draft.
+
 **The dashboards in `dashboard_v3/` must stay unable to collect, pay or touch
 the gold standard.** A test reads their source for it. Publishing a profile is
 a draft unless a person ticks "sah untuk dirilis"; never make that the default.
@@ -557,7 +699,10 @@ by `competency/temporal.py`) and holds its source citations;
 confirmed she does not run it (it reads the pre-approval `results/` files).
 
 **No CI exists.** No `.github/`, no Makefile. Nothing is "run by CI", so that
-can never be the reason a file is live.
+can never be the reason a file is live. (A scheduled job that kept the hosted
+annotation page awake was added and removed on 2026-12-04: GitHub would not run
+it while her account is locked over billing, and she chose to wake the page by
+hand.)
 
 ---
 
@@ -568,14 +713,14 @@ Authoritative detail is in `docs/IMPLEMENTATION_PLAN.md` §0. Orientation only:
 | Layer | Modules | Status |
 |---|---|---|
 | 0 — acquisition | `acquisition/` (adapters, batch store, cadence; `monthly` = the monthly round as one command, driven by `configs/monthly_roster.json`), `job_scraping/` | NEW / ADAPT |
-| 1 — corpus governance | `preprocess_jobs_pipeline.py`, `scripts/audit_corpus_lineage.py`, `governance/` (`rules.py`, `ladder.py`, `zoning.py` = duty/requirement sentence filter, `config_registry.py`), `it_relevance_filter.py` | ADAPT / NEW |
+| 1 — corpus governance | `preprocess_jobs_pipeline.py`, `scripts/audit_corpus_lineage.py`, `governance/` (`rules.py`, `ladder.py`, `zoning.py` = duty/requirement sentence filter, `config_registry.py`, `holdback.py`, `leak_check.py`, `operating_model.py` + `decisions.py` = the draft operating model and the decision register, `corpus_profile.py` = one row per collected posting without text, for the data explorer; `warning_signs.py` = four flags that a posting may not be genuine, flags only; `genuineness_check.py` = the manual check of a sample that measures them), `it_relevance_filter.py` | ADAPT / NEW |
 | 2 — gold standard | **`gold_standard/`** (pool, sampling, splits, IAA, seal; and the post-annotation kit: `after_annotation` = one command, `gate`, `calibration`, `adjudicate`, and `materialise` = seal the test labels and export train/dev for the models — see `docs/RUNBOOK_after_annotation.md`), `annotation_server/`, `gold_labeling_ui/` | **current work** |
 | 2b — silver labels | `labeling/` (verifier, alignment, consensus, guideline-only prompt pack, OpenRouter runner with a hard spending cap, a SYNTHETIC guideline-conformance set and a SkillSpan probe for measuring prompt changes; output goes to the gitignored `DATA/labeling/`, never under `DATA/gold_standard/`), `gold_standard/metrics.py` (the one shared evaluation engine) | NEW, **current work** |
 | 3 — extraction | **`fivetag/`** (every condition of proposal §3.3.1–3.3.3 behind one interface: E0 rules + versioned lexicon, E1/E2 encoder with layered BIO and the DAPT script, E3 GLiNER adapter, E4/E5 LLM with retrieval, E6 router, D1–D3 classifiers, `benchmark`; see `fivetag/README.md`), `baseline_versions/` (pre-approval benchmark material), `extraction_typing.py` (v1 classifier, still feeds the v1 competency stages), `llm_client_router.py` | NEW, **current work** / ADAPT |
 | 4–5 — competency | **`competency/`** (five-tag evidence table → groups with the six validity statuses → grounded statement → KKNI / okupasi → status contract; one command, `python -m competency.pipeline`; plus `temporal` (windows, trend, volatility, persistence), `coverage` (four statuses against SKKNI or an uploaded curriculum), `delta` (five recommendation kinds), `endtoend` (P1–P3 and the two ablations), `structure` (the verbs and the knowledge of a competency), `termmap` (cluster map of knowledge terms and technologies); see `competency/README.md`). It REUSES `clustering/`, `pipeline_scientific_audits.py`, `competency_kkni_labeller.py`, `occupation_mapper.py`. `competency_generator_v2.py` and `competency_evidence_repair.py` are the pre-approval chain, still driven by `scripts/run_full_v2_pipeline.py` for the old dashboard | NEW, **current work** / REUSE |
 | 6 — labels & refs | `competency_kkni_labeller.py`, `occupation_mapper.py`, `kkni.py`, `DATA/skema_okupasi_*`, `DATA/spektrum_keahlian/` | ADAPT |
 | 7 — trends | `skill_time_trend_analysis.py`, `future_weight_mapping.py`, `future_domains.csv` | ADAPT |
-| 8 — delivery | **`dashboard_v3/`** (`public.py` reads a published profile, shows the cluster map (`termmap_view.py`) and audits an uploaded curriculum; `admin.py` shows runs, works the two human review queues and publishes profiles; both read-only towards collection, paid models and the gold standard), `competency/profile.py` (versioned profile), `competency/figures.py` (every chart, from the output files). Pre-approval and still wired to the old chain: `scripts/build_*_package.py`, `dashboard_v2/app.py`, `dashboard/`, `expert_review.py` | NEW, **current work** / ADAPT |
+| 8 — delivery | **`dashboard_v3/`** (`public.py` reads a published profile, shows the cluster map (`termmap_view.py`) and audits an uploaded curriculum; `admin.py` shows runs, works the two human review queues, publishes profiles and has the data explorer "Jelajah data" (`explorer_view.py`: composition, Tabel 3.9 outcomes, time, the E0 labels, one posting's text through the hold-back guard; every result has an "ⓘ Penjelasan" button, `common.explain`); both read-only towards collection, paid models and the gold standard), `competency/profile.py` (versioned profile), `competency/figures.py` (every chart, from the output files). Pre-approval and still wired to the old chain: `scripts/build_*_package.py`, `dashboard_v2/app.py`, `dashboard/`, `expert_review.py` | NEW, **current work** / ADAPT |
 | chassis | `scripts/run_full_v2_pipeline.py` | ADAPT |
 
 `gold_standard/` is the most current and best-tested part of the repo

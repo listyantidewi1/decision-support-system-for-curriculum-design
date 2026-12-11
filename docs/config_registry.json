@@ -80,6 +80,150 @@
   "note": "guideline rule 6.7; brackets and quotes added after the researcher's practice annotation, 2026-12-03 (EXP-053), before any real annotation"
  },
  {
+  "area": "Gold standard",
+  "name": "interval level of every agreement figure",
+  "value": "0.95",
+  "status": "by design",
+  "where": "gold_standard/iaa.py",
+  "note": "two-sided percentile bootstrap, resampling sentences"
+ },
+ {
+  "area": "Gold standard",
+  "name": "enlargement rule version",
+  "value": "enlargement-v2",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gold_enlargement_order.md",
+  "note": "narrows ENLARGE_R1 and the density rule of PREREG_gold_standard_size.md §4"
+ },
+ {
+  "area": "Gold standard",
+  "name": "enlargement: test support a tag needs / lowest curable support",
+  "value": "[120, 60]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gold_enlargement_order.md",
+  "note": "a tag projected at 60 to 119 is curable by the one doubling of the test part"
+ },
+ {
+  "area": "Gold standard",
+  "name": "enlargement: early trigger only below this adjudicated pilot density",
+  "value": "1.5",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gold_enlargement_order.md",
+  "note": "and only with a curable tag"
+ },
+ {
+  "area": "Gold standard",
+  "name": "enlargement: total and test part before / after",
+  "value": "[1200, 2400, 240, 480]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gold_enlargement_order.md",
+  "note": "at most one enlargement"
+ },
+ {
+  "area": "Gold standard",
+  "name": "enlargement: rule the splitter records (switch)",
+  "value": "v2",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gold_enlargement_order.md",
+  "note": "v1 gives back ENLARGE_R1/ENLARGE_R2 of 2026-11-16"
+ },
+ {
+  "area": "Gold standard",
+  "name": "enlargement: frozen registry entries (content SHA-256, first 16)",
+  "value": "{\"ENLARGE_V2_EARLY\": \"feea47f6f80cf1a2\", \"ENLARGE_V2_LATER\": \"635dd7d66b3f504b\", \"ENLARGE_V2_ORDER\": \"ce323df295babe80\"}",
+  "status": "by design",
+  "where": "gold_standard/split_registry.json",
+  "note": "written once on 2026-12-03, never rewritten"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate version",
+  "value": "main-gate-v1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": ""
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: lower / upper line as registered",
+  "value": "[0.4, 0.6]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "may rise after the pilot's calibration, never fall"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: lines in force",
+  "value": "[0.4, 0.6]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "0 raise(s) recorded"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: read on",
+  "value": "lower bound of the 95% interval, 2000 resamples of sentences",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": ""
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: deciding measures",
+  "value": "[\"relevance (PABAK)\", \"has_5tag (PABAK)\", \"spans, token level (Fleiss kappa)\"]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "Fleiss kappa, Krippendorff alpha and span F1 printed beside, never deciding"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: share judged by all three before reading",
+  "value": "1.0",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "guideline §10.7"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: monitoring batch (sentences)",
+  "value": "300",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "a batch figure warns and never decides"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: batch warning below (observed)",
+  "value": "0.4",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "follows the lower line unless set"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: re-annotations allowed (weakest batch)",
+  "value": "1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "weakest = lowest observed value on a measure below the upper line; tie -> earlier batch"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: per-tag reliability-limited flag",
+  "value": "observed token-level kappa of the tag below the upper line",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_gate2_reliability.md",
+  "note": "a tag nobody used (no kappa) is listed too"
+ },
+ {
+  "area": "Gold standard",
+  "name": "main gate: an undefined lower bound reads as",
+  "value": "NOT MET",
+  "status": "starting value",
+  "where": "gold_standard/gate.py",
+  "note": "the registration names no verdict for it; NOT MET keeps Gerbang 2 from being met on a figure that does not exist"
+ },
+ {
   "area": "LLM labelling",
   "name": "labelling version",
   "value": "0.1.0",
@@ -193,11 +337,35 @@
  },
  {
   "area": "Extraction and typing",
-  "name": "default lexicon of fivetag",
-  "value": "v1",
+  "name": "lexicon v4 (SHA-256)",
+  "value": "117b1d8f5e6251c2d05655aa11a2a01a3f7f9d93602d8d364090aea1ebb84fdd",
+  "status": "by design",
+  "where": "fivetag/lexicons/v4/",
+  "note": ""
+ },
+ {
+  "area": "Extraction and typing",
+  "name": "lexicon v5 (SHA-256)",
+  "value": "ce520a6849bf6f2c2305eef29f44d2c3f95a8f9b8ed823293b7298731629760a",
+  "status": "by design",
+  "where": "fivetag/lexicons/v5/",
+  "note": ""
+ },
+ {
+  "area": "Extraction and typing",
+  "name": "default lexicon of fivetag (the project's dictionary)",
+  "value": "v5",
   "status": "decided",
   "where": "fivetag/lexicon.py",
-  "note": "v1 kept as default so earlier numbers stay reproducible"
+  "note": "v5 by the researcher's decisions of 2026-12-11 (EXP-068): E0, D1, D2 and the router load it by default; it was v1 until then, and earlier numbers that name no version were made with v1 (load it by name to reproduce them)"
+ },
+ {
+  "area": "Extraction and typing",
+  "name": "lexicon of the competency chain",
+  "value": "v5",
+  "status": "decided",
+  "where": "competency/__init__.py",
+  "note": "the same value as fivetag's default, read by the extractor of a run, the O*NET classes, the ESCO parent groups and the future weight's category links; runs up to e0_pool_all_v19 read v2 and v3"
  },
  {
   "area": "Extraction and typing",
@@ -226,7 +394,7 @@
  {
   "area": "Extraction and typing",
   "name": "E0 rules v3: rule-level word lists (SHA-256)",
-  "value": "4f6ef672e7fe2dd982cd68aa972a18f68b7d0ea194fd8263f6ef57315c0a1cd2",
+  "value": "5f3fd032089c53eeb9f482dff2b04d06be208f8fe3f06a06ad158131cc1318fd",
   "status": "by design",
   "where": "fivetag/e0_rules.py",
   "note": "the lists themselves are the developer's and are starting values"
@@ -450,7 +618,7 @@
  {
   "area": "Competency layers",
   "name": "rule statement method",
-  "value": "deterministic-v2.3",
+  "value": "deterministic-v2.4",
   "status": "by design",
   "where": "competency/statement.py",
   "note": ""
@@ -458,7 +626,7 @@
  {
   "area": "Competency layers",
   "name": "phrase reader settings",
-  "value": "{\"default_phrase_names_no_tool\": true, \"gerund_before_an_object_noun_is_a_modifier\": true, \"joined_gerunds_describe_their_noun\": true, \"light_verb_keeps_its_language\": true, \"light_verb_needs_a_named_object\": true, \"light_verb_needs_a_work_noun\": true, \"light_verb_never_sets_the_level\": true, \"lone_adjective_is_a_fragment\": true, \"missing_comma_in_a_verb_list\": true, \"no_doubled_verb\": true, \"noun_phrase_ends_at_a_list_or_indonesian_word\": true, \"part_without_a_level_counts_no_verb\": true, \"participation_verb_gives_way\": true, \"participle_ends_a_fragment\": true, \"participle_is_a_modifier\": true, \"preposition_after_an_unknown_verb_joins_it\": true, \"verb_run_needs_a_joiner\": true, \"version\": \"deterministic-v2.3\", \"word_after_a_joiner_is_a_verb\": true}",
+  "value": "{\"default_phrase_names_no_tool\": true, \"gerund_before_an_object_noun_is_a_modifier\": true, \"joined_gerunds_describe_their_noun\": true, \"kind_adjective_names_the_object\": true, \"light_verb_keeps_its_language\": true, \"light_verb_needs_a_named_object\": true, \"light_verb_needs_a_work_noun\": true, \"light_verb_never_sets_the_level\": true, \"lone_adjective_is_a_fragment\": true, \"missing_comma_in_a_verb_list\": true, \"no_doubled_verb\": true, \"noun_phrase_ends_at_a_list_or_indonesian_word\": true, \"part_without_a_level_counts_no_verb\": true, \"participation_verb_gives_way\": true, \"participation_verb_reads_as_light\": true, \"participle_ends_a_fragment\": true, \"participle_is_a_modifier\": true, \"preposition_after_an_unknown_verb_joins_it\": true, \"verb_run_needs_a_joiner\": true, \"version\": \"deterministic-v2.4\", \"word_after_a_joiner_is_a_verb\": true}",
   "status": "starting value",
   "where": "competency/statement.py",
   "note": "the switches of the structure repair (EXP-040)"
@@ -970,7 +1138,7 @@
  {
   "area": "Competency layers",
   "name": "future relevance: raise-only, matching and draft switches",
-  "value": "{\"allow_lowering\": false, \"checked_rows_only\": true, \"lexicon_version\": \"v3\", \"match_compound_terms_inside\": true, \"use_category_links\": true, \"use_embedding\": false}",
+  "value": "{\"allow_lowering\": false, \"checked_rows_only\": true, \"lexicon_version\": \"v5\", \"match_compound_terms_inside\": true, \"use_category_links\": true, \"use_embedding\": false}",
   "status": "starting value",
   "where": "competency/future.py",
   "note": "a declining row is a label; not listed = no value, never 0.5; embedding matching is not built; a term of two or more runs of letters or digits ('ci/cd') is found inside a key like a phrase of two words, a term of one run only as an exact key; checked_rows_only is ON: a row nobody compared with its report gives no lift, so the draft file lifts nothing, and an exercise on unchecked rows is written under another file name that no profile reads"
@@ -998,6 +1166,126 @@
   "status": "starting value",
   "where": "competency/delta.py",
   "note": "use_future off is the ablation 'tanpa future weight' (the demand order); the corpus trend enters only with use_trend on and adequate time data; the prior never enters one order twice (a test holds it)"
+ },
+ {
+  "area": "Competency layers",
+  "name": "classes version",
+  "value": "classes-v1",
+  "status": "starting value",
+  "where": "competency/classes.py",
+  "note": "four classes (teknis inti, proses rekayasa, pendukung, sinyal lain); a class is a label that changes no status and orders nothing by itself; in the pipeline behind --classes, off by default"
+ },
+ {
+  "area": "Competency layers",
+  "name": "classes: process term list (SHA-256, first 16)",
+  "value": "68e03e8008cf3357",
+  "status": "starting value",
+  "where": "competency/classes/process_terms_v1.tsv",
+  "note": "DRAFT, unreviewed: of 115 rows, 15 quote the proposal (2.7) or the national CP word for word (pages in competency/classes/SOURCES.md), 89 are the developer's renderings and 11 the developer's own readings; classes.json goes stale when this file changes"
+ },
+ {
+  "area": "Competency layers",
+  "name": "classes: facets on / off",
+  "value": "{\"off\": [\"testing\", \"deployment\", \"maintenance\"], \"on\": [\"planning_method\", \"review\", \"documentation\", \"version_control\", \"coordination\"]}",
+  "status": "starting value",
+  "where": "competency/classes.py",
+  "note": "the narrow process class of the 2026-12-02 design; testing, deployment and maintenance stay teknis inti (proposal 2.7 lists them among the technical competencies); every switch's effect is in classes.json"
+ },
+ {
+  "area": "Competency layers",
+  "name": "classes: process share / mixed band from / verb window",
+  "value": "[0.5, 0.25, 6]",
+  "status": "starting value",
+  "where": "competency/classes.py",
+  "note": "share of a competency's postings naming an active term"
+ },
+ {
+  "area": "Competency layers",
+  "name": "classes: single words never a term",
+  "value": "21 words",
+  "status": "by design",
+  "where": "competency/classes.py",
+  "note": "'process', 'standard', 'project' and the like alone say nothing about the class; the loader refuses them as rows"
+ },
+ {
+  "area": "Competency layers",
+  "name": "classes: general duty rule / supporting terms (tags, min postings, top n)",
+  "value": "[\"only_blocker\", [\"SS\", \"WB\"], 5, 60]",
+  "status": "starting value",
+  "where": "competency/classes.py",
+  "note": "a general duty held back for that alone is sinyal lain; supporting skills are terms, never statements"
+ },
+ {
+  "area": "Competency layers",
+  "name": "priority per class version",
+  "value": "class-priority-v1",
+  "status": "starting value",
+  "where": "competency/priority.py",
+  "note": "seven components of proposal 3.6.5, per class and status, beside the default order (delta.priority_order(order='class-priority-v1')); KKNI, tools and the class never enter; never tuned on C-4 answers (draft pre-registration in docs/experiments/drafts/)"
+ },
+ {
+  "area": "Competency layers",
+  "name": "priority per class: form / adjust share / weights",
+  "value": "[\"demand_product\", 1.0, {\"coherence\": 0.1429, \"evidence_quality\": 0.1429, \"expert_acceptance\": 0.1429, \"future\": 0.1429, \"grounding\": 0.1429, \"prevalence\": 0.1429, \"source_support\": 0.1429}]",
+  "status": "starting value",
+  "where": "competency/priority.py",
+  "note": "demand_product = prevalence percentile x ((1-a) + a x weighted mean of the others); at a = 1.0 the plain product, in which the other components weigh as much as demand (not led by demand); form and a are one decision; both forms and model_only / with_experts are stored"
+ },
+ {
+  "area": "Competency layers",
+  "name": "priority per class: country group / source basis / quality basis",
+  "value": "[\"indonesia\", \"posting_groups\", \"employer_diversity\"]",
+  "status": "starting value",
+  "where": "competency/priority.py",
+  "note": "prevalence is the share of the Indonesian postings (her decision of 2026-12-03 to give Indonesian figures apart); no minimum"
+ },
+ {
+  "area": "Competency layers",
+  "name": "priority per class: grounding / coherence / future / expert acceptance bases",
+  "value": "{\"coherence\": \"evidence.cohesion\", \"expert\": \"c1_accept_share\", \"future\": \"future_relevance.lift\", \"future_zero_sources\": [\"\", \"expert_consensus\", \"model_suggestion\"], \"grounding\": \"statement.grounding\"}",
+  "status": "starting value",
+  "where": "competency/priority.py",
+  "note": "a future lift from no source, the hand-set Expert_consensus row or a model's suggestion counts 0, labelled saran_model (proposal 3.6.5); expert acceptance only in with_experts, no C-1 loader built"
+ },
+ {
+  "area": "Competency layers",
+  "name": "priority per class: missing demand / tie rule",
+  "value": "{\"missing_demand\": \"unscored_last\", \"neutral_demand\": 0.5, \"tie_break\": [\"n_postings\", \"competency_id\"]}",
+  "status": "starting value",
+  "where": "competency/priority.py",
+  "note": "a competency without its own prevalence in a cell that has it is unscored and placed after the scored ones of its status (never ranked on the others alone, never read as 0); order: status, scored before unscored, score, postings, id"
+ },
+ {
+  "area": "Competency layers",
+  "name": "priority per class: cells and constant components",
+  "value": "{\"cell_by_okupasi\": false, \"classes_ranked\": [\"teknis_inti\", \"proses_rekayasa\"], \"drop_constant\": true, \"okupasi_top_n\": 3}",
+  "status": "starting value",
+  "where": "competency/priority.py",
+  "note": "percentiles inside class x status; a component the same for the whole cell is left out and named; a missing one is left out of that competency's score and flagged"
+ },
+ {
+  "area": "Competency layers",
+  "name": "ranking ablation version",
+  "value": "ranking-ablation-v1",
+  "status": "by design",
+  "where": "competency/ranking_ablation.py",
+  "note": "leave one component out per class; inert components reported as inert, never as stable; NDCG@K and P@K only against a reference, which a synthetic file can never be beside a run"
+ },
+ {
+  "area": "Competency layers",
+  "name": "ranking ablation: K / NDCG gain / P@K cut / reference format",
+  "value": "[[10, 20], \"linear\", 2.0, \"c4-reference-v1\"]",
+  "status": "starting value",
+  "where": "competency/ranking_ablation.py",
+  "note": "K 10 and 20 as on sheet C-4; relevance 0-3"
+ },
+ {
+  "area": "Competency layers",
+  "name": "ranking ablation: sensitivity variants",
+  "value": "{\"adjust_shares\": [0.5, 0.25], \"duplicate_rho\": 0.999, \"prevalence_weights\": [0.4, 0.6, 0.8]}",
+  "status": "starting value",
+  "where": "competency/ranking_ablation.py",
+  "note": ""
  },
  {
   "area": "Competency layers",
@@ -1032,6 +1320,174 @@
   "note": "rehearsal choices, not registered"
  },
  {
+  "area": "Expert review package",
+  "name": "review instrument",
+  "value": "INS-C-DEVELOP v3.0",
+  "status": "decided",
+  "where": "competency/review_forms.py",
+  "note": "package C, validated by three experts with Aiken's V, no revision asked (2026-11-18); the .docx is local only"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review forms version",
+  "value": "review-forms-v1",
+  "status": "by design",
+  "where": "competency/review_forms.py",
+  "note": "C-1 to C-4 item codes, texts, scales and options copied from the v3.0 .docx; a test compares them with the file when it is present"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review forms: wording of C-1 to C-4 (SHA-256)",
+  "value": "86eaeb409ccb93d2",
+  "status": "by design",
+  "where": "competency/review_forms.py",
+  "note": "changes when any word of the copied forms changes"
+ },
+ {
+  "area": "Expert review package",
+  "name": "DACUM chart version",
+  "value": "dacum-chart-v2",
+  "status": "by design",
+  "where": "competency/dacum.py",
+  "note": "okupasi -> duty area (one family = one work) -> task (one competency per cognitive level, the written statement verbatim) -> task evidence -> K, S, A -> status; KKNI printed, never orders. v2: general duties are only those HELD BACK for being too general (a working task marked too general is a task, never listed twice; its id is kept for the local key); a tool term is found in its surface forms"
+ },
+ {
+  "area": "Expert review package",
+  "name": "DACUM chart: tool-term surface forms (letters left after stripping)",
+  "value": "2",
+  "status": "by design",
+  "where": "competency/dacum.py",
+  "note": "a tool term is also found without leading/trailing punctuation when this many letters remain ('.NET' -> 'NET', as the upstream text writes it; 'C#' never 'C') and as each part of 'X (Y)'"
+ },
+ {
+  "area": "Expert review package",
+  "name": "DACUM chart settings",
+  "value": "{\"duty_level\": \"okupasi\", \"include_general_duties\": true, \"n_listed\": 8, \"n_phrases\": 5, \"n_sentences\": 5, \"statuses\": \"WORKING_STATUSES\"}",
+  "status": "starting value",
+  "where": "competency/dacum.py",
+  "note": "duty_level 'family' (no okupasi level), statuses None (every competency) and include_general_duties off are the plainer layouts; a family under several okupasi sits under the one with most postings"
+ },
+ {
+  "area": "Expert review package",
+  "name": "theme audit version",
+  "value": "theme-audit-v2",
+  "status": "by design",
+  "where": "competency/themes.py",
+  "note": "supported as work / supported by the corpus, lost in the chain (v2) / only a tool or knowledge / weak or scattered / not detected; only the last two are 'tidak direkomendasikan dari korpus ini'; a theme no hard-skill phrase names is never supported as work. v2 also credits a unit to every working competency that holds it, records the checksum of every input, and refuses to run without employer groups"
+ },
+ {
+  "area": "Expert review package",
+  "name": "theme audit: marker-theme list v1 (SHA-256; rehearsal list)",
+  "value": "ae79c385ba14339b",
+  "status": "starting value",
+  "where": "competency/themes/marker_themes_v1.tsv",
+  "note": "REHEARSAL: the developer's nine old probes (pipeline_scientific_audits.THEME_PROBES) with Indonesian terms the developer added; not the study's list. The real list is a new file whose sources the researcher names, registered before the run it audits"
+ },
+ {
+  "area": "Expert review package",
+  "name": "theme audit: bars",
+  "value": "{\"min_employer_group_coverage\": 0.9, \"min_employer_groups\": 10, \"min_postings\": 20, \"min_share_of_postings\": 0.005}",
+  "status": "starting value",
+  "where": "competency/themes.py",
+  "note": "a stage supports a theme from max(min_postings, share x run postings) postings (at least one) AND this many employer/template groups; the groups must cover this share of the run's postings, else the audit refuses"
+ },
+ {
+  "area": "Expert review package",
+  "name": "theme audit: switches",
+  "value": "{\"chain_loss_verdict\": true, \"mention_source\": \"pool\", \"read_written_statements\": true, \"require_employer_groups\": true, \"statuses\": \"WORKING_STATUSES\"}",
+  "status": "starting value",
+  "where": "competency/themes.py",
+  "note": "mention_source 'evidence' (only sentences that hold a phrase), chain_loss_verdict off (the v1 cascade) and require_employer_groups off are the ablations; the review package refuses an audit made without employer groups"
+ },
+ {
+  "area": "Expert review package",
+  "name": "leak check version",
+  "value": "leak-check-v2",
+  "status": "by design",
+  "where": "governance/leak_check.py",
+  "note": "one pattern for tracked files (the hygiene test imports it) and for files sent to people; masks ids, internal codes, links, e-mail, phone numbers and employer names; fails closed when the employer list cannot be read or covers too few of the postings shown. v2: short links, domains with a path or of three parts with common endings, and phone numbers written 62... without '+'"
+ },
+ {
+  "area": "Expert review package",
+  "name": "leak check: patterns and limits",
+  "value": "{\"email\": \"\\\\b[\\\\w.+-]+@[\\\\w-]+(?:\\\\.[\\\\w-]+)+\\\\b\", \"internal_id\": \"(?:\\\\bcomp-)?\\\\bcluster_[A-Za-z0-9]+(?:\\\\.[A-Za-z0-9-]+)*(?:@(?:C[1-6]|none))?|#\\\\d{3}(?::\\\\d+-\\\\d+:[A-Z]{2})?(?!\\\\d)\", \"min_name_letters\": 4, \"min_phone_digits\": 9, \"min_phone_digits_62\": 10, \"phone\": \"(?<![\\\\w+])(?:\\\\+\\\\d|0|(?<![./-])62(?=[\\\\s().-]?[1-9]))[\\\\d\\\\s().-]{7,}\\\\d(?![\\\\w])\", \"posting_id\": \"\\\\b(?:u-[0-9a-f]{16}|(?:in|js|gl|kb|kl|kn|li)-[0-9a-f]{12,})\\\\b\", \"url\": \"(?i)\\\\b(?:https?://|www\\\\.)[^\\\\s<>\\\\\\\"')\\\\]]+|(?<![\\\\w@.-])(?:shorturl\\\\.at|tinyurl\\\\.com|rebrand\\\\.ly|forms\\\\.gle|linktr\\\\.ee|lnkd\\\\.in|cutt\\\\.ly|buff\\\\.ly|bit\\\\.ly|goo\\\\.gl|bit\\\\.do|wa\\\\.me|rb\\\\.gy|ow\\\\.ly|is\\\\.gd|s\\\\.id|t\\\\.me|t\\\\.co|v\\\\.gd)\\\\b(?:/[^\\\\s<>\\\\\\\"')\\\\]]+)?|(?<![\\\\w@.-])[a-z0-9][a-z0-9-]*(?:\\\\.[a-z0-9-]+)*\\\\.(?:web\\\\.id|com\\\\.sg|com\\\\.my|com\\\\.au|com\\\\.ph|com\\\\.vn|co\\\\.id|ac\\\\.id|go\\\\.id|or\\\\.id|my\\\\.id|co\\\\.th|co\\\\.uk|com)\\\\b(?:/[^\\\\s<>\\\\\\\"')\\\\]]*)?|(?<![\\\\w@.-])[a-z0-9][a-z0-9-]*(?:\\\\.[a-z0-9-]+)*\\\\.(?:careers|online|jobs|info|link|site|page|net|org|gle|app|dev|biz|xyz|edu|gov|io|id|sg|my|ai|ly|in|me|co|ph|vn|th|au|uk|us|ca|de|nl|jp|hk|tw|cn|kr|gl|ee|at|gd|gy|to)/[^\\\\s<>\\\\\\\"')\\\\]]+|(?<![\\\\w@.-])[a-z0-9][a-z0-9-]*\\\\.[a-z0-9][a-z0-9-]*(?:\\\\.[a-z0-9-]+)*\\\\.(?:careers|online|jobs|info|link|site|page|net|org|gle|app|dev|biz|xyz|edu|gov|io|id|sg|my|ai|ly|in|me|co|ph|vn|th|au|uk|us|ca|de|nl|jp|hk|tw|cn|kr|gl|ee|at|gd|gy|to)\\\\b(?![.-]?\\\\w)\"}",
+  "status": "by design",
+  "where": "governance/leak_check.py",
+  "note": "a company name equal to, or a whole-word part of, a technology the postings ask for or a platform name is masked only in its own posting's sentences"
+ },
+ {
+  "area": "Expert review package",
+  "name": "leak check: link endings, short-link hosts and technology hosts",
+  "value": "{\"bare_endings\": [\"co.id\", \"ac.id\", \"go.id\", \"or.id\", \"web.id\", \"my.id\", \"com.sg\", \"com.my\", \"com.au\", \"com.ph\", \"com.vn\", \"co.th\", \"co.uk\", \"com\"], \"link_endings\": [\"net\", \"org\", \"io\", \"id\", \"sg\", \"my\", \"ai\", \"ly\", \"gle\", \"in\", \"me\", \"co\", \"app\", \"dev\", \"jobs\", \"careers\", \"info\", \"biz\", \"ph\", \"vn\", \"th\", \"au\", \"uk\", \"us\", \"ca\", \"de\", \"nl\", \"jp\", \"hk\", \"tw\", \"cn\", \"kr\", \"gl\", \"ee\", \"at\", \"gd\", \"gy\", \"to\", \"link\", \"site\", \"online\", \"xyz\", \"page\", \"edu\", \"gov\"], \"short_link_hosts\": [\"bit.ly\", \"forms.gle\", \"lnkd.in\", \"wa.me\", \"s.id\", \"t.me\", \"goo.gl\", \"linktr.ee\", \"shorturl.at\", \"tinyurl.com\", \"cutt.ly\", \"rb.gy\", \"t.co\", \"ow.ly\", \"buff.ly\", \"rebrand.ly\", \"bit.do\", \"is.gd\", \"v.gd\"], \"tech_hosts\": [\"ado.net\", \"asp.net\", \"deno.land\", \"dot.net\", \"socket.io\", \"system.io\", \"vb.net\"]}",
+  "status": "by design",
+  "where": "governance/leak_check.py",
+  "note": "a bare two-part domain with a link ending ('rekaan.org' without a path) is not masked, because 'ASP.NET' and 'Socket.IO' have that shape; a technology host is never a link"
+ },
+ {
+  "area": "Expert review package",
+  "name": "leak check: employer names must cover the postings shown",
+  "value": "0.9",
+  "status": "starting value",
+  "where": "governance/leak_check.py",
+  "note": "below this share (or with no name at all) nothing is written: a raw folder that reads fine but holds other postings would mask nothing"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package version",
+  "value": "review-package-v2",
+  "status": "by design",
+  "where": "competency/review_package.py",
+  "note": "freeze once (manifest with checksums of run files and read-only inputs, local key), then, once, two workbooks per reviewer as the instrument's steps: C-3 (step 2) and the C-1/C-2/C-4 package (step 3, handed out after C-3 is returned); a package from an engineering run or before the corpus is declared valid is a GLADI package and its release code must begin with 'GLADI'. v2: C-3 in a seeded random order with its own codes; duty areas coded A-...; the theme audit must be current"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package: selection",
+  "value": "{\"c1_sample_n\": 120, \"c3_other_families_n\": 40, \"c4_k\": 10, \"n_members_c3\": 6, \"n_sentences\": 5, \"seed\": 20261203}",
+  "status": "starting value",
+  "where": "competency/review_package.py",
+  "note": "C-3: every family of the working list plus a seeded sample of the others, shuffled with the seed; C-1/C-2: a seeded sample spread over okupasi and cognitive level; C-4: top K per okupasi in the first priority order. The numbers of items are the researcher's to set"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package: C-3 shows the system's group status",
+  "value": "false",
+  "status": "starting value",
+  "where": "competency/review_package.py",
+  "note": "off: the reviewers judge the families blind, as the validated layout has no such column"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package: name of a family on C-3",
+  "value": "grouping_label",
+  "status": "starting value",
+  "where": "competency/review_package.py",
+  "note": "'grouping_label' (the grouping's own label, the same rule for every family; G3 judges it) or 'main_work'; never the DACUM duty name, which only families on the chart have"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package: verbatim posting sentences may leave the computer",
+  "value": "false",
+  "status": "starting value",
+  "where": "competency/review_package.py",
+  "note": "OFF until the researcher allows it; off, a card shows the posting's platform, country and month and its phrase under the phrase rule; on, the sentences (and so their phrases) are shown, masked"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package: phrases of a single employer group may leave the computer",
+  "value": "{\"allow_unique_phrases\": false, \"min_phrase_groups\": 2}",
+  "status": "starting value",
+  "where": "competency/review_package.py",
+  "note": "an extracted phrase is a verbatim span of a posting: by default only phrases seen in at least min_phrase_groups employer/template groups go out (C-1 bukti, C-3, Bagan DACUM); allow_unique_phrases is the researcher's permission, recorded in the manifest"
+ },
+ {
+  "area": "Expert review package",
+  "name": "review package: system coverage status -> C-2 box",
+  "value": "{\"belum_tercakup\": \"Belum tercakup\", \"masukan_pembaruan\": \"Belum tercakup\", \"tercakup_jelas\": \"Tercakup\", \"tercakup_sebagian\": \"Tercakup sebagian\"}",
+  "status": "starting value",
+  "where": "competency/review_package.py",
+  "note": "'masukan_pembaruan' is ticked 'Belum tercakup' with the note 'berpotensi menjadi masukan pembaruan'; 'Tidak dapat dipetakan' only when nothing was compared"
+ },
+ {
   "area": "Corpus collection",
   "name": "monthly roster version",
   "value": "monthly-roster-v1",
@@ -1054,5 +1510,213 @@
   "status": "decided",
   "where": "docs/corpus/SOURCE_AUDIT.md",
   "note": "each source has a recorded Kn decision"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "hold-back version",
+  "value": "holdback-v1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": ""
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "held-back window (posting date)",
+  "value": "[\"2027-01-01\", \"2027-06-30\"]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": "the dates do not move once a posting dated inside it is collected"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "development windows end",
+  "value": "2026-12-31",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": ""
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "comparison window",
+  "value": "[\"2026-07-01\", \"2026-12-31\"]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": ""
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "opened once, in",
+  "value": "2027-07",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": "needs the selection receipt; a second opening is refused"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "top-K at the opening",
+  "value": "[20, 50]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": "competency/robustness.py window; robustness TOP_KS (25, 50, 100) unchanged"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "exploratory below (postings in the window, all groups)",
+  "value": "200",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": ""
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "pass mark between windows / minimum for the Indonesian figure",
+  "value": "[null, null]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": "none, both"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "undated posting first collected on or after the window start",
+  "value": "held_back",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": ""
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "guard on by default",
+  "value": "true",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": "pool builder and every competency read of pool text; counts in the run report"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "undated posting with no collection date",
+  "value": "held_back",
+  "status": "starting value",
+  "where": "governance/holdback.py",
+  "note": "the developer's reading: cannot be shown to be old"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "which reading of the posting date counts",
+  "value": "either",
+  "status": "starting value",
+  "where": "governance/holdback.py",
+  "note": "either the date as written or its UTC date in the window"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "postings dated after the window withheld until the opening",
+  "value": "true",
+  "status": "starting value",
+  "where": "governance/holdback.py",
+  "note": "they are in no development window (§2)"
+ },
+ {
+  "area": "Source exclusions",
+  "name": "source-exclusion register version",
+  "value": "source-exclusions-v1",
+  "status": "by design",
+  "where": "governance/configs/source_exclusions.json",
+  "note": "one switch: collection refused, out of N_eligible, out of the main draw"
+ },
+ {
+  "area": "Source exclusions",
+  "name": "governance (ladder) version",
+  "value": "1.1.0",
+  "status": "by design",
+  "where": "governance/__init__.py",
+  "note": ""
+ },
+ {
+  "area": "Source exclusions",
+  "name": "sources excluded (agreed decisions)",
+  "value": "{}",
+  "status": "decided",
+  "where": "docs/corpus/SOURCE_AUDIT.md",
+  "note": "drafts that exclude nothing: linkedin (K13)"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "corpus profile version",
+  "value": "corpus-profile-v2",
+  "status": "by design",
+  "where": "governance/corpus_profile.py",
+  "note": "one row per collected posting, no text; titles of guard-withheld postings blanked"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "corpus targets beside the counts (indonesia / asean / oecd)",
+  "value": "{\"asean\": 5000, \"indonesia\": 10000, \"oecd\": 5000}",
+  "status": "decided",
+  "where": "governance/corpus_profile.py",
+  "note": "the approved proposal, 3.4.1; they decide nothing here"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "warning-signs version",
+  "value": "warning-signs-v1.2",
+  "status": "starting value",
+  "where": "governance/warning_signs.py",
+  "note": "flags only: nothing in the ladder, the pool or the competency chain reads them"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "warning signs switched on",
+  "value": "[\"no_employer\", \"personal_email\", \"chat_application\", \"payment_request\"]",
+  "status": "starting value",
+  "where": "governance/warning_signs.py",
+  "note": "the researcher's request of 2026-12-09; one switch each"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "chat sign: words between an application word and the app",
+  "value": "6",
+  "status": "starting value",
+  "where": "governance/warning_signs.py",
+  "note": "the developer's reading of the probe"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "employer placeholders (count of whole values)",
+  "value": "30",
+  "status": "starting value",
+  "where": "governance/warning_signs.py",
+  "note": "plus '<recruiter> client(s)'; from the probe of 2026-12-09"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "manual genuineness check version",
+  "value": "genuineness-check-v1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_posting_genuineness_check.md",
+  "note": "written 2026-12-10 before any draw; approved by the researcher the same day"
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "genuineness check: random part per stratum / flagged part / per sign",
+  "value": "[{\"asean\": 20, \"indonesia\": 40, \"oecd\": 20}, 20, 5]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_posting_genuineness_check.md",
+  "note": ""
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "genuineness check: seed",
+  "value": "20261210",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_posting_genuineness_check.md",
+  "note": ""
+ },
+ {
+  "area": "Corpus profile and warning signs",
+  "name": "genuineness check: answers",
+  "value": "[\"asli\", \"meragukan\", \"tidak asli\", \"tidak dapat dinilai\"]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_posting_genuineness_check.md",
+  "note": "precision of a sign = share 'meragukan' or 'tidak asli'; no pass mark"
  }
 ]
