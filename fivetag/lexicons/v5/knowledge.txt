@@ -1,0 +1,262 @@
+# Knowledge lexicon v1 (guideline 4.3): concepts, principles, theories,
+# architectures, methods or domains to be UNDERSTOOD.
+#
+# [heads]        a phrase ENDING in one of these head words is a knowledge phrase:
+#                "relational database concepts".
+# [heads-first]  Indonesian puts the head first: "konsep microservices".
+# [terms]        complete knowledge terms that need no head word.
+# [groups]       generic technology groups - not a specific technology (7.9);
+#                knowledge when the context is understanding.
+[heads]
+principles
+principle
+concepts
+concept
+fundamentals
+basics
+architecture
+theory
+methodology
+methodologies
+paradigms
+[heads-first]
+prinsip
+konsep
+dasar-dasar
+arsitektur
+teori
+metodologi
+[terms]
+data structures
+algorithms
+object-oriented programming
+OOP
+design patterns
+software architecture
+system design
+SDLC
+software development lifecycle
+software development life cycle
+Enterprise Integration Patterns
+struktur data
+algoritma
+desain sistem
+# --- added in v5 to [terms]: derived from ESCO v1.2.1 (European Commission), ISCED-F 061 ICT
+# branch, from the published CSV download. Sorted by the rules of
+# fivetag/build_lexicon_v3.py (builder: build_lexicon_v5.py); see ESCO_DERIVATION.tsv.
+advanced driver assistant systems
+agile development
+ajax Framework
+application usability
+artificial neural networks
+assessment of risks and threats
+aTM systems
+attack vectors
+audio editing software
+augmented reality
+authoring software
+automatic control system
+automatic meter reading
+blockchain application areas
+blockchain applications
+blockchain applications security principles
+blockchain architecture
+blockchain components
+blockchain concept application
+blockchain consensus mechanisms
+blockchain design patterns
+blockchain mining principles
+blockchain openness
+blockchain platforms
+blockchain signature schemes
+blockchain terminology
+blockchain-based business models
+business ICT systems
+CAD software
+cADD software
+CAE software
+call routing
+call-centre technologies
+cAM software
+captioning software
+cloud monitoring and reporting
+cloud security and compliance
+cloud technologies
+computational fluid dynamics
+computer equipment
+computer forensics
+computer programming
+computer simulation
+computer vision
+configuration of the tote room hardware
+control panel components
+core banking software
+data analytics
+data engineering
+data extraction, transformation and loading tools
+data mining
+data mining methods
+data models
+data protection
+data security principles
+data storage
+data visualisation software
+data warehouse
+database development tools
+database management systems
+database quality standards
+decentralised identifiers
+decentralized application frameworks
+decision support systems
+deep learning
+desktop publishing
+digital identity management
+digital twin technology
+distributed computing
+distributed directory information services
+distributed ledger technologies consensus protocols
+distributed ledger technologies vulnerabilities
+distributed ledger technology
+domain name service
+dredging consoles
+e-commerce systems
+e-learning software infrastructure
+ethical hacking principles
+food waste monitoring systems
+graphics editor software
+hardware components
+hardware industry
+hardware materials
+hardware platforms
+hardware testing methods
+hazard analysis and critical control points
+human-computer interaction
+hybrid control systems
+hybrid model
+ICT accessibility standards
+ICT architectural frameworks
+ICT debugging tools
+ICT encryption
+ICT environmental policies
+ICT hardware specifications
+ICT help platforms
+ICT network cable limitations
+ICT network routing
+ICT network security risks
+ICT network simulation
+ICT networking hardware
+ICT performance analysis methods
+ICT power consumption
+ICT problem management techniques
+ICT process quality models
+ICT recovery techniques
+ICT security standards
+ICT software specifications
+ICT system integration
+ICT system programming
+ICT system user requirements
+image recognition
+incremental development
+industrial software
+information architecture
+information confidentiality
+information extraction
+information security strategy
+information structure
+integrated development environment software
+inter-organisational middleware system
+internet governance
+iterative development
+javaScript Framework
+keywords in digital content
+knowledge base
+levels of software testing
+machine learning
+machine translation
+microchip scanners
+microsystem test procedures
+mobile device management
+mobile device software frameworks
+mobile operating systems
+network management system tools
+network standards
+object-oriented modelling
+office software
+online analytical processing
+open source model
+openEdge Advanced Business Language
+operating systems
+optical character recognition software
+outsourcing model
+penetration testing tool
+principles of artificial intelligence
+printed circuit boards
+printed circuit boards testing methods
+procurement of ICT network equipment
+prototyping development
+proxy servers
+quantum computing
+query languages
+rapid application development
+real-time computing
+resource description framework query language
+samurai Web Testing Framework
+sand blasting machine parts
+sAS language
+scientific modelling
+screen reader
+security panels
+self-service technologies in tourism
+service-oriented modelling
+smart city features
+smart contract
+smart contract programming languages
+software anomalies
+software architecture models
+software components libraries
+software components suppliers
+software design methodologies
+software frameworks
+software interaction design
+software metrics
+software UI design patterns
+solution deployment
+specialised astrology software
+spiral development
+standards for web-based e-learning
+style sheet languages
+system backup best practice
+systems development life-cycle
+systems theory
+systems thinking
+task algorithmisation
+tools for ICT test automation
+tools for software configuration management
+trading software
+transmission technology
+types of storage facilities
+types of wire mesh
+unified modelling language
+unstructured data
+usability engineering
+vehicle-to-everything technologies
+virtual reality
+waterfall development
+web analytics
+web application security threats
+web based collaborative platforms
+web programming
+world Wide Web Consortium standards
+[groups]
+NoSQL databases
+relational databases
+cloud platforms
+cloud infrastructure
+frontend frameworks
+front-end frameworks
+backend frameworks
+messaging frameworks
+storage systems
+communication protocols
+network routing protocols
+programming languages

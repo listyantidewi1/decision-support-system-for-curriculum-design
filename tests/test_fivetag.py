@@ -89,7 +89,11 @@ def test_e0_is_an_extractor_and_is_deterministic():
     s = "Develop REST APIs using Spring Boot and PostgreSQL."
     assert E0.extract(s) == E0.extract(s)
     m = E0.manifest()
-    assert m["lexicon_sha256"] == lex.load("v1").sha256 and m["rules_version"]
+    # the default dictionary is the project's (v5 since the researcher's decision of
+    # 2026-12-11, EXP-068); v1 is still loadable by name for the earlier numbers
+    assert lex.DEFAULT_VERSION == "v5" and m["lexicon_version"] == "v5"
+    assert m["lexicon_sha256"] == lex.load().sha256 and m["rules_version"]
+    assert lex.load("v1").sha256 != m["lexicon_sha256"]
 
 
 def test_e0_rules_v2_read_through_a_list_of_qualities_or_verbs_to_the_object():

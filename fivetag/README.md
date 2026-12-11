@@ -137,6 +137,45 @@ effect: no change on the reviewed development sentences, about 2.6% more
 technology and knowledge mentions on 20,000 corpus sentences. Version 3 is not
 used by default anywhere yet.
 
+**Dictionary versions 4 and 5 (11 December): the same two additions from named
+source files.** Versions 2 and 3 rest on O*NET 30.2 and on an ESCO reading whose
+version was never recorded. The researcher's own downloads made it possible to
+build their successors from files that can be named and hashed:
+
+| Version | Is | Source | Builder |
+|---|---|---|---|
+| `v4` | v1 + O*NET | O*NET 31.0, August 2026, file *Software Skills* | `build_lexicon_v4.py` (v2's rules, imported) |
+| `v5` | v4 + ESCO | ESCO v1.2.1, the published CSV download, ICT branch (355 concepts) | `build_lexicon_v5.py` (v3's rules, imported, plus three switches) |
+
+The raw files are in `docs/skill-taxonomy/` (local only); each version's
+`SOURCES.md` gives their SHA-256, and rebuilding gives the same bytes (a test
+checks it where the files are present). Version 5 adds three rules to version
+3's, because the download's labels are written differently from the web
+service's: an alternative label must be a name ("COBOL applications" is not), a
+title that starts with a vendor name is a product, and version 2's stoplist
+also bars knowledge terms ("web services" matched inside "Amazon Web
+Services"). Each is a field of `build_lexicon_v5.Rules`; all off gives version
+3's rules back.
+
+Measured effect (EXP-068; `python -m fivetag.compare_lexicons v3 v5`): no
+change on the reviewed development sentences for either version. On 20,021
+corpus sentences version 4 finds 4 more technology mentions than version 2
+(5,495 to 5,499), and version 5 finds 195 more knowledge mentions than version
+3 (1,181 to 1,376, mostly "machine learning", "data engineering", "computer
+vision", "operating systems", "deep learning") and 13 more technology mentions.
+The new hits were read by the developer only.
+
+**The competency chain uses version 5 (the researcher's decision, 11 December).**
+One value, `competency.CHAIN_LEXICON`, is read by the extractor of a run, the
+O*NET classes of the tools, the ESCO parent groups of the time analysis and the
+category links of the future weight. Runs up to `e0_pool_all_v19` used versions
+2 and 3; `--lexicon v2` reproduces the old extractor for one run. The same
+night she decided that the rule-based baseline of the benchmark uses version 5
+too, so `fivetag.lexicon.DEFAULT_VERSION` is now `v5` and E0, D1, D2 and the
+router load it by default. **Every number in this file above this paragraph was
+made with version 1** (or with the version it names); pass `version="v1"` to
+reproduce it.
+
 Also yours: the word lists themselves. They are plain text files in
 `lexicons/v1/`, one entry per line; you can read and correct them. Once real
 results exist, a change to the lists should go into a new folder (`v2`) so old

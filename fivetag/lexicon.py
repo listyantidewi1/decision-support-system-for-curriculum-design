@@ -19,7 +19,13 @@ from functools import lru_cache
 from pathlib import Path
 
 LEXICON_ROOT = Path(__file__).resolve().parent / "lexicons"
-DEFAULT_VERSION = "v1"
+# The project's dictionary. v5 = v1 + O*NET 31.0 + ESCO v1.2.1 (EXP-068). The researcher's
+# decisions of 2026-12-11: first the competency chain ("alright lets use the dictionary"),
+# then the rule-based baseline and everything else that loads a dictionary by default
+# ("let's use version 5 there too"). Until then the default was v1, and every number in
+# the experiment log before EXP-068 that names no version was made with v1: pass
+# version="v1" (or "v2", "v3") to reproduce it. `competency.CHAIN_LEXICON` is this value.
+DEFAULT_VERSION = "v5"
 CS_MARK = " !cs"
 
 FILES = ("technologies", "soft_skills", "work_behaviors", "knowledge", "actions", "boundaries")
