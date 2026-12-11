@@ -11,10 +11,12 @@ says the same thing in words.
 """
 from __future__ import annotations
 
+from dashboard_v3 import explanations as EX
+
 PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 GREY = "#9aa0a6"
 LABEL_INK = "#6f7680"
-KIND = {"TT": "Alat & teknologi", "KN": "Pengetahuan"}
+KIND = {"TT": "Alat dan teknologi", "KN": "Pengetahuan"}
 OTHER = "Kelompok lain"
 
 
@@ -57,10 +59,11 @@ def related_competencies(recs: list[dict], terms: set[str], top: int = 15) -> li
 def render(st, tm: dict, recs: list[dict]) -> None:
     import altair as alt
     st.caption(
-        "Setiap titik adalah satu istilah. Ukuran titik = jumlah lowongan yang memintanya. Dua "
-        "titik berdekatan bila lowongan yang sama meminta keduanya. Lingkaran = alat & teknologi, "
-        "persegi = pengetahuan. Kelompok dibentuk dari kemunculan bersama dalam lowongan, bukan "
-        "dari kemiripan makna; letak titik hanya alat bantu gambar.")
+        "Setiap titik mewakili satu istilah. Ukuran titik menunjukkan jumlah lowongan yang "
+        "meminta istilah tersebut, dan dua titik berdekatan bila lowongan yang sama meminta "
+        "keduanya. Lingkaran menandai alat dan teknologi, sedangkan persegi menandai pengetahuan. "
+        "Kelompok dibentuk dari kemunculan bersama dalam lowongan, bukan dari kemiripan makna; "
+        "letak titik hanya alat bantu untuk menggambar.")
     df, domain, colours = frame(tm)
     if df.empty:
         st.info("Belum ada istilah yang cukup sering muncul untuk dipetakan.")
@@ -70,18 +73,19 @@ def render(st, tm: dict, recs: list[dict]) -> None:
     kind = a.radio("Tampilkan", ["Semua", KIND["KN"], KIND["TT"]], horizontal=True,
                    key="termmap_kind")
     lo, hi = int(df["n_postings"].min()), int(df["n_postings"].max())
-    floor = b.slider("Minimal jumlah lowongan", min_value=lo, max_value=max(hi, lo + 1), value=lo,
-                     key="termmap_floor") if hi > lo else lo
+    floor = b.slider("Jumlah lowongan paling sedikit", min_value=lo, max_value=max(hi, lo + 1),
+                     value=lo, key="termmap_floor") if hi > lo else lo
     pick = c.selectbox("Sorot satu kelompok", [None] + [x["cluster"] for x in tm["clusters"]],
                        format_func=lambda v: "Semua kelompok" if v is None else names[v],
                        key="termmap_cluster")
     shown = df[df["n_postings"] >= floor]
     if kind != "Semua":
         shown = shown[shown["Jenis"] == kind]
-    st.caption(f"{len(shown)} dari {len(df)} istilah · {tm['n_postings']:,} lowongan · "
-               f"{len(tm['clusters'])} kelompok")
+    st.caption(f"Ditampilkan {len(shown)} dari {len(df)} istilah dalam {len(tm['clusters'])} "
+               f"kelompok, dari {tm['n_postings']:,} lowongan yang dianalisis.")
     if shown.empty:
-        st.info("Tidak ada istilah dengan saringan ini.")
+        st.info("Tidak ada istilah yang sesuai dengan saringan ini. Silakan ubah pilihan saringan "
+                "di atas.")
         return
     faded = (alt.condition(alt.datum.cluster == pick, alt.value(0.95), alt.value(0.10))
              if pick is not None else alt.value(0.85))
@@ -105,23 +109,27 @@ def render(st, tm: dict, recs: list[dict]) -> None:
     text = alt.Chart(named).mark_text(dy=-11, fontSize=11, color=LABEL_INK).encode(
         x="x:Q", y="y:Q", text="term:N")
     st.altair_chart((points + text).properties(height=640).interactive(), width="stretch")
+    EX.explain(st, "termmap.peta")
 
     if pick is None:
         st.subheader("Kelompok")
-        st.dataframe([{"Kelompok": names[x["cluster"]], "Istilah": x["n_terms"],
+        st.dataframe([{"Kelompok": names[x["cluster"]], "Jumlah istilah": x["n_terms"],
                        KIND["KN"]: x["n_knowledge"], KIND["TT"]: x["n_technology"],
-                       "Istilah terbanyak": ", ".join(x["top_terms"][:8])}
+                       "Istilah yang paling sering diminta": ", ".join(x["top_terms"][:8])}
                       for x in tm["clusters"]], hide_index=True, width="stretch")
+        EX.explain(st, "termmap.kelompok")
         return
     members = df[df["cluster"] == pick].sort_values("n_postings", ascending=False)
     st.subheader(names[pick])
     left, right = st.columns(2)
     for col, tag in ((left, "TT"), (right, "KN")):
         part = members[members["tag"] == tag]
-        col.markdown(f"**{KIND[tag]}** ({len(part)})")
+        col.markdown(f"**{KIND[tag]}** ({len(part)} istilah)")
         col.dataframe([{"Istilah": r.term, "Lowongan": r.n_postings, "Pangsa": f"{r.share:.1%}"}
                        for r in part.itertuples()], hide_index=True, width="stretch")
+        EX.explain(col, "termmap.istilah", suffix=tag)
     related = related_competencies(recs, set(members["term"]))
     if related:
         st.markdown("**Kompetensi yang memakai istilah kelompok ini**")
         st.dataframe(related, hide_index=True, width="stretch")
+        EX.explain(st, "termmap.kompetensi")

@@ -24,6 +24,7 @@ from pathlib import Path
 
 from dashboard_v3 import common as C
 from governance import corpus_profile as CP
+from governance import warning_signs as WS
 
 PAGE = "Jelajah data"
 ALL = "Semua (tanpa saringan)"
@@ -35,6 +36,7 @@ OUTCOME_TEXT = {
     "bukan_domain_rpl": "Di luar bidang RPL",
     "bukan_lowongan": "Bukan lowongan kerja",
     "bahasa_di_luar_aturan": "Bahasa di luar aturan",
+    "sumber_dikecualikan": "Sumber dikeluarkan oleh keputusan (SOURCE_AUDIT)",
     "metadata_atau_periode": "Metadata tidak lengkap atau di luar periode",
     "belum_diperiksa": "Belum diperiksa (terkumpul sesudah pemeriksaan terakhir)",
 }
@@ -92,15 +94,18 @@ DIMS = {
     "month_posted": ("Bulan tayang", "Bulan tanggal tayang sebagaimana ditulis portal."),
     "month_collected": ("Bulan dikumpulkan", "Bulan ketika lowongan itu pertama kali "
                         "dikumpulkan."),
-    "first_batch": ("Batch pengumpulan", "Batch tempat lowongan itu pertama kali tersimpan "
-                    "(DATA/corpus_raw/<batch>)."),
+    "first_batch": ("Batch pengumpulan", f"Batch tempat lowongan itu pertama kali tersimpan "
+                    f"({CP.SOURCES['batch']})."),
     "employer_known": ("Nama perusahaan tercantum", "Apakah portal mencantumkan nama "
                        "perusahaan. Nama perusahaannya sendiri tidak ditampilkan di halaman "
                        "ini."),
     "salary_given": ("Gaji tercantum", "Apakah portal mencantumkan angka gaji."),
-    "desc_band": ("Panjang deskripsi", "Panjang teks deskripsi dalam karakter, dikelompokkan."),
-    "holdback_status": ("Status jendela tahan", "Status menurut aturan tahan-sementara "
-                        "holdback-v1 (PREREG_temporal_holdback.md)."),
+    "desc_band": ("Panjang deskripsi", "Panjang teks deskripsi dalam karakter, dikelompokkan. "
+                  "Teks lowongan yang ditahan tidak diukur."),
+    "ws_summary": ("Tanda peringatan", f"Tanda peringatan ({WS.VERSION}) yang ditemukan pada "
+                   "lowongan. Hanya penanda: tidak ada lowongan yang dibuang karenanya."),
+    CP.WINDOW_COLUMN: ("Status jendela tahan", "Status menurut aturan tahan-sementara "
+                       f"{CP.WINDOW_RULE}. Judul lowongan yang ditahan dikosongkan."),
 }
 
 # One explanation per result shown on this page.
@@ -113,10 +118,10 @@ EXPLAIN = {
                "lowongan unik yang lolos semua aturan pada pemeriksaan tangga terakhir. "
                "«Kalimat» adalah jumlah kalimat dalam kumpulan kalimat yang dibaca rantai "
                "kompetensi.",
-        "source": "DATA/corpus_raw/registry.parquet (semua penampakan), berkas record_flags dan "
+        "source": f"{CP.SOURCES['sightings']}, berkas record_flags dan "
                   "governance_ladder terakhir di results/corpus_audits (governance.ladder, "
                   "aturan tabel_3_9_v1), dan kumpulan kalimat yang dibaca melalui penjaga "
-                  "jendela tahan (holdback-v1). Ringkasan disusun oleh "
+                  f"jendela tahan ({CP.WINDOW_RULE}). Ringkasan disusun oleh "
                   "python -m governance.corpus_profile build (corpus-profile-v1).",
         "limits": "Lowongan yang terkumpul sesudah pemeriksaan tangga terakhir tercatat "
                   "«belum diperiksa» dan tidak dihitung lolos sampai governance.ladder "
@@ -209,7 +214,7 @@ EXPLAIN = {
         "how": "Bulan diambil dari tanggal tayang sebagaimana ditulis portal (tanpa "
                "konversi zona waktu). Lowongan tanpa tanggal yang dapat dibaca tidak "
                "dihitung pada grafik ini.",
-        "source": "Kolom date_posted pada penampakan pertama (DATA/corpus_raw).",
+        "source": f"{CP.SOURCES['dates'][0].upper()}{CP.SOURCES['dates'][1:]}.",
         "limits": "Sebagian portal hanya menampilkan lowongan yang masih aktif, jadi bulan-bulan "
                   "lama cenderung lebih sedikit. Ini ciri cara pengumpulan, bukan tanda "
                   "permintaan yang naik.",
@@ -217,7 +222,7 @@ EXPLAIN = {
     "bulan_kumpul": {
         "what": "Jumlah lowongan per bulan ketika pertama kali dikumpulkan.",
         "how": "Bulan dari waktu penampakan pertama setiap lowongan.",
-        "source": "DATA/corpus_raw/registry.parquet (acquisition_timestamp).",
+        "source": f"{CP.SOURCES['collected']}.",
         "limits": "Pengumpulan mengikuti jadwal bulanan dan batas sesi (configs/"
                   "monthly_roster.json), jadi lonjakan menunjukkan putaran pengumpulan, bukan "
                   "perubahan pasar.",
@@ -227,8 +232,7 @@ EXPLAIN = {
         "how": "Lowongan bertanggal 1 Januari sampai 30 Juni 2027 ditahan dari setiap pembacaan "
                "pengembangan sampai dibuka satu kali pada Juli 2027. Lowongan tanpa tanggal "
                "dinilai dari tanggal pengumpulannya.",
-        "source": "governance/holdback.py (holdback-v1) dan "
-                  "docs/experiments/PREREG_temporal_holdback.md.",
+        "source": f"{CP.SOURCES['window_code']}.",
         "limits": "Pengumpulan tetap menghitung lowongan yang ditahan; hanya teksnya yang tidak "
                   "boleh dibaca. Halaman ini menolak menampilkan teks lowongan yang ditahan.",
     },
@@ -279,21 +283,56 @@ EXPLAIN = {
         "limits": "Bila dua span bertumpang tindih, hanya span yang lebih awal dan lebih panjang "
                   "yang diwarnai; semua span tetap tercantum pada tabel «Semua span».",
     },
+    "tanda_ringkas": {
+        "what": "Berapa lowongan yang memiliki setiap tanda peringatan, menurut strata.",
+        "how": "Setiap lowongan yang teksnya boleh dibaca diperiksa dengan empat aturan: kolom "
+               "perusahaan kosong atau berisi nama pengganti («Private Advertiser», «Confidential», "
+               "«klien» tanpa nama); alamat surel di domain surel pribadi (gmail.com, yahoo, "
+               "proton, dan sebagainya); lamaran lewat tautan WhatsApp atau Telegram, nomor ponsel "
+               "Indonesia, atau aplikasi pesan yang disebut di samping kata melamar; dan permintaan "
+               "membayar biaya atau jaminan dalam kalimat yang tidak menyangkalnya. Persen dihitung "
+               "dari lowongan yang diperiksa dalam saringan Anda.",
+        "source": f"governance/warning_signs.py ({WS.VERSION}); kolom ws_* pada ringkasan korpus "
+                  "(python -m governance.corpus_profile build).",
+        "limits": "Penanda, bukan putusan: perusahaan kecil yang asli pun dapat memakai surel pribadi "
+                  "atau nomor ponsel. Daftar kata adalah nilai awal pengembang dari satu kali "
+                  "penelusuran data, dalam bahasa Indonesia dan Inggris saja. Ketepatan setiap tanda "
+                  "belum diukur; pemeriksaan manual yang didaftarkan akan mengukurnya.",
+    },
+    "tanda_portal": {
+        "what": "Tanda peringatan menurut portal sumber.",
+        "how": "Lowongan yang diperiksa dikelompokkan menurut portal; setiap kolom menghitung "
+               "lowongan dengan tanda itu, dan «Persen bertanda» adalah porsi lowongan portal itu "
+               "yang memiliki sedikitnya satu tanda.",
+        "source": f"Kolom ws_* dan site pada ringkasan korpus ({WS.VERSION}).",
+        "limits": "Portal berbeda dalam isi kolomnya: sebagian portal tidak pernah mengisi kolom "
+                  "perusahaan atau surel, sehingga perbedaan antarportal sebagian adalah perbedaan "
+                  "cara portal menampilkan data, bukan perbedaan kejujuran lowongan.",
+    },
+    "tanda_lowongan": {
+        "what": "Tanda peringatan pada satu lowongan, dengan potongan teks yang memicunya.",
+        "how": "Aturan yang sama dengan tab «Tanda peringatan», dijalankan pada lowongan ini saja. "
+               "Alamat surel, angka telepon, dan nama perusahaan disamarkan.",
+        "source": f"governance.corpus_profile.posting_warning_signs dan {WS.VERSION}.",
+        "limits": "Tanda bukan bukti lowongan palsu. Nama perusahaan dan alamat surel dibaca untuk "
+                  "memutuskan dua tanda, tetapi tidak pernah ditampilkan.",
+    },
     "daftar": {
         "what": "Daftar lowongan yang cocok dengan saringan Anda.",
         "how": "Saringan diterapkan pada ringkasan korpus; paling banyak 300 lowongan pertama "
                "(diurutkan menurut tanggal tayang terbaru) ditampilkan.",
         "source": "Ringkasan korpus (DATA/corpus_profile/postings.parquet).",
-        "limits": "Nama perusahaan, tautan, dan alamat surel tidak ditampilkan.",
+        "limits": "Nama perusahaan, tautan, dan alamat surel tidak ditampilkan. Judul lowongan "
+                  "yang ditahan oleh aturan jendela tahan dikosongkan dan tertulis «(judul "
+                  "ditahan)».",
     },
     "teks": {
         "what": "Teks asli satu lowongan dan ciri-cirinya.",
-        "how": "Teks dibaca dari penampakan pertama lowongan itu di DATA/corpus_raw setelah "
+        "how": f"Teks dibaca dari {CP.SOURCES['text']} setelah "
                "diperiksa penjaga jendela tahan. «Teks bersih» hanya menghapus tag HTML dan "
                "mengubah kode karakter HTML agar mudah dibaca; «Apa adanya» menampilkan teks "
                "persis seperti tersimpan. Teks yang tersimpan tidak pernah diubah.",
-        "source": "governance.corpus_profile.posting_record dan governance/holdback.py "
-                  "(holdback-v1).",
+        "source": f"governance.corpus_profile.posting_record dan {CP.SOURCES['window_code']}.",
         "limits": "Teks yang ditahan tidak ditampilkan. Nama perusahaan, tautan, dan alamat "
                   "surel sengaja dihilangkan; teks deskripsinya sendiri bisa saja menyebut nama "
                   "perusahaan.",
@@ -312,7 +351,16 @@ def _exp(st, name: str) -> None:
     C.explain(st, EXPLAIN[name], key=f"explain::{name}")
 
 
+def _ws_summary(r) -> str:
+    if not bool(r.ws_checked):
+        return "tidak diperiksa (teks ditahan)"
+    found = [WS.SIGN_TEXT[s] for s in WS.SIGNS if bool(getattr(r, f"ws_{s}"))]
+    return " + ".join(found) if found else "tanpa tanda"
+
+
 def _desc_band(n: int) -> str:
+    if n < 0:
+        return "ditahan (tidak diukur)"
     if n <= 0:
         return "0: tanpa deskripsi"
     if n < 500:
@@ -330,7 +378,7 @@ def _value_text(dim: str, v) -> str:
         return OUTCOME_TEXT.get(v, v)
     if dim == "domain_status":
         return DOMAIN_TEXT.get(v, v)
-    if dim == "holdback_status":
+    if dim == CP.WINDOW_COLUMN:
         return HOLDBACK_TEXT.get(v, v)
     if dim == "stratum":
         return STRATUM_TEXT.get(v, v)
@@ -349,6 +397,11 @@ def _load(st):
     def _read(p: str, mtime: float):
         df = CP.load_postings(Path(p).parent)
         df["desc_band"] = [_desc_band(int(n)) for n in df["desc_chars"]]
+        if "ws_n" in df:
+            df["ws_summary"] = [_ws_summary(r) for r in df[
+                ["ws_checked"] + [f"ws_{s}" for s in WS.SIGNS]].itertuples()]
+        else:
+            df["ws_summary"] = "belum dihitung (bangun ulang ringkasan korpus)"
         return df
 
     return _read(str(path), path.stat().st_mtime), CP.load_manifest()
@@ -460,6 +513,8 @@ def _tab_filter(st, df, man):
                  "N_unique_near_exact": "Tanpa deskripsi yang sama persis",
                  "N_unique": "Tanpa deskripsi yang hampir sama (MinHash)",
                  "N_domain": "Bidang RPL dan benar-benar lowongan",
+                 "N_excluded_by_source_decision": "Dikeluarkan karena keputusan sumber "
+                 "(mis. K13), sesudah aturan bahasa",
                  "N_eligible": "Bahasa yang diizinkan: lolos (N_eligible)",
                  "N_eligible_excl_conditional_platforms": "Lolos, tanpa baris LinkedIn dan "
                  "Glassdoor historis (keputusan K5)"}
@@ -502,7 +557,7 @@ def _tab_time(st, df):
         st.bar_chart(t, stack=True)
     _exp(st, "bulan_kumpul")
     st.markdown("#### Status jendela tahan")
-    st.dataframe(_counts(sub, "holdback_status"), hide_index=True, width="stretch")
+    st.dataframe(_counts(sub, CP.WINDOW_COLUMN), hide_index=True, width="stretch")
     _exp(st, "tahan")
 
 
@@ -660,6 +715,49 @@ def _tab_labels(st, df, run):
         _exp(st, "contoh")
 
 
+def _title(r) -> str:
+    if bool(getattr(r, "text_withheld", False)):
+        return "(judul ditahan)"
+    return r.title
+
+
+def _tab_signs(st, df):
+    st.warning("Tanda peringatan hanya **penanda**. Tidak ada lowongan yang dibuang atau diubah "
+               "karenanya, dan belum diketahui seberapa sering lowongan bertanda memang meragukan: "
+               "itu diukur oleh pemeriksaan manual yang didaftarkan sebelum datanya dibaca.")
+    if "ws_n" not in df:
+        st.info("Ringkasan korpus ini dibangun sebelum tanda peringatan ada. Jalankan "
+                "python -m governance.corpus_profile build.")
+        return
+    sub, _ = _filters(st, df, "tanda", scope_default=1)
+    chk = sub[sub["ws_checked"]]
+    import pandas as pd
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Lowongan diperiksa", f"{len(chk):,}")
+    c2.metric("Dengan sedikitnya satu tanda", f"{int((chk['ws_n'] > 0).sum()):,}")
+    c3.metric("Tidak diperiksa (teks ditahan)", f"{int((~sub['ws_checked']).sum()):,}")
+    rows = []
+    for sgn in WS.SIGNS:
+        row = {"Tanda": WS.SIGN_TEXT[sgn], "Lowongan": int(chk[f"ws_{sgn}"].sum()),
+               "Persen": round(float(chk[f"ws_{sgn}"].mean() * 100), 2) if len(chk) else 0.0}
+        for stratum in ("indonesia", "asean", "oecd"):
+            part = chk[chk["stratum"] == stratum]
+            row[STRATUM_TEXT[stratum]] = int(part[f"ws_{sgn}"].sum())
+        rows.append(row)
+    st.dataframe(rows, hide_index=True, width="stretch")
+    _exp(st, "tanda_ringkas")
+
+    st.markdown("#### Menurut portal")
+    if len(chk):
+        g = chk.groupby("site")
+        t = pd.DataFrame({"Diperiksa": g.size()})
+        for sgn in WS.SIGNS:
+            t[WS.SIGN_TEXT[sgn]] = g[f"ws_{sgn}"].sum().astype(int)
+        t["Persen bertanda"] = (g["ws_n"].apply(lambda v: (v > 0).mean() * 100)).round(1)
+        st.dataframe(t.sort_values("Diperiksa", ascending=False), width="stretch")
+    _exp(st, "tanda_portal")
+
+
 def _tab_postings(st, df, run):
     sub, _ = _filters(st, df, "low", scope_default=1)
     c1, c2 = st.columns(2)
@@ -668,11 +766,17 @@ def _tab_postings(st, df, run):
     q = c2.text_input("Cari pada nama jabatan", key="low::q")
     if outc:
         sub = sub[sub["tabel39_outcome"].isin(outc)]
+    if "ws_n" in sub:
+        signs = st.multiselect("Hanya lowongan dengan tanda peringatan", list(WS.SIGNS),
+                               key="low::ws", placeholder="Semua (tanpa saringan tanda)",
+                               format_func=lambda v: WS.SIGN_TEXT[v])
+        for sgn in signs:
+            sub = sub[sub[f"ws_{sgn}"]]
     if q.strip():
         sub = sub[sub["title"].str.contains(q.strip(), case=False, regex=False, na=False)]
     sub = sub.sort_values("date_posted", ascending=False).head(300)
     st.markdown(f"**{len(sub):,} lowongan** ditampilkan (paling banyak 300).")
-    st.dataframe([{"Jabatan": r.title, "Portal": r.site, "Negara": r.country_iso,
+    st.dataframe([{"Jabatan": _title(r), "Portal": r.site, "Negara": r.country_iso,
                    "Tayang": str(r.date_posted)[:10], "Hasil Tabel 3.9": OUTCOME_TEXT.get(
                        r.tabel39_outcome, r.tabel39_outcome), "Kalimat": int(r.n_sentences)}
                   for r in sub.itertuples()], hide_index=True, width="stretch")
@@ -681,12 +785,12 @@ def _tab_postings(st, df, run):
         return
     rows = {r.posting_id: r for r in sub.itertuples()}
     pick = st.selectbox("Buka satu lowongan", list(rows), key="low::pick",
-                        format_func=lambda i: f"{rows[i].title} · {rows[i].site} · "
+                        format_func=lambda i: f"{_title(rows[i])} · {rows[i].site} · "
                                               f"{rows[i].country_iso} · {str(rows[i].date_posted)[:10]}")
     r = rows[pick]
     rec = CP.posting_record(r.posting_id, r.first_batch)
     if rec.get("withheld"):
-        st.error("Teks lowongan ini ditahan oleh aturan jendela tahan (holdback-v1) dan tidak "
+        st.error(f"Teks lowongan ini ditahan oleh aturan jendela tahan ({CP.WINDOW_RULE}) dan tidak "
                  "ditampilkan sampai jendela itu dibuka.")
     elif rec.get("missing"):
         st.warning("Teks lowongan ini tidak ditemukan pada batch mentahnya.")
@@ -709,6 +813,14 @@ def _tab_postings(st, df, run):
             st.markdown(f"<div style='white-space:pre-wrap;line-height:1.6'>{html.escape(body)}</div>",
                         unsafe_allow_html=True)
         _exp(st, "teks")
+        st.markdown("#### Tanda peringatan pada lowongan ini")
+        ev = CP.posting_warning_signs(r.posting_id, r.first_batch) or []
+        if ev:
+            st.dataframe([{"Tanda": e["text"], "Kode": e["code"], "Bukti (disamarkan)": e["snippet"]}
+                          for e in ev], hide_index=True, width="stretch")
+        else:
+            st.caption("Tidak ada tanda peringatan pada lowongan ini.")
+        _exp(st, "tanda_lowongan")
         if run is not None and (run / "evidence.parquet").is_file():
             st.markdown("#### Label ekstraktor pada lowongan ini")
             items = _sentences_with_spans(st, run, [("posting_id", "=", r.posting_id)])
@@ -736,12 +848,13 @@ def render(st, run: Path | None) -> None:
                f"lowongan yang terkumpul sejauh ini; korpus penelitian masih dikumpulkan.")
     stale = CP.is_stale(man)
     if stale:
-        st.warning("Data mentah atau pemeriksaan Tabel 3.9 berubah sesudah ringkasan ini dibangun. "
+        st.warning("Data mentah, pemeriksaan Tabel 3.9, atau versi aturan ringkasan berubah "
+                   "sesudah ringkasan ini dibangun. "
                    "Untuk angka terbaru, jalankan python -m governance.corpus_profile build "
                    "(dan python -m governance.ladder bila ada lowongan baru yang belum "
                    "diperiksa).")
     tabs = st.tabs(["Ringkasan", "Komposisi", "Saringan Tabel 3.9", "Waktu", "Label ekstraktor",
-                    "Lihat lowongan"])
+                    "Tanda peringatan", "Lihat lowongan"])
     with tabs[0]:
         _tab_summary(st, df, man)
     with tabs[1]:
@@ -753,4 +866,6 @@ def render(st, run: Path | None) -> None:
     with tabs[4]:
         _tab_labels(st, df, run)
     with tabs[5]:
+        _tab_signs(st, df)
+    with tabs[6]:
         _tab_postings(st, df, run)

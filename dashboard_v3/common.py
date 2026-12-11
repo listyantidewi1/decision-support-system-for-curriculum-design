@@ -67,7 +67,8 @@ ORDER_LABEL = {"prioritas": "Prioritas (status, lalu bobot persistensi)",
                "lowongan": "Jumlah lowongan terbanyak",
                # the second order (priority-v2), offered beside the first; the default
                # stays the first until the researcher and the promotors decide
-               "prioritas_v2": "Prioritas v2 (status, lalu permintaan + relevansi masa depan)"}
+               "prioritas_v2": "Prioritas v2 (status, lalu permintaan yang digabung dengan "
+                               "relevansi masa depan)"}
 
 
 def has_v2_order(recs: list[dict]) -> bool:
@@ -112,35 +113,37 @@ def _v2_caption(profile: dict | None) -> str:
                 f"({first}).")
     fut = (profile or {}).get("future")
     stored = (fut or {}).get("priority") or ((profile or {}).get("method") or {}).get("priority_v2")
-    tail = " Kolom # tetap menunjukkan peringkat prioritas pertama."
+    tail = " Kolom # tetap menunjukkan peringkat menurut urutan prioritas pertama."
     if fut is None:
         return ("Urutan: status, lalu jumlah lowongan. Relevansi masa depan belum dihitung "
-                "untuk profil ini, sehingga urutan v2 di sini sama dengan urutan permintaan di "
-                "dalam status yang sama." + tail)
+                "untuk profil ini, sehingga di sini urutan Prioritas v2 sama dengan urutan "
+                "permintaan di dalam status yang sama." + tail)
     if not any((r.get("future") or {}).get("lift") is not None for r in recs):
         return ("Urutan: status, lalu jumlah lowongan. Tidak ada kompetensi profil ini yang "
                 "mendapat nilai relevansi masa depan"
                 + (": baris berkas rujukan belum diperiksa terhadap laporannya, dan baris yang "
                    "belum diperiksa tidak mengurutkan" if fut.get("reference_is_a_draft") else "")
-                + ". Urutan v2 di sini karena itu sama dengan urutan permintaan di dalam "
-                  "status yang sama." + tail)
+                + ". Karena itu, di sini urutan Prioritas v2 sama dengan urutan permintaan di "
+                  "dalam status yang sama." + tail)
     if not stored or stored.get("lambda_future") is None:
-        score = ("peringkat permintaan digabung dengan relevansi masa depan; pembagiannya "
-                 "tidak tercatat pada profil ini. Relevansi masa depan")
+        score = ("peringkat permintaan yang digabung dengan relevansi masa depan; pembagian "
+                 "keduanya tidak tercatat pada profil ini. Relevansi masa depan")
         split = ""
     else:
         lam = stored["lambda_future"] if stored.get("use_future", True) else 0.0
         score = (f"{1 - lam:.0%} peringkat permintaan (jumlah lowongan, di antara kompetensi "
-                 f"berstatus sama) + {lam:.0%} relevansi masa depan")
-        split = f" Pembagian {1 - lam:.0%}/{lam:.0%} adalah nilai awal, belum disepakati."
+                 f"yang statusnya sama) ditambah {lam:.0%} relevansi masa depan")
+        split = (f" Pembagian {1 - lam:.0%} dan {lam:.0%} itu adalah nilai awal yang belum "
+                 f"disepakati.")
     rule = ("rerata berbobot prevalensi atas semua keterampilan penyusun"
             if (fut.get("config") or {}).get("aggregation") == "prevalence_weighted_mean"
             else "nilai tertinggi di antara keterampilan penyusun yang memenuhi ambang")
-    return (f"Urutan: status, lalu skor prioritas v2, lalu jumlah lowongan. Skor = {score} "
-            f"(0 sampai 1, {rule}; kompetensi yang tidak tercantum pada "
-            f"laporan tidak mendapat tambahan). Relevansi masa depan adalah prior eksternal "
-            f"global, bukan bukti kebutuhan Indonesia; ia hanya mengurutkan di dalam status "
-            f"yang sama dan tidak menaikkan status. Arah di korpus tidak ikut mengurutkan."
+    return (f"Urutan: status, lalu skor prioritas v2, lalu jumlah lowongan. Skor ini terdiri "
+            f"atas {score} (bernilai 0 sampai 1, dihitung sebagai {rule}; kompetensi yang "
+            f"tidak tercantum pada laporan tidak mendapat tambahan). Relevansi masa depan "
+            f"adalah prior eksternal global, bukan bukti kebutuhan Indonesia; nilai ini hanya "
+            f"mengurutkan di dalam status yang sama dan tidak menaikkan status. Arah di korpus "
+            f"tidak ikut mengurutkan."
             + split
             + (" Berkas rujukan laporan masih draf." if fut.get("reference_is_a_draft") else "")
             + tail)
@@ -153,21 +156,23 @@ def order_caption(order: str, n_shown: int, n_all: int, profile: dict | None = N
     tc = TemporalConfig()
     head = f"{n_shown} dari {n_all} rekomendasi. "
     if order == "lowongan":
-        return head + ("Urutan: jumlah lowongan yang meminta kompetensi ini, terbanyak dulu; "
+        return head + ("Urutan: jumlah lowongan yang meminta kompetensi, dari yang terbanyak; "
                        "semua status yang dipilih digabung. Kolom # tetap menunjukkan peringkat "
-                       "prioritas.")
+                       "menurut urutan prioritas.")
     if order == "prioritas_v2":
         return head + _v2_caption(profile)
     # the future-domain prior is not passed to the competencies' time analysis yet,
     # so its share is the same for every competency and orders nothing (EXP-036)
+    # ("Bobot persistensi = ..." is pinned by tests/test_dashboard_v3.py)
     return head + (f"Urutan: status, lalu bobot persistensi, lalu jumlah lowongan. Bobot "
                    f"persistensi = {tc.weight_prevalence:.0%} peringkat pangsa lowongan pada "
-                   f"periode terakhir dan {tc.weight_trend:.0%} peringkat laju kenaikannya; "
-                   f"bagian {tc.weight_prior:.0%} untuk bobot bidang masa depan (WEF) belum "
-                   f"diterapkan pada kompetensi, sehingga sama untuk semua dan tidak mengubah "
-                   f"urutan (nilai awal, belum disepakati). Bobot hanya mengurutkan; tidak "
-                   f"menaikkan status. Kompetensi tanpa bobot (data waktunya belum cukup) "
-                   f"berada di akhir statusnya."
+                   f"periode terakhir dan {tc.weight_trend:.0%} peringkat laju kenaikannya. "
+                   f"Bagian {tc.weight_prior:.0%} untuk bobot bidang masa depan (WEF, World "
+                   f"Economic Forum) belum diterapkan pada kompetensi, sehingga nilainya sama "
+                   f"untuk semua kompetensi dan tidak mengubah urutan. Pembagian ini adalah "
+                   f"nilai awal yang belum disepakati. Bobot ini hanya mengurutkan dan tidak "
+                   f"menaikkan status. Kompetensi yang belum memiliki bobot (karena data "
+                   f"waktunya belum cukup) ditempatkan di akhir kelompok statusnya."
                    # said only where the option exists: an older profile has no second order
                    + (" Relevansi masa depan dari laporan eksternal ditampilkan terpisah pada "
                       "rincian tiap kompetensi dan hanya ikut mengurutkan pada pilihan "
@@ -178,12 +183,13 @@ def order_caption(order: str, n_shown: int, n_all: int, profile: dict | None = N
 
 # ---- the three signals of a recommendation, shown apart and each with its label
 FUTURE_NOTE = ("Relevansi masa depan adalah prior eksternal global, bukan bukti kebutuhan "
-               "Indonesia: laporan internasional menyebut keterampilan itu sedang naik. Ia tidak "
-               "mengubah status dan hanya ikut mengurutkan pada pilihan \"Prioritas v2\".")
-FUTURE_DRAFT_NOTE = ("Berkas rujukan laporan masih DRAF: barisnya belum diperiksa terhadap "
-                     "laporannya dan nilainya bukan angka terbitan laporan. Baris yang belum "
-                     "diperiksa hanya ditampilkan sebagai label: ia tidak memberi nilai dan "
-                     "tidak mengurutkan. Belum boleh dikutip.")
+               "Indonesia. Prior eksternal berarti petunjuk awal dari luar korpus lowongan: "
+               "laporan internasional menyebut keterampilan tersebut sedang meningkat. Nilai ini "
+               "tidak mengubah status dan hanya ikut mengurutkan pada pilihan \"Prioritas v2\".")
+FUTURE_DRAFT_NOTE = ("Berkas rujukan laporan masih DRAF: baris-barisnya belum diperiksa "
+                     "terhadap laporan aslinya, dan nilainya bukan angka yang diterbitkan "
+                     "laporan. Baris yang belum diperiksa hanya ditampilkan sebagai label: ia "
+                     "tidak memberi nilai dan tidak mengurutkan. Belum boleh dikutip.")
 MATCH_LABEL = {"exact": "nama yang sama", "phrase": "frasa di dalam teks",
                "category": "kategori alat"}
 DIRECTION_LABEL = {"naik": "naik", "turun": "turun", "datar": "datar"}
@@ -195,8 +201,15 @@ def direction_text(rec: dict) -> str:
     if not t.get("direction"):
         return ("belum dapat dibaca: lowongan bertanggal untuk kompetensi ini terlalu sedikit "
                 "(eksploratif)")
+    # the stored codes ("tidak_terdeteksi") are shown with spaces; display only
     return (f"{DIRECTION_LABEL.get(t['direction'], t['direction'])} (eksploratif) · volatilitas "
-            f"{t.get('volatility', '—')} · uji tren: {t.get('trend', '—')}")
+            f"{code_text(t.get('volatility'))} · uji tren: {code_text(t.get('trend'))}")
+
+
+def code_text(value) -> str:
+    """A stored code as a reader sees it: 'tidak_terdeteksi' -> 'tidak terdeteksi', and a
+    dash when there is none. Display only; the stored value is unchanged."""
+    return "—" if value in (None, "") else str(value).replace("_", " ")
 
 
 def future_text(rec: dict) -> str:
@@ -281,8 +294,8 @@ def future_figures_text(rec: dict) -> str:
     if listed is not None:
         parts.append(f"rerata hanya atas keterampilan yang tercantum: {listed:.2f}")
     if f.get("coverage") is not None and parts:
-        parts.append(f"lowongan kompetensi ini yang menyebut keterampilan tercantum: "
-                     f"{f['coverage']:.0%}")
+        parts.append(f"pangsa lowongan kompetensi ini yang menyebut keterampilan yang "
+                     f"tercantum: {f['coverage']:.0%}")
     if "rank_v2" in rec and parts:
         parts.append(f"peringkat prioritas v2: {rec['rank_v2']}")
     return ("; ".join(parts) + ".") if parts else ""
@@ -297,12 +310,14 @@ def persistence_text(rec: dict) -> str:
     a = p["parts"]
     run = p.get("weight_of_the_run")
     return (f"Bobot persistensi tiga bagian (dilaporkan, tidak mengurutkan): "
-            f"{a['prevalence']:.2f} permintaan terkini + {a['trend']:.2f} arah di korpus + "
-            f"{a['prior']:.2f} prior eksternal"
-            + ("" if p.get("prior") is not None else " (tidak tercantum: tanpa bagian prior)")
-            + f" = {p['weight_with_the_prior']:.2f}"
-            + (f". Bobot pada run, yang dipakai urutan pertama: {run:.2f} (bagian prior di "
-               f"sana tetapan yang sama untuk semua kompetensi)" if run is not None else "")
+            f"{a['prevalence']:.2f} dari permintaan terkini, ditambah {a['trend']:.2f} dari arah "
+            f"di korpus, ditambah {a['prior']:.2f} dari prior eksternal"
+            + ("" if p.get("prior") is not None else
+               " (tidak tercantum pada laporan, sehingga tanpa bagian prior)")
+            + f", sehingga berjumlah {p['weight_with_the_prior']:.2f}"
+            + (f". Bobot yang tercatat pada run dan dipakai oleh urutan pertama adalah "
+               f"{run:.2f} (di sana bagian prior bernilai tetap dan sama untuk semua kompetensi)"
+               if run is not None else "")
             + ".")
 
 
@@ -378,6 +393,36 @@ def flag_text(flag: str) -> str:
     return f"{label}: {rest.strip()}" if rest.strip() else label
 
 
+# What a reader is told for each reason that keeps a competency "eksploratif"
+# (competency.contract.decide). Display only: the stored codes are unchanged, and an
+# unknown code is shown as it is.
+BLOCKER_LABEL = {
+    "group_status": "kelompok buktinya belum berstatus sahih (status: {})",
+    "postings": "diminta oleh kurang dari {} lowongan",
+    "statement_is_a_fragment": "frasanya terpotong sebelum objeknya, sehingga tidak "
+                               "menyebut pekerjaan",
+    "statement_names_no_work": "pernyataannya tidak menyebut pekerjaan",
+    "statement_too_general": "pernyataannya terlalu umum (tugas umum yang perlu dirinci)",
+    "grounding": "keterpautan pernyataan pada bukti di bawah {}",
+    "statement_evidence_filter_failed": "pernyataannya tidak lolos penyaring bukti dari "
+                                        "penulis pernyataan",
+    "okupasi_mapping_not_run": "pemetaan okupasi belum dijalankan",
+    "okupasi_unmapped": "belum terpetakan ke okupasi mana pun"}
+
+
+def blocker_text(code: str) -> str:
+    """'postings<5' -> 'diminta oleh kurang dari 5 lowongan'; an unknown code as it is."""
+    key, value = code, ""
+    for sep in ("<", "="):
+        if sep in code:
+            key, _, value = code.partition(sep)
+            break
+    label = BLOCKER_LABEL.get(key)
+    if not label:
+        return code
+    return label.format(code_text(value)) if "{}" in label else label
+
+
 def mark_labels(rec: dict) -> list[str]:
     """The short names of a recommendation's marks, for the list."""
     out: list[str] = []
@@ -402,7 +447,7 @@ def stratum_text(rec: dict) -> str:
             continue
         ci = d.get("ci95") or [0.0, 0.0]
         parts.append(f"{label}: {d['n_postings']} lowongan ({d['share']:.1%} dari lowongan "
-                     f"{label}; selang 95%: {ci[0]:.1%}–{ci[1]:.1%})")
+                     f"{label}; selang kepercayaan 95%: {ci[0]:.1%}–{ci[1]:.1%})")
     return " · ".join(parts)
 
 
@@ -421,13 +466,13 @@ REFERENCE_SHORT = {"SKKNI": "SKKNI", "SPEKTRUM_CP": "Spektrum/CP"}
 PROPOSAL_NOTE = "usulan, belum divalidasi ahli"
 UNVERIFIED_NOTE = "rujukan belum diperiksa peneliti"
 CP_REFERENCE = "SPEKTRUM_CP"
-ONLY_TITLE_COLUMN = "Hanya lewat judul / bagian tanpa kata kerja"
+ONLY_TITLE_COLUMN = "Hanya melalui judul atau bagian tanpa kata kerja"
 MATCHED_ON_LABEL = {"judul elemen": "judul elemen", "kalimat capaian": "kalimat capaian",
                     "deskripsi elemen": "deskripsi elemen"}
-SEEN_NOTE = ("Elemen yang tidak dijangkau kompetensi mana pun ditulis \"tidak terlihat pada "
+SEEN_NOTE = ("Elemen yang tidak dijangkau kompetensi mana pun ditandai \"tidak terlihat pada "
              "lowongan\". Itu bukan tanda elemen tersebut usang: lowongan jarang menyebut hal "
              "dasar yang dianggap sudah dimiliki setiap pelamar, dan penilaian atas capaian "
-             "pembelajaran nasional adalah wewenang ahli, bukan sistem ini.")
+             "pembelajaran nasional adalah wewenang ahli, bukan wewenang sistem ini.")
 
 
 def official_references(profile: dict) -> list[dict]:
@@ -493,8 +538,8 @@ def placement_text(rec: dict, name: str = CP_REFERENCE) -> str:
     if not place:
         return ""
     if not place.get("code"):
-        return ("tidak ditempatkan (tidak ada kalimat capaian yang menyatakan kemampuan "
-                "cukup dekat)")
+        return ("tidak ditempatkan (tidak ada kalimat capaian yang menyatakan kemampuan dan "
+                "cukup dekat dengan kompetensi ini)")
     via = (f" · lewat elemen \"{place['element']}\" (kemiripan {place['similarity']:.2f})"
            if place.get("element") and place.get("similarity") is not None else "")
     return f"{place['code']} {place['name']} · {place.get('level', '')}{via}"
@@ -522,8 +567,8 @@ def cp_map_rows(elements: list[dict], fase: list[str] | None = None,
                "Elemen CP": f"{e['element_no']}. {e['element']}",
                "Pada lowongan": e["seen"],
                "Kompetensi yang menjangkau": side["n_competencies"],
-               "… tercakup jelas": side["tercakup_jelas"],
-               "… tercakup sebagian": side["tercakup_sebagian"]}
+               "Di antaranya tercakup jelas": side["tercakup_jelas"],
+               "Di antaranya tercakup sebagian": side["tercakup_sebagian"]}
         if "n_postings" in side:
             row["Lowongan (gabungan)"] = side["n_postings"]
             if "share_of_postings" in side:

@@ -740,7 +740,7 @@ def test_admin_pages_render_and_a_profile_can_be_published_as_a_draft():
     _ok(at)
     assert any("ENGINEERING RUN" in w.value for w in at.warning)
     for page in ("Audit kelompok", "Telaah pernyataan", "Log eksperimen", "Koleksi lowongan",
-                 "Telaah konflik D1/D2"):
+                 "Telaah konflik D1/D2", "Paket telaah ahli"):
         at.sidebar.radio[0].set_value(page).run(timeout=60)
         _ok(at)
     at.sidebar.radio[0].set_value("Terbitkan profil").run(timeout=60)
@@ -760,10 +760,125 @@ def test_admin_saves_statement_reviews_next_to_the_run():
     _ok(at)
     saved = (run / "review_statements.csv").read_text(encoding="utf-8-sig")
     assert "Develop REST APIs" in saved and "keputusan" in saved.splitlines()[0]
+    # the working list is said not to be the expert review
+    assert any("bukan telaah ahli" in i.value for i in at.info)
+
+
+def test_admin_shows_a_frozen_review_package_and_the_runs_chart_read_only():
+    """The page reads the package files (competency/review_package.py) as plain JSON; an
+    invented run (tests/fixtures/review_run.py) is frozen here, never from the page."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "review_run", PROJECT_ROOT / "tests" / "fixtures" / "review_run.py")
+    fx = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fx)
+    from competency import review_package as RP
+    root = Path(tempfile.mkdtemp(prefix="dash_pkg_"))
+    paths = fx.make_run(root)
+    RP.freeze(paths["run"], "GLADI-fx", RP.ReviewPackageConfig(c1_sample_n=2,
+                                                               c3_other_families_n=1),
+              packages_dir=root / "review_packages", today="2026-12-03", gs_dir=paths["gs"])
+    RP.sheets("GLADI-fx", root / "review_packages", employers=paths["employers"],
+              gs_dir=paths["gs"])
+    os.environ["COMPETENCY_DATA_ROOT"] = str(root)
+    before = sorted(p.name for p in (root / "review_packages" / "GLADI-fx").rglob("*"))
+    at = AppTest.from_file(ADMIN).run(timeout=60)
+    at.sidebar.radio[0].set_value("Paket telaah ahli").run(timeout=60)
+    _ok(at)
+    assert any("GLADI" in w.value for w in at.warning)
+    assert any(w.value.startswith("Daftar GLADI pengembang") for w in at.warning)
+    metrics = {m.label: m.value for m in at.metric}
+    assert metrics["Tugas"] == "4" and metrics["Area tugas"] == "3"
+    assert len(at.dataframe) >= 3
+    # reading the page wrote nothing
+    assert sorted(p.name for p in (root / "review_packages" / "GLADI-fx").rglob("*")) == before
+
+
+def test_the_admin_page_never_freezes_or_writes_a_package():
+    src = (PROJECT_ROOT / "dashboard_v3" / "admin.py").read_text(encoding="utf-8")
+    code = [ln for ln in src.splitlines() if not ln.strip().startswith(("#", '"', "'", "f\""))]
+    for banned in ("import review_package", "review_package import", "freeze(", "sheets(",
+                   "kunci_lokal"):
+        assert banned not in src, banned
+    assert not any("review_package" in ln and "python -m" not in ln for ln in code
+                   if "import" in ln)
+
+
+def _with_class_files(run: Path) -> None:
+    """Add a process competency and write classes.json and class_priority.json beside the
+    invented run (competency.classes, competency.priority), as the command line would."""
+    from competency import classes as K
+    from competency import priority as PR
+    comps = json.loads((run / "competencies.json").read_text(encoding="utf-8"))
+    comps[0]["evidence"]["evidence_ids"] = ["e1", "e2"]
+    if not any(c["competency_id"] == "c3" for c in comps):
+        comps.append(_comp("c3", "Review code", "kandidat_tinjauan", 8, ["review code"]))
+    comps[2]["evidence"]["evidence_ids"] = ["e3", "e4"]
+    (run / "competencies.json").write_text(json.dumps(comps), encoding="utf-8")
+    groups = json.loads((run / "groups.json").read_text(encoding="utf-8"))
+    units = [("e1", "p1", "develop rest apis"), ("e2", "p2", "develop rest apis"),
+             ("e3", "p3", "review code"), ("e4", "p4", "review pull requests")]
+    support = [(f"p{i}", "SS", "communication", "communication") for i in range(1, 7)]
+    out = K.compute(comps, units, groups, 100, support_rows=support)
+    out["computed_from"] = K._hashes(run)
+    (run / K.FILE_NAME).write_text(json.dumps(out), encoding="utf-8")
+    PR.write(run)
+
+
+def test_the_classes_tab_appears_only_with_the_side_files_and_changes_no_order():
+    """The four classes of Tabel 1.2 are an ADDITIONAL view: a profile without the side files
+    shows no such tab, and with them the profile's own order is the same."""
+    root, run = _env()
+    comps = json.loads((run / "competencies.json").read_text(encoding="utf-8"))
+    comps.append(_comp("c3", "Review code", "kandidat_tinjauan", 8, ["review code"]))
+    (run / "competencies.json").write_text(json.dumps(comps), encoding="utf-8")
+    p1 = PF.build(run, "2026-1", profiles_dir=root / "profiles")
+    at = AppTest.from_file(PUBLIC).run(timeout=60)
+    _ok(at)
+    assert "Golongan & prioritas" not in [t.label for t in at.tabs]
+    _with_class_files(run)
+    p2 = PF.build(run, "2026-2", profiles_dir=root / "profiles")
+    assert ([r["competency_id"] for r in p1["recommendations"]]
+            == [r["competency_id"] for r in p2["recommendations"]])
+    assert [r["rank"] for r in p1["recommendations"]] == [r["rank"] for r in p2["recommendations"]]
+    assert {r["golongan"]["class"] for r in p2["recommendations"]} == {"teknis_inti",
+                                                                       "proses_rekayasa"}
+    at = AppTest.from_file(PUBLIC).run(timeout=60)
+    _ok(at)
+    assert "Golongan & prioritas" in [t.label for t in at.tabs]
+    subheaders = [s.value for s in at.subheader]
+    for title in ("Kompetensi teknis inti (", "Proses rekayasa (", "Keterampilan pendukung (",
+                  "Sinyal lain"):
+        assert any(s.startswith(title) for s in subheaders), title
+    radio = at.radio(key="golongan_urutan")
+    assert radio.value == "prioritas"                 # the profile's own order by default
+    radio.set_value("skor_golongan").run(timeout=60)
+    _ok(at)
+    assert any(c.value.startswith("Keterangan teknis: skor dihitung per golongan")
+               for c in at.caption)
+
+
+def test_admin_shows_the_ranking_ablation_read_only():
+    from competency import ranking_ablation as RA
+    root, run = _env()
+    at = AppTest.from_file(ADMIN).run(timeout=60)
+    at.sidebar.radio[0].set_value("Pemeringkatan per golongan").run(timeout=60)
+    _ok(at)
+    assert any("belum memiliki hasil ablasi" in i.value for i in at.info)
+    _with_class_files(run)
+    RA.write(run)
+    before = sorted(p.name for p in run.iterdir())
+    at = AppTest.from_file(ADMIN).run(timeout=60)
+    at.sidebar.radio[0].set_value("Pemeringkatan per golongan").run(timeout=60)
+    _ok(at)
+    assert any("bukan temuan" in w.value for w in at.warning)
+    assert any("NDCG@K dan P@K belum tersedia" in i.value for i in at.info)
+    assert sorted(p.name for p in run.iterdir()) == before       # reading wrote nothing
 
 
 def test_dashboards_cannot_collect_pay_or_touch_the_gold_standard():
-    for name in ("public.py", "admin.py", "common.py", "reference_view.py", "explorer_view.py"):
+    for name in ("public.py", "admin.py", "common.py", "reference_view.py", "classes_view.py",
+                 "explorer_view.py", "explanations.py"):
         src = (PROJECT_ROOT / "dashboard_v3" / name).read_text(encoding="utf-8")
         for banned in ("capped_caller", "run_llm", "call_model", "gold_standard", "legacy",
                        '"--go"', "'--go'", "requests.", "pipeline_orchestrator"):
