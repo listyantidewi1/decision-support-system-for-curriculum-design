@@ -1,0 +1,128 @@
+{
+  "batch_id": "batch-202612-glints-id-s2",
+  "query_plan_version": "monthly-roster-v1/202612",
+  "notes": "Monthly forward-accumulation batch for glints-id, session 2 of 4, planned by acquisition.monthly on 2026-12-11.",
+  "defaults": {
+    "sites": [
+      "glints"
+    ],
+    "hours_old": 837,
+    "sleep_seconds": 2,
+    "fetch_description": true
+  },
+  "strata": [
+    {
+      "name": "indonesia",
+      "countries": [
+        {
+          "iso": "ID",
+          "location": "Indonesia",
+          "country_indeed": "Indonesia"
+        }
+      ],
+      "results_wanted": 150,
+      "terms": [
+        {
+          "term": "programmer web",
+          "family": "web_developer"
+        },
+        {
+          "term": "mobile developer",
+          "family": "mobile_developer"
+        },
+        {
+          "term": "android developer",
+          "family": "mobile_developer"
+        },
+        {
+          "term": "ios developer",
+          "family": "mobile_developer"
+        },
+        {
+          "term": "flutter developer",
+          "family": "mobile_developer"
+        },
+        {
+          "term": "react native developer",
+          "family": "mobile_developer"
+        },
+        {
+          "term": "pengembang aplikasi mobile",
+          "family": "mobile_developer"
+        },
+        {
+          "term": "data analyst",
+          "family": "data_ai"
+        },
+        {
+          "term": "data engineer",
+          "family": "data_ai"
+        },
+        {
+          "term": "data scientist",
+          "family": "data_ai"
+        },
+        {
+          "term": "machine learning engineer",
+          "family": "data_ai"
+        },
+        {
+          "term": "ai engineer",
+          "family": "data_ai"
+        },
+        {
+          "term": "analis data",
+          "family": "data_ai"
+        },
+        {
+          "term": "game developer",
+          "family": "game_developer"
+        },
+        {
+          "term": "game programmer",
+          "family": "game_developer"
+        },
+        {
+          "term": "game designer",
+          "family": "game_developer"
+        },
+        {
+          "term": "game tester",
+          "family": "game_developer"
+        },
+        {
+          "term": "pengembang gim",
+          "family": "game_developer"
+        },
+        {
+          "term": "ui ux designer",
+          "family": "ui_ux"
+        },
+        {
+          "term": "ui designer",
+          "family": "ui_ux"
+        },
+        {
+          "term": "ux designer",
+          "family": "ui_ux"
+        },
+        {
+          "term": "desainer ui ux",
+          "family": "ui_ux"
+        },
+        {
+          "term": "quality assurance",
+          "family": "qa_tester"
+        },
+        {
+          "term": "qa engineer",
+          "family": "qa_tester"
+        },
+        {
+          "term": "software tester",
+          "family": "qa_tester"
+        }
+      ]
+    }
+  ]
+}

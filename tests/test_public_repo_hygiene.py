@@ -13,18 +13,18 @@ Run:  .venv-ml\\Scripts\\python.exe tests\\test_public_repo_hygiene.py
 """
 from __future__ import annotations
 
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-# the id shapes of the corpus: the study's own record id, and the platform ids of the
-# earlier pipeline (Indeed in-…, Jobstreet js-…, Glints gl-…, Kalibrr kb-…, Kitalulus kl-…,
-# Kemnaker kn-…, LinkedIn li-…)
-ID_PATTERN = re.compile(r"\b(?:u-[0-9a-f]{16}|(?:in|js|gl|kb|kl|kn|li)-[0-9a-f]{12,})\b")
-INVENTED = {"u-aaaaaaaaaaaaaaaa", "u-0123456789abcdef"}
+# the id shapes of the corpus (the study's own record id, and the platform ids of the
+# earlier pipeline) live in one place, governance/leak_check.py, which also checks the files
+# that leave the computer (the expert review workbooks); behaviour unchanged
+from governance.leak_check import ID_PATTERN, INVENTED_IDS as INVENTED      # noqa: E402
 BINARY = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".docx", ".xlsx", ".pptx", ".parquet",
           ".pt", ".bin", ".zip", ".sqlite", ".pkl", ".npy", ".safetensors"}
 
@@ -71,6 +71,4 @@ def _run_standalone() -> int:
 
 
 if __name__ == "__main__":
-    if str(PROJECT_ROOT) not in sys.path:
-        sys.path.insert(0, str(PROJECT_ROOT))
     raise SystemExit(_run_standalone())

@@ -21,6 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from governance import corpus_profile as CP                                # noqa: E402
+from governance import warning_signs as WS                                  # noqa: E402
 
 IDS = {k: f"u-{i:016x}" for i, k in enumerate(
     ["ok", "exact", "near", "dom", "content", "lang", "nometa", "late", "held", "twice"], 1)}
@@ -36,8 +37,10 @@ def _store(tmp: Path) -> tuple[Path, Path]:
                        "country_iso": "ID", "title": f"Developer {k}", "job_type": "fulltime",
                        "is_remote": "False", "query_family": "software_developer",
                        "query_term": "software developer", "location": "Jakarta",
-                       "description": f"<p>Build web applications ({k}).</p>",
-                       "company": "" if k == "dom" else "An Employer",
+                       "description": {"twice": "<p>Kirim CV via WA ke 0812-3456-7890.</p>",
+                                       "held": "<p>Peserta wajib membayar biaya pelatihan.</p>"}
+                       .get(k, f"<p>Build web applications ({k}).</p>"),
+                       "company": {"dom": "", "twice": "Private Advertiser"}.get(k, "An Employer"),
                        "min_amount": "1000" if k == "ok" else "", "max_amount": "",
                        "job_url": "https://example.invalid/x", "emails": "a@example.invalid",
                        "date_posted": "2027-03-01" if k == "held" else "2026-10-01",
@@ -127,6 +130,41 @@ def test_holdback_status_and_months():
     assert man["counts"]["by_holdback_status"]["held_back"] == 1
 
 
+def test_the_title_of_a_withheld_posting_is_blanked():
+    """corpus-profile-v1.1: a title is text, and no dashboard reads the text of a
+    held-back posting; the guard itself decides which postings are withheld."""
+    _, _, _, man, df = _built()
+    assert bool(df.loc[IDS["held"], "text_withheld"]) and df.loc[IDS["held"], "title"] == ""
+    assert not bool(df.loc[IDS["ok"], "text_withheld"])
+    assert df.loc[IDS["ok"], "title"].startswith("Developer")
+    assert man["counts"]["n_text_withheld"] == int(df["text_withheld"].sum()) >= 1
+    assert man["inputs"]["title_guard"]["version"] == "holdback-v1"
+    assert man["version"] == CP.PROFILE_VERSION == "corpus-profile-v2"
+
+
+def test_warning_signs_are_flags_counted_on_readable_postings_only():
+    """warning-signs-v1 in corpus-profile-v2: flags beside the outcome, never a removal;
+    the text of a withheld posting is neither scanned nor measured."""
+    _, raw, _, man, df = _built()
+    assert bool(df.loc[IDS["twice"], "ws_chat_application"])
+    assert bool(df.loc[IDS["twice"], "ws_no_employer"])
+    assert df.loc[IDS["twice"], "ws_codes"] == ("no_employer:placeholder,"
+                                                "chat_application:app_named")
+    assert df.loc[IDS["twice"], "tabel39_outcome"] == "lolos"      # a flag removes nothing
+    assert bool(df.loc[IDS["dom"], "ws_no_employer"])               # empty company field
+    held = df.loc[IDS["held"]]
+    assert not bool(held["ws_checked"]) and not bool(held["ws_payment_request"])
+    assert int(held["desc_chars"]) == -1 and int(held["ws_n"]) == 0
+    assert int(df.loc[IDS["ok"], "ws_n"]) == 0 and bool(df.loc[IDS["ok"], "ws_checked"])
+    ws = man["counts"]["warning_signs"]
+    assert ws["config"]["version"] == WS.VERSION
+    assert ws["eligible_by_sign"]["chat_application"] == 1 and ws["eligible_with_any"] == 1
+    ev = CP.posting_warning_signs(IDS["twice"], "batch-a", raw_root=raw)
+    assert {e["sign"] for e in ev} == {"no_employer", "chat_application"}
+    assert all("0812" not in e["snippet"] and "Private" not in e["snippet"] for e in ev)
+    assert CP.posting_warning_signs(IDS["held"], "batch-a", raw_root=raw) is None
+
+
 def test_posting_record_shows_text_but_withholds_the_held_back_window():
     _, raw, _, _, _ = _built()
     rec = CP.posting_record(IDS["ok"], "batch-a", raw_root=raw)
@@ -149,6 +187,8 @@ def test_stale_when_the_registry_or_the_ladder_changes():
     (audit / "record_flags_20261201T000000Z.parquet").write_bytes(
         (audit / "record_flags_20261115T164444Z.parquet").read_bytes())
     assert "ladder" in CP.is_stale(man, raw_root=raw, audit_dir=audit)
+    assert "version" in CP.is_stale(dict(man, version="corpus-profile-v1"),
+                                    raw_root=raw, audit_dir=audit)
 
 
 # ------------------------------------------------------------------ the page
@@ -189,7 +229,7 @@ def test_explain_refuses_an_incomplete_entry():
 def test_dimensions_are_profile_columns():
     from dashboard_v3 import explorer_view as EV
     _, _, _, _, df = _built()
-    cols = set(df.reset_index().columns) | {"desc_band"}
+    cols = set(df.reset_index().columns) | {"desc_band", "ws_summary"}
     assert set(EV.DIMS) <= cols, set(EV.DIMS) - cols
 
 
@@ -224,7 +264,7 @@ def test_page_renders_every_tab_on_the_synthetic_profile():
         labels = {m.label: m.value for m in at.metric}
         assert labels["Lowongan unik"] == f"{len(IDS):,}"
         assert labels["Lolos Tabel 3.9"] == "3"
-        assert len(at.tabs) == 6
+        assert len(at.tabs) == 7
         at.selectbox(key="komp::dim").set_value("tabel39_outcome").run()
         assert not at.exception, [e.value for e in at.exception]
     finally:

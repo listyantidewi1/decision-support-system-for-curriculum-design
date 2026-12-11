@@ -1,0 +1,128 @@
+{
+  "batch_id": "batch-202612-glints-id-s1",
+  "query_plan_version": "monthly-roster-v1/202612",
+  "notes": "Monthly forward-accumulation batch for glints-id, session 1 of 4, planned by acquisition.monthly on 2026-12-09.",
+  "defaults": {
+    "sites": [
+      "glints"
+    ],
+    "hours_old": 794,
+    "sleep_seconds": 2,
+    "fetch_description": true
+  },
+  "strata": [
+    {
+      "name": "indonesia",
+      "countries": [
+        {
+          "iso": "ID",
+          "location": "Indonesia",
+          "country_indeed": "Indonesia"
+        }
+      ],
+      "results_wanted": 150,
+      "terms": [
+        {
+          "term": "programmer",
+          "family": "software_developer"
+        },
+        {
+          "term": "junior programmer",
+          "family": "software_developer"
+        },
+        {
+          "term": "software developer",
+          "family": "software_developer"
+        },
+        {
+          "term": "software engineer",
+          "family": "software_developer"
+        },
+        {
+          "term": "backend developer",
+          "family": "software_developer"
+        },
+        {
+          "term": "frontend developer",
+          "family": "software_developer"
+        },
+        {
+          "term": "full stack developer",
+          "family": "software_developer"
+        },
+        {
+          "term": "application developer",
+          "family": "software_developer"
+        },
+        {
+          "term": "developer aplikasi",
+          "family": "software_developer"
+        },
+        {
+          "term": "pengembang perangkat lunak",
+          "family": "software_developer"
+        },
+        {
+          "term": "pemrogram",
+          "family": "software_developer"
+        },
+        {
+          "term": "it programmer",
+          "family": "software_developer"
+        },
+        {
+          "term": "java developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "python developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "javascript developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "php developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "golang developer",
+          "family": "language_specific"
+        },
+        {
+          "term": ".net developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "node js developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "react developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "laravel developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "kotlin developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "wordpress developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "web developer",
+          "family": "web_developer"
+        },
+        {
+          "term": "web programmer",
+          "family": "web_developer"
+        }
+      ]
+    }
+  ]
+}

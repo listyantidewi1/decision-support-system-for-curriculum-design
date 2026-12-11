@@ -244,6 +244,10 @@ results/validation_packages/
 # Machine-specific utility
 relocate-claude-to-D.ps1
 docs/articles/
+# Her journal manuscripts in progress (Word + source); private until she submits.
+docs/manuscripts/
+# Draft ethics-committee package (protocol summary, consent forms, data plan); private until she submits it.
+docs/etik/
 docs/**/*.pptx
 docs/**/*.xlsx
 docs/proposal/Prof*.txt
@@ -313,6 +317,8 @@ DATA/competency/
 # Raw taxonomy downloads (O*NET, ESCO). The word lists derived from them live
 # in fivetag/lexicons/ with their attribution; the raw files stay local.
 DATA/taxonomies/
+# Her reference downloads for the taxonomy article (ESCO, O*NET, WEF reports); large, and the WEF PDFs are copyrighted.
+docs/skill-taxonomy/
 
 # Text extracted from reference PDFs (WEF report is copyrighted; local only, 2026-12-03)
 DATA/reference_sources/

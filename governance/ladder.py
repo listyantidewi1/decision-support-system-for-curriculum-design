@@ -4,6 +4,11 @@ Reads every batch in DATA/corpus_raw/, applies the versioned Tabel 3.9 rules,
 and writes an audit report (JSON + Markdown) plus per-record flags parquet to
 results/corpus_audits/. Nothing in the raw layer is modified or deleted.
 
+Since 1.1.0 a posting from a source that an AGREED decision takes out
+(governance/source_exclusions.py) is not eligible; the report gives the number
+taken out (`N_excluded_by_source_decision`) and the decisions applied
+(`source_exclusions`). A draft decision changes no count.
+
 Run:  .venv-ml\\Scripts\\python.exe -m governance.ladder [--no-minhash] [--no-langdetect]
 """
 from __future__ import annotations
@@ -17,6 +22,7 @@ from pathlib import Path
 import pandas as pd
 
 from . import GOVERNANCE_VERSION
+from . import source_exclusions as SX
 from .rules import apply_rules, chunked_map, detect_languages, load_rules, normalized_text_hash
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -148,8 +154,16 @@ def main() -> None:
         rflags.loc[dom_mask, "language"] = langs
         rflags.loc[dom_mask, "language_allowed"] = langs.isin(rules["language"]["allowed"])
 
-    elig_mask = dom_mask & rflags["language_allowed"]
+    # Sources taken out by an AGREED decision (governance/source_exclusions.py). A
+    # draft excludes nothing, so with no agreed entry this step changes no count.
+    rflags["source_excluded"] = SX.flag(reps["site"]).values
+    elig_before_sources = dom_mask & rflags["language_allowed"]
+    n_excluded_by_source = int((elig_before_sources & rflags["source_excluded"]).sum())
+    elig_mask = elig_before_sources & ~rflags["source_excluded"]
     n_eligible = int(elig_mask.sum())
+    if n_excluded_by_source:
+        print(f"Source exclusions ({SX.VERSION}): {n_excluded_by_source:,} eligible postings "
+              f"taken out {sorted(SX.active())}", flush=True)
     elig = reps[elig_mask]
     n_elig_strict = int((~rflags.loc[elig_mask, "conditional_platform"]).sum())
     print(f"N_eligible: {n_eligible:,} (excl. conditional platforms per K5: {n_elig_strict:,})", flush=True)
@@ -179,11 +193,13 @@ def main() -> None:
             "N_unique_near_exact": n_unique_norm,
             "N_unique": n_unique,
             "N_domain": n_domain,
+            "N_excluded_by_source_decision": n_excluded_by_source,
             "N_eligible": n_eligible,
             "N_eligible_excl_conditional_platforms": n_elig_strict,
         },
         "eligible_by_stratum": {k: int(v) for k, v in
                                 elig.groupby("stratum")["source_record_id"].nunique().items()},
+        "source_exclusions": SX.summary(),
         "coverage_gate": {"min_unique_eligible_per_country": gate_min, "per_country": gates},
         "domain_status_breakdown": {k: int(v) for k, v in
                                     rflags.loc[unique_mask, "domain_status"].value_counts().items()},
@@ -201,7 +217,7 @@ def main() -> None:
     flags_out = reps[["source_record_id", "batch_id", "stratum", "country_iso", "site"]].copy()
     for c in ["meta_valid", "date_in_window", "domain_status", "domain_ok", "content_ok",
               "near_exact_dup", "near_dup_minhash", "language", "language_allowed",
-              "conditional_platform", "desc_signals"]:
+              "conditional_platform", "source_excluded", "desc_signals"]:
         flags_out[c] = rflags[c]
     flags_out["eligible"] = elig_mask
     flags_out.astype(str).to_parquet(OUT_ROOT / f"record_flags_{stamp}.parquet", index=False)

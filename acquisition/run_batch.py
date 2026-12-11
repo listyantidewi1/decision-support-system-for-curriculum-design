@@ -99,6 +99,10 @@ def main() -> None:
     batch_id = config["batch_id"]
     defaults = config.get("defaults", {})
     sites = defaults.get("sites", ["indeed"])
+    # A source taken out by an agreed decision (governance/configs/source_exclusions.json)
+    # is refused here, before any query: the one place every batch passes through.
+    from governance.source_exclusions import refuse_collection
+    refuse_collection(sites)
     sleep_seconds = defaults.get("sleep_seconds", 5)
     hours_old = defaults.get("hours_old")
 

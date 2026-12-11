@@ -1,0 +1,15 @@
+{
+  "version": "source-exclusions-v1",
+  "about": "Sources taken out of the study by a recorded Kn decision (docs/corpus/SOURCE_AUDIT.md, section 5). An entry acts only when its status is \"agreed\" and it names the decision, the date of agreement and who agreed. A draft entry excludes nothing. Read by governance.source_exclusions; it is the one switch for three effects: the collection runner refuses the source, the ladder counts its postings out of N_eligible, and the main gold-standard draw takes none of its sentences. Samples already drawn (pilot_100, practice_10) are never redrawn.",
+  "entries": [
+    {
+      "site": "linkedin",
+      "decision": "K13",
+      "status": "draft",
+      "agreed_on": null,
+      "agreed_by": null,
+      "draft_document": "docs/corpus/drafts/K13_DRAF_mengeluarkan_LinkedIn.md",
+      "note": "Draft of 2026-12-11, written at the researcher's request; awaits her decision and the promotors' agreement. To switch it on: set status to \"agreed\", agreed_on to the date (YYYY-MM-DD) and agreed_by to who agreed, record K13 in SOURCE_AUDIT.md, then follow the steps in the draft document."
+    }
+  ]
+}
