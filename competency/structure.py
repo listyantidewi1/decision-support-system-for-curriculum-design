@@ -661,7 +661,10 @@ def shared_objects(rows: Sequence[tuple], n_group_postings: int,
     pool = cfg.pool_singular_and_plural
     remaining = []
     for r in rows:
-        if not r[2]:
+        # a chunk that has no head word (it is only a joining word, or only a complement
+        # such as "of issues") names no object; it gave a crash the first time such a
+        # phrase stood in a family (EXP-075: the phrases attached by the work they name)
+        if not r[2] or _gram(r[2], 1, r[3], pool) is None:
             continue
         group = r[4] if (len(r) > 4 and cfg.count_posting_groups) else r[0]
         remaining.append((r[0], r[1], r[2], r[3], group))
@@ -1106,7 +1109,8 @@ def split_by_level(groups: Sequence[Group], evidence: Sequence[Evidence], n_post
                    grouping_cfg: GroupingConfig | None = None,
                    posting_group: dict[str, str] | None = None,
                    cfg: StructureConfig | None = None,
-                   reading: ReadingConfig | None = None) -> tuple[list[Group], dict]:
+                   reading: ReadingConfig | None = None,
+                   only_levels: dict | None = None) -> tuple[list[Group], dict]:
     """One competency per cognitive level of each group.
 
     The researcher (2026-11-20): "apply web programming" and "develop a website"
@@ -1136,8 +1140,14 @@ def split_by_level(groups: Sequence[Group], evidence: Sequence[Evidence], n_post
 
     The report records what each reading rule of version 2 did (units and
     postings it acted on), the compound nouns found, and the noun labels that
-    did not name a statement because the part's units are mostly verb-led."""
+    did not name a statement because the part's units are mostly verb-led.
+
+    `only_levels` (evidence id -> levels): a unit named there is put on those levels
+    only, not on every level its verbs sit on. It is how a rare phrase that joined a line
+    by that line's verb and object stays out of the family's other lines
+    (`join_rare_to_lines`, EXP-077); every other unit is placed as always."""
     cfg, gcfg = cfg or StructureConfig(), grouping_cfg or GroupingConfig()
+    only_levels = only_levels or {}
     describer = Describer(evidence, n_postings, gcfg, posting_group)
     vocabulary = knowledge_vocabulary(evidence, cfg)
     reader = Reader(evidence, cfg, posting_group, reading)
@@ -1169,10 +1179,12 @@ def split_by_level(groups: Sequence[Group], evidence: Sequence[Evidence], n_post
         for eid in g.evidence_ids:
             e = by_id[eid]
             verbs = reader.row(e.text, noun_of[eid])[0] if e.tag == "SH" else ()
-            if not verbs:
+            allowed = only_levels.get(eid)
+            if not verbs and (allowed is None or None in allowed):
                 by_level[None].append(e)
             for level in {VERBS[v] for v in verbs}:
-                by_level[level].append(e)
+                if allowed is None or level in allowed:
+                    by_level[level].append(e)
         order = [lv for lv in reversed(LEVELS) if lv in by_level] + (
             [None] if None in by_level else [])
         family_postings = len({by_id[i].posting_id for i in g.evidence_ids})
@@ -1569,6 +1581,208 @@ def merge_same_statement(families: Sequence[Group], parts: Sequence[Group],
                  "n_merged_sets": sum(1 for v in sets.values() if len(v) > 1),
                  "n_families_merged_away": sum(len(v) - 1 for v in sets.values()),
                  "links": links[:200], **held}
+
+
+# ------------------------------------------------ a rare phrase joins its line (EXP-077)
+LINE_JOIN_VERSION = "line-join-v1"
+# the statements whose line a rare phrase may join: the verb is one the postings wrote
+# ("evidence"), or it is the method's wording before a noun made from a verb ("light verb")
+_JOINABLE_VERB_SOURCES = ("evidence", "light verb")
+_MATCH_STRIP = ",.;:()\"'[]"
+
+
+def match_words(text: str) -> frozenset:
+    """The words of a phrase, or of a statement's object, as the line join compares them:
+    lower case, no punctuation, no hyphen, singular, an Indonesian noun as its English word;
+    joining and function words are left out."""
+    from .grouping import ID_NOUN_EN, _GLUE as glue, _norm_word
+    from .statement import _STOP
+    out = set()
+    for raw in text.replace(",", " ").split():
+        w = raw.strip(_MATCH_STRIP).lower()
+        if not w or w in glue or w in _STOP:
+            continue
+        out.add(_norm_word(ID_NOUN_EN.get(w, w)))
+    return frozenset(out)
+
+
+def join_rare_to_lines(families: Sequence[Group], parts: Sequence[Group],
+                       evidence: Sequence[Evidence], n_postings: int,
+                       grouping_cfg: GroupingConfig | None = None,
+                       posting_group: dict[str, str] | None = None,
+                       cfg: StructureConfig | None = None,
+                       reading: ReadingConfig | None = None,
+                       max_rounds: int = 10) -> tuple[list[Group], list[Group], dict, dict]:
+    """A hard-skill phrase that is in no family joins the LINE whose verb and object it
+    writes (`GroupingConfig.rare_phrase_joins_its_line`, EXP-077).
+
+    `families` and `parts` are the families and their lines (one part per cognitive level)
+    as they stand after the same-statement merge. A loose phrase joins a line when:
+
+      1. the line's family is one `grouping.attach_by_work` would accept (technical, valid,
+         not a catch-all and not the remainder of one, ONE work in at least
+         `merge_min_share` of its postings) and the phrase names that work
+         (`WorkReader.unit_key`);
+      2. the line's rule statement has a verb the postings wrote, and the phrase writes
+         that verb on the line's level; or the statement's verb is only the method's
+         wording before a noun made from a verb ("Perform unit testing"), and the phrase
+         names its work on that level with a noun too, not with another verb;
+      3. the phrase writes every word of the statement's object (`match_words`).
+
+    The phrase counts on the lines it matched ONLY (`split_by_level(only_levels=...)`), not
+    on every level its verbs sit on. Where lines of several families match, the family
+    with the most postings takes it. A join must not change a statement: where a line's
+    rule statement differs after the joined phrases are counted, that line's joins are
+    undone and the lines are cut again, until no statement differs. A phrase cannot make a
+    new line, and where a phrase goes does not depend on any other loose phrase.
+
+    The families' validity status, cohesion and centre are not recomputed; their
+    description and work profile are, and the joined phrases are marked `attached`.
+    Returns (families, parts, the split report of the final cut, a report)."""
+    from .grouping import WorkReader, _ATTACH_KINDS, _MERGEABLE, _units, _verb_en
+    from .statement import deterministic_statement
+    cfg, gcfg = cfg or StructureConfig(), grouping_cfg or GroupingConfig()
+    by_id = {e.evidence_id: e for e in evidence}
+    grouped = {i for g in families for i in g.evidence_ids}
+    loose = [e for e in evidence
+             if e.tag == "SH" and e.tag in gcfg.competency_tags and e.evidence_id not in grouped]
+    wreader = WorkReader(evidence, gcfg, reading)
+    sreader = Reader(evidence, cfg, posting_group, reading)
+    describer = Describer(evidence, n_postings, gcfg, posting_group)
+    by_work: dict[tuple, list[Group]] = defaultdict(list)
+    for g in families:
+        p = g.work_profile or {}
+        if (g.stream != "technical" or (g.split_into and not g.divided_by_tool_area)
+                or p.get("catch_all") or g.status_code not in _MERGEABLE
+                or p.get("kind") not in _ATTACH_KINDS or not p.get("main")
+                or (p.get("share") or 0.0) < gcfg.merge_min_share):
+            continue
+        by_work[(p["kind"], p["main"])].append(g)
+    eligible = {g.group_id for gs in by_work.values() for g in gs}
+    # the lines of those families: (level, the statement's verb or None, its object words)
+    lines: dict[str, list[tuple]] = defaultdict(list)
+    before: dict[str, str] = {}
+    line_kinds: Counter = Counter()
+    for p in parts:
+        st = deterministic_statement(p, rules=reading)
+        before[p.group_id] = st.text
+        if p.family_id not in eligible:
+            continue
+        if not p.level:
+            line_kinds["no level: takes no join"] += 1
+            continue
+        if st.verb_source not in _JOINABLE_VERB_SOURCES:
+            line_kinds[f"verb source '{st.verb_source}': takes no join"] += 1
+            continue
+        words = match_words(st.object)
+        if not words:
+            line_kinds["no object word: takes no join"] += 1
+            continue
+        verb = _verb_en(st.verb.lower()) if st.verb_source == "evidence" else None
+        lines[p.family_id].append((p.level, verb, words))
+        line_kinds["a verb of the postings" if verb else "a noun made from a verb"] += 1
+    joins: dict[str, dict[str, set]] = defaultdict(dict)    # family -> {evidence id: levels}
+    why: Counter = Counter()
+    for e in loose:
+        k = wreader.unit_key(e)
+        if k.kind not in _ATTACH_KINDS:
+            why["the phrase names " + ("no work" if k.kind == "none" else "only a " + k.kind
+                                       + ("" if k.kind == "tool" else " noun"))] += 1
+            continue
+        candidates = by_work.get((k.kind, k.value))
+        if not candidates:
+            why["no family names that work"] += 1
+            continue
+        noun = sreader.noun_reading(e)
+        verbs = sreader.row(e.text, noun)[0]
+        on: dict[str, set] = defaultdict(set)
+        for v in verbs:
+            on[VERBS[v]].add(_verb_en(v))
+        by_noun = sreader.how(e.text, noun) != "verb"
+        words = match_words(e.text)
+        fits = []
+        for g in candidates:
+            got = {level for level, verb, obj in lines.get(g.group_id, ())
+                   if level in on and obj <= words
+                   and (by_noun if verb is None else verb in on[level])}
+            if got:
+                fits.append((g, got))
+        if not fits:
+            why["a family names that work, but no line of it has the phrase's verb and "
+                "object"] += 1
+            continue
+        best, got = min(fits, key=lambda f: (-f[0].n_postings, f[0].group_id))
+        joins[best.group_id][e.evidence_id] = set(got)
+        why["joined a line"] += 1
+    n_matched = sum(len(v) for v in joins.values())
+    code_of = {p.group_id: (p.family_id, p.level) for p in parts}
+    undone_lines: set = set()
+    odd: set = set()
+    rounds = 0
+    while True:
+        rounds += 1
+        new_families, only = [], {}
+        for g in families:
+            more = joins.get(g.group_id)
+            if not more:
+                new_families.append(g)
+                continue
+            was = {canonical_key(m["text"], m["tag"]) for m in g.members if m.get("attached")}
+            marks = {i for i in g.evidence_ids if by_id[i].key in was} | set(more)
+            units = _units(g, by_id) + [by_id[i] for i in sorted(more)]
+            new = dataclasses.replace(g, **describer.describe(units, marks))
+            new.work_profile = wreader.profile(units)
+            new_families.append(new)
+            only.update(more)
+        new_families.sort(key=lambda g: (-g.n_postings, g.group_id))
+        new_parts, split_report = split_by_level(new_families, evidence, n_postings, gcfg,
+                                                 posting_group, cfg, reading, only_levels=only)
+        changed = [p.group_id for p in new_parts
+                   if p.group_id in before
+                   and deterministic_statement(p, rules=reading).text != before[p.group_id]]
+        undo = []
+        for pid in changed:
+            fam, level = code_of[pid]
+            if any(level in lv for lv in joins.get(fam, {}).values()):
+                undo.append((pid, fam, level))
+            else:
+                odd.add(pid)
+        if not undo or rounds >= max_rounds:
+            break
+        for pid, fam, level in undo:
+            undone_lines.add(pid)
+            for i in list(joins[fam]):
+                joins[fam][i].discard(level)
+                if not joins[fam][i]:
+                    del joins[fam][i]
+    joined = {i: lv for v in joins.values() for i, lv in v.items()}
+    grew = Counter()
+    for fam, v in joins.items():
+        for lv in v.values():
+            for level in lv:
+                grew[(fam, level)] += 1
+    sizes = sorted(grew.values(), reverse=True)
+    report = {
+        "switch": True, "version": LINE_JOIN_VERSION,
+        "n_units_in_no_family": len(loose),
+        "n_units_that_matched_a_line": n_matched,
+        "n_units_joined": len(joined),
+        "n_postings_of_joined_units": len({by_id[i].posting_id for i in joined}),
+        "n_units_joined_on_two_or_more_lines": sum(1 for lv in joined.values() if len(lv) > 1),
+        "n_lines_that_grew": len(grew),
+        "n_families_that_grew": sum(1 for v in joins.values() if v),
+        "largest_growth_of_a_line_in_units": sizes[:5],
+        "n_families_that_name_one_work": len(eligible),
+        "lines_of_those_families_by_their_statement": dict(sorted(line_kinds.items())),
+        "units_by_outcome_at_the_first_match": dict(sorted(why.items())),
+        "rounds": rounds,
+        "n_lines_whose_joins_were_undone_because_the_statement_would_change": len(undone_lines),
+        "n_lines_whose_statement_changed_without_a_join_of_their_own": len(odd),
+        "n_lines_before": len(parts), "n_lines_after": len(new_parts),
+        "lines_are_the_same": {p.group_id for p in parts} == {p.group_id for p in new_parts},
+        "min_share": gcfg.merge_min_share,
+        "joined_evidence_ids": sorted(joined)}
+    return new_families, new_parts, split_report, report
 
 
 # ------------------------------------------------ (h) one statement, one competency

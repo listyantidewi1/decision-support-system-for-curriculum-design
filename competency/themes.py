@@ -519,8 +519,11 @@ def write(run_dir: Path, cfg: ThemeAuditConfig | None = None, theme_file: Path =
         cols.append("sentence_text")
     ev = pd.read_parquet(run_dir / "evidence.parquet", columns=cols)
     ev["posting_id"] = ev["posting_id"].astype(str)
-    pool = pd.read_parquet(Path(gs_dir) / "sentence_pool.parquet",
-                           columns=["posting_id", "stratum", "sentence_text"])
+    # this audit reads the sentences themselves, so it goes through the hold-back guard
+    # (holdback-v1): postings of January to June 2027 are withheld until the one opening
+    from governance import holdback as HB
+    pool = HB.read_pool(["posting_id", "stratum", "sentence_text"], gs_dir=Path(gs_dir),
+                        where="competency.themes.write")
     pool["posting_id"] = pool["posting_id"].astype(str)
     run_postings = _run_postings(run_dir, set(pool["posting_id"]), set(ev["posting_id"]))
     stratum = dict(zip(pool["posting_id"], pool["stratum"].astype(str)))

@@ -12,8 +12,16 @@ is stated as one of five proposed actions on THAT document:
 
 and, when none applies, no action:
 
-  (pemantauan)            not covered but the evidence is only exploratory —
-                          Tabel 3.8 limits such a signal to monitoring
+  (pemantauan)            not covered, or partly covered, but the evidence is
+                          only exploratory: Tabel 3.8 limits such a signal to
+                          monitoring
+
+"Exploratory" includes `eksploratif_menunggu_korpus` (delta-v2; the researcher,
+2026-12-16, after the Gemini audit, EXP-080): that sub-label says the corpus is not
+yet declared valid, so no action on a curriculum is proposed from it. delta-v1
+proposed "menambah" and "memperdalam" there. So that a reader of the working list
+still sees where it leads, such a delta carries `when_corpus_valid`: the action that
+would be proposed once the corpus is declared valid. It is a preview, not a proposal.
 
 Two safeguards from the proposal are built in, not left to the reader:
 
@@ -60,15 +68,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
-from . import STATUS_EXPLORATORY, STATUS_RANK
+from . import STATUS_AWAITING, STATUS_CANDIDATE, STATUS_EXPLORATORY, STATUS_RANK, STATUS_READY
 from .coverage import COVERED, MISSING, PARTIAL, UPDATE_INPUT
 
 ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE = ("menambah", "memperdalam", "meninjau_ulang_jenjang",
                                            "mempertahankan", "mengurangi_penekanan")
 DELTA_TYPES = (ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE)
 MONITOR = "pemantauan"
-DELTA_VERSION = "delta-v1"
+DELTA_VERSION = "delta-v2"
 _RANK = STATUS_RANK
+# the statuses from which an action on a curriculum may be proposed (Tabel 3.8)
+_MAY_PROPOSE = (STATUS_CANDIDATE, STATUS_READY)
 
 
 def falls_in_every_window(shares: Sequence[float] | None, min_windows: int = 3) -> bool:
@@ -89,18 +99,22 @@ def decide(c: dict, reference_name: str, curriculum_kkni_level: int | None = Non
     level_differs = (curriculum_kkni_level is not None and kkni.get("confident")
                      and kkni.get("level") is not None
                      and int(kkni["level"]) != int(curriculum_kkni_level))
-    proposed, basis, cap = cov["proposed"], [], None
-    if proposed in (MISSING, UPDATE_INPUT):
-        if _RANK.get(status, 0) >= 1:
-            delta = ADD
-            basis.append(f"not covered (best similarity {cov['best_similarity']}); "
-                         f"evidence status {status}")
+    proposed, basis, cap, later = cov["proposed"], [], None, None
+    if proposed in (MISSING, UPDATE_INPUT, PARTIAL):
+        action, what = ((DEEPEN, "partly covered") if proposed == PARTIAL
+                        else (ADD, "not covered"))
+        seen = f"{what} (best similarity {cov['best_similarity']})"
+        if status in _MAY_PROPOSE:
+            delta = action
+            basis.append(f"{seen}; evidence status {status}")
         else:
             delta = MONITOR
-            basis.append("not covered, but the evidence is exploratory: monitoring only")
-    elif proposed == PARTIAL:
-        delta = DEEPEN
-        basis.append(f"partly covered (best similarity {cov['best_similarity']})")
+            if status == STATUS_AWAITING:
+                later = action
+                basis.append(f"{seen}, but the corpus is not yet declared valid: monitoring "
+                             "only")
+            else:
+                basis.append(f"{seen}, but the evidence is exploratory: monitoring only")
     elif falling:
         delta, cap = REDUCE, STATUS_EXPLORATORY
         basis.append(f"covered; share fell in every one of {len(shares)} windows: {shares}")
@@ -118,6 +132,7 @@ def decide(c: dict, reference_name: str, curriculum_kkni_level: int | None = Non
     effective = status if cap is None or _RANK.get(status, 0) <= _RANK[cap] else cap
     return {"type": delta, "reference": reference_name, "basis": basis, "status_cap": cap,
             "effective_status": effective, "delta_version": DELTA_VERSION,
+            "when_corpus_valid": later,
             "coverage_validated_by_expert": bool(cov.get("validated_by_expert")),
             "trend_test": temporal.get("trend")}
 
@@ -125,11 +140,15 @@ def decide(c: dict, reference_name: str, curriculum_kkni_level: int | None = Non
 def apply(competencies: Sequence[dict], reference_name: str,
           curriculum_kkni_level: int | None = None) -> dict:
     counts = {t: 0 for t in (*DELTA_TYPES, MONITOR)}
+    later = {ADD: 0, DEEPEN: 0}
     for c in competencies:
         c["delta"] = decide(c, reference_name, curriculum_kkni_level)
         counts[c["delta"]["type"]] += 1
+        if c["delta"]["when_corpus_valid"]:
+            later[c["delta"]["when_corpus_valid"]] += 1
     return {"reference": reference_name, "delta_version": DELTA_VERSION,
-            "curriculum_kkni_level": curriculum_kkni_level, "counts": counts}
+            "curriculum_kkni_level": curriculum_kkni_level, "counts": counts,
+            "counts_when_corpus_valid": later}
 
 
 ORDER_PERSISTENCE = "persistence"

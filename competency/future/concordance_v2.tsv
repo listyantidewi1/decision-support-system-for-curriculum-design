@@ -1,0 +1,331 @@
+# Concordance, version 2. Made by competency/build_future_v2.py on 2026-12-17.
+# Which term or tool category points to which row of external_prior_v2.tsv. Every link is
+# unreviewed. author future_domains.csv / developer draft 2026-12-03 = carried from version 1;
+# developer draft 2026-12-17 = added for a skill that version 1 had no row for.
+# A link is a judgement the report did not make. See SOURCES.md.
+term	kind	row_id	author	reviewed	note
+prompt engineering	term	WEF27_01	future_domains.csv	no	
+ai-assisted coding	term	WEF27_01	future_domains.csv	no	
+copilot	term	WEF27_01	future_domains.csv	no	
+ai fluency	term	WEF27_01	future_domains.csv	no	
+ai literacy	term	WEF27_01	developer draft 2026-12-17	no	
+machine learning	term	WEF27_02	future_domains.csv	no	
+deep learning	term	WEF27_02	future_domains.csv	no	
+generative ai	term	WEF27_02	future_domains.csv	no	
+large language models	term	WEF27_02	future_domains.csv	no	
+neural networks	term	WEF27_02	future_domains.csv	no	
+mlops	term	WEF27_02	future_domains.csv	no	
+computer vision	term	WEF27_02	future_domains.csv	no	
+nlp	term	WEF27_02	future_domains.csv	no	
+transformers	term	WEF27_02	future_domains.csv	no	
+pytorch	term	WEF27_02	future_domains.csv	no	
+tensorflow	term	WEF27_02	future_domains.csv	no	
+reinforcement learning	term	WEF27_02	future_domains.csv	no	
+natural language processing	term	WEF27_02	future_domains.csv	no	
+predictive analytics	term	WEF27_02	future_domains.csv	no	
+automated decision systems	term	WEF27_02	future_domains.csv	no	
+data analytics	term	WEF27_02	future_domains.csv	no	
+data engineering	term	WEF27_02	future_domains.csv	no	
+business intelligence	term	WEF27_02	future_domains.csv	no	
+data visualization	term	WEF27_02	future_domains.csv	no	
+statistical modeling	term	WEF27_02	future_domains.csv	no	
+data pipelines	term	WEF27_02	future_domains.csv	no	
+data warehousing	term	WEF27_02	future_domains.csv	no	
+etl	term	WEF27_02	future_domains.csv	no	
+spark	term	WEF27_02	future_domains.csv	no	
+hadoop	term	WEF27_02	future_domains.csv	no	
+data lakes	term	WEF27_02	future_domains.csv	no	
+kpi dashboards	term	WEF27_02	future_domains.csv	no	
+a/b testing	term	WEF27_02	future_domains.csv	no	
+quantitative analysis	term	WEF27_02	future_domains.csv	no	
+data science	term	WEF27_02	future_domains.csv	no	
+business intelligence and data analysis software	onet_commodity_title	WEF27_02	developer draft 2026-12-03	no	
+data mining software	onet_commodity_title	WEF27_02	developer draft 2026-12-03	no	two names only in the lexicon file
+artificial intelligence	term	WEF27_02	developer draft 2026-12-17	no	
+robotic process automation	term	WEF27_02	developer draft 2026-12-17	no	
+workflow automation	term	WEF27_02	developer draft 2026-12-17	no	
+cybersecurity	term	WEF27_03	future_domains.csv	no	
+information security	term	WEF27_03	future_domains.csv	no	
+penetration testing	term	WEF27_03	future_domains.csv	no	
+threat intelligence	term	WEF27_03	future_domains.csv	no	
+zero trust	term	WEF27_03	future_domains.csv	no	
+soc	term	WEF27_03	future_domains.csv	no	
+incident response	term	WEF27_03	future_domains.csv	no	
+encryption	term	WEF27_03	future_domains.csv	no	
+vulnerability assessment	term	WEF27_03	future_domains.csv	no	
+siem	term	WEF27_03	future_domains.csv	no	
+firewall	term	WEF27_03	future_domains.csv	no	
+malware analysis	term	WEF27_03	future_domains.csv	no	
+compliance audit	term	WEF27_03	future_domains.csv	no	
+security operations	term	WEF27_03	future_domains.csv	no	
+digital forensics	term	WEF27_03	future_domains.csv	no	
+network engineering	term	WEF27_03	future_domains.csv	no	
+network protocols	term	WEF27_03	future_domains.csv	no	
+tcp/ip	term	WEF27_03	future_domains.csv	no	
+routing	term	WEF27_03	future_domains.csv	no	
+switching	term	WEF27_03	future_domains.csv	no	
+sd-wan	term	WEF27_03	future_domains.csv	no	
+network monitoring	term	WEF27_03	future_domains.csv	no	
+intrusion detection	term	WEF27_03	future_domains.csv	no	
+ips	term	WEF27_03	future_domains.csv	no	
+ids	term	WEF27_03	future_domains.csv	no	
+network architecture	term	WEF27_03	future_domains.csv	no	
+cloud-based protection or security software	onet_commodity_title	WEF27_03	developer draft 2026-12-03	no	
+transaction security and virus protection software	onet_commodity_title	WEF27_03	developer draft 2026-12-03	no	
+switch or router software	onet_commodity_title	WEF27_03	developer draft 2026-12-03	no	
+technological literacy	term	WEF27_04	future_domains.csv	no	
+digital fluency	term	WEF27_04	future_domains.csv	no	
+digital tools	term	WEF27_04	future_domains.csv	no	
+digital transformation	term	WEF27_04	future_domains.csv	no	
+technology adoption	term	WEF27_04	future_domains.csv	no	
+tech-savviness	term	WEF27_04	future_domains.csv	no	
+information literacy	term	WEF27_04	future_domains.csv	no	
+digital citizenship	term	WEF27_04	future_domains.csv	no	
+digital problem-solving	term	WEF27_04	future_domains.csv	no	
+ict skills	term	WEF27_04	future_domains.csv	no	
+computational thinking	term	WEF27_04	future_domains.csv	no	
+resilience	term	WEF27_05	future_domains.csv	no	
+flexibility	term	WEF27_05	future_domains.csv	no	
+agility	term	WEF27_05	future_domains.csv	no	
+adaptability	term	WEF27_05	future_domains.csv	no	
+change management	term	WEF27_05	future_domains.csv	no	
+stress management	term	WEF27_05	future_domains.csv	no	
+creative thinking	term	WEF27_06	future_domains.csv	no	
+creativity	term	WEF27_06	future_domains.csv	no	
+ideation	term	WEF27_06	future_domains.csv	no	
+design thinking	term	WEF27_06	future_domains.csv	no	
+innovation	term	WEF27_06	future_domains.csv	no	
+lateral thinking	term	WEF27_06	future_domains.csv	no	
+analytical thinking	term	WEF27_07	future_domains.csv	no	
+critical thinking	term	WEF27_07	future_domains.csv	no	
+problem solving	term	WEF27_07	future_domains.csv	no	
+logical reasoning	term	WEF27_07	future_domains.csv	no	
+root cause analysis	term	WEF27_07	future_domains.csv	no	
+systems thinking	term	WEF27_07	future_domains.csv	no	
+continuous learning	term	WEF27_08	future_domains.csv	no	
+lifelong learning	term	WEF27_08	future_domains.csv	no	
+growth mindset	term	WEF27_08	future_domains.csv	no	
+curiosity	term	WEF27_08	future_domains.csv	no	
+intellectual curiosity	term	WEF27_08	future_domains.csv	no	
+learning agility	term	WEF27_08	future_domains.csv	no	
+upskilling	term	WEF27_08	future_domains.csv	no	
+reskilling	term	WEF27_08	future_domains.csv	no	
+leadership	term	WEF27_09	developer draft 2026-12-17	no	
+people management	term	WEF27_09	developer draft 2026-12-17	no	
+team management	term	WEF27_09	developer draft 2026-12-17	no	
+collaboration	term	WEF27_10	developer draft 2026-12-17	no	
+teamwork	term	WEF27_10	developer draft 2026-12-17	no	
+cross-functional collaboration	term	WEF27_10	developer draft 2026-12-17	no	
+talent management	term	WEF27_11	developer draft 2026-12-17	no	
+performance management	term	WEF27_11	developer draft 2026-12-17	no	
+quality management	term	WEF27_12	developer draft 2026-12-17	no	
+quality control	term	WEF27_12	developer draft 2026-12-17	no	
+risk management	term	WEF27_12	developer draft 2026-12-17	no	
+self-motivation	term	WEF27_13	future_domains.csv	no	
+autonomous systems	term	WEF27_14	developer draft 2026-12-17	no	
+robotics	term	WEF27_14	developer draft 2026-12-17	no	
+business ethics	term	WEF27_15	developer draft 2026-12-17	no	
+corporate governance	term	WEF27_15	developer draft 2026-12-17	no	
+active listening	term	WEF27_16	developer draft 2026-12-17	no	
+empathy	term	WEF27_16	developer draft 2026-12-17	no	
+carbon footprint	term	WEF27_17	future_domains.csv	no	
+circular economy	term	WEF27_17	future_domains.csv	no	
+esg metrics	term	WEF27_17	future_domains.csv	no	
+lifecycle assessment	term	WEF27_17	future_domains.csv	no	
+environmental stewardship	term	WEF27_17	future_domains.csv	no	
+customer service	term	WEF27_18	developer draft 2026-12-17	no	
+service orientation	term	WEF27_18	developer draft 2026-12-17	no	
+user experience	term	WEF27_19	developer draft 2026-12-17	no	
+user interface	term	WEF27_19	developer draft 2026-12-17	no	
+ux design	term	WEF27_19	developer draft 2026-12-17	no	
+ui design	term	WEF27_19	developer draft 2026-12-17	no	
+wireframing	term	WEF27_19	developer draft 2026-12-17	no	
+prototyping	term	WEF27_19	developer draft 2026-12-17	no	
+user research	term	WEF27_19	developer draft 2026-12-17	no	
+usability testing	term	WEF27_19	developer draft 2026-12-17	no	
+information architecture	term	WEF27_19	developer draft 2026-12-17	no	
+figma	term	WEF27_19	developer draft 2026-12-17	no	
+attention to detail	term	WEF27_20	developer draft 2026-12-17	no	
+mentoring	term	WEF27_21	developer draft 2026-12-17	no	
+coaching	term	WEF27_21	developer draft 2026-12-17	no	
+teaching	term	WEF27_21	developer draft 2026-12-17	no	
+mathematics	term	WEF27_22	developer draft 2026-12-17	no	
+statistics	term	WEF27_22	developer draft 2026-12-17	no	
+statistical analysis	term	WEF27_22	developer draft 2026-12-17	no	
+green technology	term	WEF27_23	future_domains.csv	no	
+environmental monitoring	term	WEF27_23	future_domains.csv	no	
+renewable energy	term	WEF27_23	future_domains.csv	no	
+clean tech	term	WEF27_23	future_domains.csv	no	
+financial literacy	term	WEF27_24	developer draft 2026-12-17	no	
+financial management	term	WEF27_25	developer draft 2026-12-17	no	
+operations management	term	WEF27_25	developer draft 2026-12-17	no	
+written communication	term	WEF27_26	developer draft 2026-12-17	no	
+verbal communication	term	WEF27_26	developer draft 2026-12-17	no	
+technical writing	term	WEF27_26	developer draft 2026-12-17	no	
+presentation skills	term	WEF27_26	developer draft 2026-12-17	no	
+digital marketing	term	WEF27_27	future_domains.csv	no	
+energy efficiency	term	WEF27_28	future_domains.csv	no	
+smart grids	term	WEF27_28	future_domains.csv	no	
+programming	term	WEF27_29	developer draft 2026-12-17	no	
+coding	term	WEF27_29	developer draft 2026-12-17	no	
+computer programming	term	WEF27_29	developer draft 2026-12-17	no	
+programming languages	term	WEF27_29	developer draft 2026-12-17	no	
+scripting	term	WEF27_29	developer draft 2026-12-17	no	
+multilingualism	term	WEF27_30	developer draft 2026-12-17	no	
+software engineering	term	ONET01	future_domains.csv	no	
+full-stack development	term	ONET01	future_domains.csv	no	
+api design	term	ONET01	future_domains.csv	no	
+microservices	term	ONET01	future_domains.csv	no	
+agile	term	ONET01	future_domains.csv	no	
+scrum	term	ONET01	future_domains.csv	no	
+version control	term	ONET01	future_domains.csv	no	
+testing	term	ONET01	future_domains.csv	no	
+debugging	term	ONET01	future_domains.csv	no	
+rest apis	term	ONET01	future_domains.csv	no	
+graphql	term	ONET01	future_domains.csv	no	
+code review	term	ONET01	future_domains.csv	no	
+refactoring	term	ONET01	future_domains.csv	no	
+design patterns	term	ONET01	future_domains.csv	no	
+clean architecture	term	ONET01	future_domains.csv	no	
+database administration	term	ONET02	future_domains.csv	no	
+sql	term	ONET02	future_domains.csv	no	
+postgresql	term	ONET02	future_domains.csv	no	
+mongodb	term	ONET02	future_domains.csv	no	
+system administration	term	ONET02	future_domains.csv	no	
+linux	term	ONET02	future_domains.csv	no	
+networking	term	ONET02	future_domains.csv	no	
+backup	term	ONET02	future_domains.csv	no	
+monitoring	term	ONET02	future_domains.csv	no	
+redis	term	ONET02	future_domains.csv	no	
+indexing	term	ONET02	future_domains.csv	no	
+query optimization	term	ONET02	future_domains.csv	no	
+replication	term	ONET02	future_domains.csv	no	
+disaster recovery	term	ONET02	future_domains.csv	no	
+user experience	term	ONET03	future_domains.csv	no	
+user interface	term	ONET03	future_domains.csv	no	
+figma	term	ONET03	future_domains.csv	no	
+wireframing	term	ONET03	future_domains.csv	no	
+prototyping	term	ONET03	future_domains.csv	no	
+accessibility	term	ONET03	future_domains.csv	no	
+responsive design	term	ONET03	future_domains.csv	no	
+user research	term	ONET03	future_domains.csv	no	
+usability testing	term	ONET03	future_domains.csv	no	
+design systems	term	ONET03	future_domains.csv	no	
+information architecture	term	ONET03	future_domains.csv	no	
+wcag	term	ONET03	future_domains.csv	no	
+game development	term	ONET04	future_domains.csv	no	
+unity	term	ONET04	future_domains.csv	no	
+unreal engine	term	ONET04	future_domains.csv	no	
+3d modeling	term	ONET04	future_domains.csv	no	
+game design	term	ONET04	future_domains.csv	no	
+vr	term	ONET04	future_domains.csv	no	
+ar	term	ONET04	future_domains.csv	no	
+interactive media	term	ONET04	future_domains.csv	no	
+shader programming	term	ONET04	future_domains.csv	no	
+gameplay programming	term	ONET04	future_domains.csv	no	
+physics simulation	term	ONET04	future_domains.csv	no	
+asset pipeline	term	ONET04	future_domains.csv	no	
+multiplayer networking	term	ONET04	future_domains.csv	no	
+software testing	term	ONET05	future_domains.csv	no	
+test automation	term	ONET05	future_domains.csv	no	
+qa	term	ONET05	future_domains.csv	no	
+quality assurance	term	ONET05	future_domains.csv	no	
+unit testing	term	ONET05	future_domains.csv	no	
+integration testing	term	ONET05	future_domains.csv	no	
+selenium	term	ONET05	future_domains.csv	no	
+cypress	term	ONET05	future_domains.csv	no	
+ci/cd testing	term	ONET05	future_domains.csv	no	
+test-driven development	term	ONET05	future_domains.csv	no	
+regression testing	term	ONET05	future_domains.csv	no	
+performance testing	term	ONET05	future_domains.csv	no	
+load testing	term	ONET05	future_domains.csv	no	
+acceptance testing	term	ONET05	future_domains.csv	no	
+test strategy	term	ONET05	future_domains.csv	no	
+blockchain	term	ONET06	future_domains.csv	no	
+distributed ledger	term	ONET06	future_domains.csv	no	
+smart contracts	term	ONET06	future_domains.csv	no	
+cryptocurrency	term	ONET06	future_domains.csv	no	
+web3	term	ONET06	future_domains.csv	no	
+decentralized applications	term	ONET06	future_domains.csv	no	
+consensus algorithms	term	ONET06	future_domains.csv	no	
+digital payments	term	ONET06	future_domains.csv	no	
+tokenization	term	ONET06	future_domains.csv	no	
+defi	term	ONET06	future_domains.csv	no	
+robotic process automation	term	MCK01	future_domains.csv	no	
+workflow automation	term	MCK01	future_domains.csv	no	
+scripting	term	MCK01	future_domains.csv	no	
+low-code	term	MCK01	future_domains.csv	no	
+no-code	term	MCK01	future_domains.csv	no	
+business process management	term	MCK01	future_domains.csv	no	
+power automate	term	MCK01	future_domains.csv	no	
+uipath	term	MCK01	future_domains.csv	no	
+process mining	term	MCK01	future_domains.csv	no	
+digital workers	term	MCK01	future_domains.csv	no	
+task automation	term	MCK01	future_domains.csv	no	
+technical writing	term	MCK02	future_domains.csv	no	
+cross-functional collaboration	term	MCK02	future_domains.csv	no	
+remote work tools	term	MCK02	future_domains.csv	no	
+stakeholder management	term	MCK02	future_domains.csv	no	
+presentation skills	term	MCK02	future_domains.csv	no	
+agile ceremonies	term	MCK02	future_domains.csv	no	
+documentation	term	MCK02	future_domains.csv	no	
+knowledge sharing	term	MCK02	future_domains.csv	no	
+influencing	term	MCK02	future_domains.csv	no	
+negotiation	term	MCK02	future_domains.csv	no	
+leadership	term	MCK03	future_domains.csv	no	
+team management	term	MCK03	future_domains.csv	no	
+mentoring	term	MCK03	future_domains.csv	no	
+coaching	term	MCK03	future_domains.csv	no	
+talent management	term	MCK03	future_domains.csv	no	
+performance management	term	MCK03	future_domains.csv	no	
+hiring	term	MCK03	future_domains.csv	no	
+onboarding	term	MCK03	future_domains.csv	no	
+career development	term	MCK03	future_domains.csv	no	
+people management	term	MCK03	future_domains.csv	no	
+motivation	term	MCK03	future_domains.csv	no	
+delegation	term	MCK03	future_domains.csv	no	
+conflict resolution	term	MCK03	future_domains.csv	no	
+team building	term	MCK03	future_domains.csv	no	
+empowerment	term	MCK03	future_domains.csv	no	
+project management	term	ESCO01	future_domains.csv	no	
+scrum master	term	ESCO01	future_domains.csv	no	
+kanban	term	ESCO01	future_domains.csv	no	
+sprint planning	term	ESCO01	future_domains.csv	no	
+backlog grooming	term	ESCO01	future_domains.csv	no	
+product owner	term	ESCO01	future_domains.csv	no	
+stakeholder alignment	term	ESCO01	future_domains.csv	no	
+risk management	term	ESCO01	future_domains.csv	no	
+milestone tracking	term	ESCO01	future_domains.csv	no	
+jira	term	ESCO01	future_domains.csv	no	
+resource allocation	term	ESCO01	future_domains.csv	no	
+project lifecycle	term	ESCO01	future_domains.csv	no	
+waterfall	term	ESCO01	future_domains.csv	no	
+prince2	term	ESCO01	future_domains.csv	no	
+pmi	term	ESCO01	future_domains.csv	no	
+business analysis	term	ESCO02	future_domains.csv	no	
+requirements engineering	term	ESCO02	future_domains.csv	no	
+requirements gathering	term	ESCO02	future_domains.csv	no	
+user stories	term	ESCO02	future_domains.csv	no	
+use cases	term	ESCO02	future_domains.csv	no	
+functional specification	term	ESCO02	future_domains.csv	no	
+gap analysis	term	ESCO02	future_domains.csv	no	
+process modeling	term	ESCO02	future_domains.csv	no	
+domain knowledge	term	ESCO02	future_domains.csv	no	
+industry knowledge	term	ESCO02	future_domains.csv	no	
+business acumen	term	ESCO02	future_domains.csv	no	
+stakeholder interviews	term	ESCO02	future_domains.csv	no	
+static websites	term	DEC02	future_domains.csv	no	
+basic html only	term	DEC02	future_domains.csv	no	
+table-based layouts	term	DEC02	future_domains.csv	no	
+flash development	term	DEC02	future_domains.csv	no	
+frames	term	DEC02	future_domains.csv	no	
+inline styles	term	DEC02	future_domains.csv	no	
+deprecated tags	term	DEC02	future_domains.csv	no	
+jquery-only frontends	term	DEC02	future_domains.csv	no	
+legacy php	term	DEC02	future_domains.csv	no	
+asp classic	term	DEC02	future_domains.csv	no	
+program testing software	onet_commodity_title	ONET05	developer draft 2026-12-03	no	the category also holds two security names
+data base management system software	onet_commodity_title	ONET02	developer draft 2026-12-03	no	
+object oriented data base management software	onet_commodity_title	ONET02	developer draft 2026-12-03	no	the category also holds an object-relational mapping library
+data base reporting software	onet_commodity_title	ONET02	developer draft 2026-12-03	no	
+project management software	onet_commodity_title	ESCO01	developer draft 2026-12-03	no	the category also holds collaboration tools

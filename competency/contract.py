@@ -4,7 +4,7 @@ Proposal §3.3.1: every competency gets "status kelayakan (eksploratif, kandidat
 tinjauan, atau 'siap ditelaah formal') sesuai syarat keabsahan yang dipenuhi".
 
   eksploratif            something blocks it: the group is not valid, too few
-                         postings, the statement is not grounded, no okupasi.
+                         postings, the statement is not grounded.
   eksploratif, menunggu  nothing in the evidence blocks it, but the corpus is not
   korpus valid           yet declared valid for the Indonesian claim. Tabel 3.8
                          gives "Korpus valid" as a minimum condition of
@@ -14,10 +14,17 @@ tinjauan, atau 'siap ditelaah formal') sesuai syarat keabsahan yang dipenuhi".
   kandidat tinjauan      nothing in the evidence blocks it AND the corpus is
                          valid. It is worth an expert's time.
   siap ditelaah formal   as above AND the corpus is valid for the Indonesian
-                         claim AND experts reviewed it AND it is stable across
-                         runs. The pipeline can never reach this status by
+                         claim AND it maps to an okupasi AND experts reviewed it
+                         AND it is stable across runs. The pipeline can never reach this status by
                          itself: the last three are facts about the study, set
                          by a person, and they default to "not yet".
+
+A missing okupasi does not keep a competency off the working list (contract-v4; the
+researcher, 2026-12-16, after the Gemini audit, EXP-080). Tabel 3.8 asks for the
+mapping ("pemetaan") only at "siap ditelaah formal"; until contract-v3 the code asked
+for it at the first step and held back 126 competencies of run v19 for that reason
+alone, "Perform debugging" (1,714 postings) among them. It is listed under
+`blockers_to_formal_review`, so a reader still sees it.
 
 What does NOT enter the status: the KKNI level. The researcher's instruction
 (2026-11-19): KKNI is additional information, there to tell the reader at which
@@ -45,6 +52,7 @@ from . import STATUS_AWAITING, STATUS_CANDIDATE, STATUS_EXPLORATORY, STATUS_READ
 
 
 GENERAL_DUTY_BLOCKER = "statement_too_general"
+UNMAPPED = "okupasi_unmapped"
 
 
 @dataclass(frozen=True)
@@ -63,7 +71,10 @@ class ContractConfig:
     # blocker is "eksploratif" with the sub-label STATUS_AWAITING (the researcher,
     # 2026-12-03). False = contract-v2: such a competency is a "kandidat tinjauan" at once.
     candidate_needs_a_valid_corpus: bool = True
-    version: str = "contract-v3"
+    # Tabel 3.8 asks for the okupasi mapping at "siap ditelaah formal", not before. True =
+    # contract-v3: a competency that maps to no okupasi is held back from the working list.
+    okupasi_needed_for_the_working_list: bool = False
+    version: str = "contract-v4"
 
 
 @dataclass(frozen=True)
@@ -79,8 +90,9 @@ def decide(*, group_status: str, n_postings: int, grounding: float,
            facts: StudyFacts | None = None, grounding_passed: bool | None = None,
            fragment: bool = False, names_work: bool = True,
            too_general: bool = False) -> dict:
-    """`okupasi_mapped` is None when the mapping step was not run; that blocks
-    too, because an unmapped competency was never shown to map anywhere.
+    """`okupasi_mapped` is None when the mapping step was not run; that blocks, because
+    the evidence package is then incomplete. False (run, nothing found) blocks only the
+    formal review.
     `grounding_passed`, when given, is the verdict of the statement writer's own
     evidence filter and replaces the lexical threshold."""
     cfg, facts = cfg or ContractConfig(), facts or StudyFacts()
@@ -110,9 +122,11 @@ def decide(*, group_status: str, n_postings: int, grounding: float,
             core.append("statement_evidence_filter_failed")
     if okupasi_mapped is None:
         core.append("okupasi_mapping_not_run")
-    elif not okupasi_mapped:
-        core.append("okupasi_unmapped")
+    elif not okupasi_mapped and cfg.okupasi_needed_for_the_working_list:
+        core.append(UNMAPPED)
     readiness = list(core)
+    if okupasi_mapped is False and UNMAPPED not in readiness:
+        readiness.append(UNMAPPED)
     if not facts.corpus_valid_for_indonesian_claim:
         readiness.append("corpus_not_yet_valid_for_indonesian_claim")
     if not facts.expert_review_passed:

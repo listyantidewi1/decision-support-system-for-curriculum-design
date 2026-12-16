@@ -63,7 +63,9 @@ def map_kkni(competencies: Sequence[dict], embedder=None) -> dict:
         best = float(row.max())
         tied = [(levels[i], float(row[i])) for i in range(len(levels)) if float(row[i]) >= best - window]
         level, sim = min(tied, key=lambda t: t[0])
-        confident = sim >= cfg.override_min_similarity
+        # the threshold is read on the best similarity, BEFORE the prefer-lower tie-break, as
+        # `competency_kkni_labeller` does; reading it after the tie-break judged the runner-up
+        confident = best >= cfg.override_min_similarity
         n_conf += confident
         dist[level] = dist.get(level, 0) + 1
         c["kkni"] = {"level": int(level), "similarity": round(sim, 4), "confident": bool(confident),

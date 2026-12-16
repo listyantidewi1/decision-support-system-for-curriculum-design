@@ -93,6 +93,22 @@ MULTILINGUAL_EMBEDDER = "sentence-transformers/paraphrase-multilingual-MiniLM-L1
 # reading fixes; a specific verb written as a noun names its work; "framework" is a
 # container noun; manner words are not objects; no phrase, label or tool in the report.
 GROUPING_VERSION = "grouping-v2.4"
+# v2.5 (2026-12-12, EXP-073) = v2.4 with the steady first stage (`steady_first_stage`): no
+# family is cut by a count. It is a switch, off by default: a run names v2.5 only when the
+# switch is on, and every run up to v20 stays reproducible as v2.4.
+GROUPING_VERSION_STEADY = "grouping-v2.5"
+# v2.6 (2026-12-13, EXP-075) = v2.5 with the two work rules (`attach_rare_by_work`,
+# `verbs_of_one_process_are_one_word`). Switches too, off by default.
+GROUPING_VERSION_WORK = "grouping-v2.6"
+# the switches added after grouping-v2.4; reported by every run as `later_switches`.
+# `rare_phrase_joins_its_line` (2026-12-13, EXP-077) is the stricter form of
+# `attach_rare_by_work`; it has no version number of its own: a run that uses it is named
+# by its switches ("...+rare-joins-its-line")
+LATER_SWITCHES = ("steady_first_stage", "attach_rare_by_work",
+                  "verbs_of_one_process_are_one_word", "rare_phrase_joins_its_line")
+# the three switches that together are grouping-v2.6
+_V26_SWITCHES = ("steady_first_stage", "attach_rare_by_work",
+                 "verbs_of_one_process_are_one_word")
 GROUPING_V1 = "grouping-v1"           # what runs, and is reported, with every switch off
 
 
@@ -230,6 +246,46 @@ class GroupingConfig:
     tool_area_context: str = "sentence"
     context_area_min_compound_postings: int = 5
     context_area_min_posting_tools: int = 2
+    # ---- the first stage (EXP-073, after the stability check EXP-072).
+    # The density clustering leaves about half of the frequent phrases over. Until now a
+    # recovery pass put that whole leftover pool into one cluster and an oversize split cut
+    # it into pieces by a COUNT (pool size / 25). EXP-072 located the instability of the
+    # list there: leaving 10 of 3,975 frequent phrases out moved a fifth of the working
+    # list, because that cut moves whenever the pool changes, the centres of its pieces
+    # move with it, and the rare phrases are attached to those centres.
+    # True = no cut by a count anywhere in the first stage: each leftover phrase is a family
+    # of its own, and a density-found family is not cut by its size either. What belongs
+    # together is then decided by rules that read one family at a time: the merge of
+    # similar centres, the attaching of rare phrases, the split and the merge by the WORK
+    # the phrases name. False = the first stage as it was (runs up to v20).
+    steady_first_stage: bool = False
+    # ---- two rules that read the WORK a phrase names instead of its embedding (EXP-075,
+    # the researcher's "yes" of 2026-12-13 to the follow-up of EXP-073). The steady first
+    # stage gave purer families but fewer rare phrases joined one (5,762 units against
+    # 30,912) and one work stood as several lines more often.
+    # `attach_rare_by_work`: a hard-skill phrase that is in no family joins the family
+    # whose main work it names itself (the same reading the split and the merge use), on a
+    # cognitive level that family asks for; where the family's work has a leading modifier
+    # the phrase must write that modifier, and where it has none the phrase must use a verb
+    # the family's postings write with the work (the bar of the same-work merge). It reads
+    # one phrase and one family at a time, so no other phrase changes where it goes.
+    # `verbs_of_one_process_are_one_word`: where the same-work merge asks two families of
+    # an object without a leading modifier for a verb in common, two verbs that the verb
+    # table reads as the same cognitive process on the same level count as one ("develop
+    # APIs" and "build APIs" are both create / producing; "design APIs" is create /
+    # planning and stays apart). The table is `competency/verbs/bloom_verbs_v2.tsv`.
+    attach_rare_by_work: bool = False
+    verbs_of_one_process_are_one_word: bool = False
+    # `rare_phrase_joins_its_line` (EXP-077): the stricter form of `attach_rare_by_work`,
+    # built after two blind readers found that about three in ten phrases joined by that
+    # rule did not name the work of their line. A hard-skill phrase that is in no family
+    # joins a LINE (the part of a family on one cognitive level, with its rule statement)
+    # only when it names the family's work AND writes the statement's verb on that level
+    # AND every word of the statement's object; it then counts on the lines it matched
+    # only, and a join that would change a statement is undone. It runs after the families
+    # are cut into lines (`competency.structure.join_rare_to_lines`), not in this module,
+    # and cannot be on together with `attach_rare_by_work`.
+    rare_phrase_joins_its_line: bool = False
     version: str = GROUPING_VERSION
 
 
@@ -319,8 +375,14 @@ def _default_clusterer(items, cfg: GroupingConfig):
     ccfg = ClusteringConfig(embedder_model=cfg.embedder_model,
                             min_global_frequency=cfg.min_postings_per_phrase,
                             cohesion_threshold=cfg.cohesion_threshold)
+    if cfg.steady_first_stage:
+        ccfg.leftover_as_single_families = True
+        ccfg.enable_oversize_split = False
     clusters, report = cluster_skills(items, ccfg)
-    return clusters, {"n_items_input": report.n_items_input,
+    methods = Counter(str(getattr(c, "method", "")) for c in clusters)
+    return clusters, {"first_stage": {"steady": bool(cfg.steady_first_stage),
+                                      "n_families_by_method": dict(sorted(methods.items()))},
+                      "n_items_input": report.n_items_input,
                       "n_items_canonical": report.n_items_canonical,
                       "n_items_after_frequency_filter": report.n_items_after_frequency_filter,
                       "n_items_ungrouped": report.n_items_ungrouped,
@@ -1430,8 +1492,11 @@ def merge_same_work(groups: Sequence[Group], by_id: dict[str, Evidence], describ
 
     def said(g: Group) -> set:
         sw = (g.work_profile or {}).get("said_with") or {}
-        return ({("verb", w) for w in sw.get("verbs", ())}
-                | {("noun", w) for w in sw.get("general_nouns", ())})
+        out = ({("verb", w) for w in sw.get("verbs", ())}
+               | {("noun", w) for w in sw.get("general_nouns", ())})
+        if cfg.verbs_of_one_process_are_one_word:
+            out |= {("process", pr) for pr in map(_verb_process, sw.get("verbs", ())) if pr}
+        return out
 
     def bare(kind: str, g: Group) -> bool:
         return kind in ("object", "area", "tool") and not (g.work_profile or {}).get(
@@ -1487,8 +1552,12 @@ def merge_same_work(groups: Sequence[Group], by_id: dict[str, Evidence], describ
         for g in others:
             gone[g.group_id] = keep.group_id
         words = Counter(w for g in fs for w in said(g))
+        by_process_only = bare(kind, keep) and any(
+            not ({w for w in said(keep) if w[0] != "process"}
+                 & {w for w in said(g) if w[0] != "process"}) for g in others)
         rows.append({"kind": kind, "work": "tool" if kind == "tool" else work,
-                     "joined_by": ("a verb or general noun in common" if bare(kind, keep)
+                     "joined_by": ("verbs of one cognitive process" if by_process_only
+                                   else "a verb or general noun in common" if bare(kind, keep)
                                    else "the same work"),
                      "words_in_common": sorted(f"{c}: {w}" for (c, w), k in words.items()
                                                if k > 1) if bare(kind, keep) else [],
@@ -1511,7 +1580,11 @@ def merge_same_work(groups: Sequence[Group], by_id: dict[str, Evidence], describ
     report = {"switch": True, "min_share": cfg.merge_min_share,
               "min_level_share": cfg.merge_min_level_share,
               "word_min_share": cfg.merge_word_min_share,
-              "general_objects": cfg.merge_general_objects, "n_merged_sets": len(rows),
+              "general_objects": cfg.merge_general_objects,
+              "verbs_of_one_process_are_one_word": cfg.verbs_of_one_process_are_one_word,
+              "n_sets_joined_by_verbs_of_one_process": sum(
+                  1 for r in rows if r["joined_by"] == "verbs of one cognitive process"),
+              "n_merged_sets": len(rows),
               "n_merged_sets_by_kind": dict(sorted(Counter(r["kind"] for r in rows).items())),
               "n_families_merged_away": len(gone),
               "n_parts_of_catch_alls_merged_into_a_family": sum(
@@ -1524,6 +1597,117 @@ def merge_same_work(groups: Sequence[Group], by_id: dict[str, Evidence], describ
               "sets": [r for r in rows if r["kind"] != "general"],
               "general_noun_sets": general,
               "n_postings_in_general_noun_sets": sum(r["n_postings_after"] for r in general)}
+    return out, report
+
+
+def _verb_process(verb: str | None) -> str | None:
+    """`level:process` of a verb in the verb table, None when the table gives it no
+    cognitive process (a verb without one is compared by its spelling only)."""
+    from .statement import VERB_INFO
+    row = VERB_INFO.get(verb or "")
+    return f"{row['level']}:{row['process']}" if row and row.get("process") else None
+
+
+_ATTACH_KINDS = ("object", "work", "area")
+
+
+def attach_by_work(groups: Sequence[Group], by_id: dict[str, Evidence],
+                   evidence: Sequence[Evidence], describer, reader: WorkReader,
+                   cfg: GroupingConfig, attached: set | frozenset = frozenset()
+                   ) -> tuple[list[Group], dict]:
+    """A hard-skill phrase that is in no family joins the family of the work it names.
+
+    The phrase's work is read as the split and the merge read it (`WorkReader.unit_key`).
+    It joins a family only when all of this holds: the family is technical, valid, not a
+    catch-all and not the remainder of one, and names ONE work (the same work, in at least
+    `merge_min_share` of its postings); the phrase asks for a cognitive level the family
+    asks for (`merge_min_level_share`), or neither uses a verb; where the family's work has
+    a leading modifier ("unit test") the phrase writes that modifier; where it has none and
+    is an object, the phrase's verb is one the family's postings write with the work
+    (`said_with`), or, with `verbs_of_one_process_are_one_word`, a verb of the same
+    cognitive process. Among several such families the one with the most postings takes
+    it. A phrase that names only a general noun, a tool or nothing joins no family here.
+
+    The rule reads one phrase and one family at a time: which family a phrase joins does
+    not depend on any other phrase. The family's own measures (cohesion, centre) are not
+    recomputed; its description and work profile are, and its joined phrases are marked
+    `attached`. Returns the groups and a report."""
+    grouped = {i for g in groups for i in g.evidence_ids}
+    loose = [e for e in evidence
+             if e.tag == "SH" and e.tag in cfg.competency_tags and e.evidence_id not in grouped]
+    families: dict[tuple, list[Group]] = defaultdict(list)
+    for g in groups:
+        p = g.work_profile or {}
+        if (g.stream != "technical" or (g.split_into and not g.divided_by_tool_area)
+                or p.get("catch_all") or g.status_code not in _MERGEABLE
+                or p.get("kind") not in _ATTACH_KINDS or not p.get("main")
+                or (p.get("share") or 0.0) < cfg.merge_min_share):
+            continue
+        families[(p["kind"], p["main"])].append(g)
+    asked = {g.group_id: {lv for lv, s in ((g.work_profile or {}).get("levels") or {}).items()
+                          if s >= cfg.merge_min_level_share}
+             for fs in families.values() for g in fs}
+    verbs = {g.group_id: set(((g.work_profile or {}).get("said_with") or {}).get("verbs", ()))
+             for fs in families.values() for g in fs}
+    processes = {gid: {pr for pr in map(_verb_process, vs) if pr} for gid, vs in verbs.items()}
+    joins: dict[str, list[Evidence]] = defaultdict(list)
+    why = Counter()
+    for e in loose:
+        k = reader.unit_key(e)
+        if k.kind not in _ATTACH_KINDS:
+            why[f"the phrase names {'no work' if k.kind == 'none' else 'only a ' + k.kind + ('' if k.kind == 'tool' else ' noun')}"] += 1
+            continue
+        candidates = families.get((k.kind, k.value))
+        if not candidates:
+            why["no family names that work"] += 1
+            continue
+        _, _, _, levels, lead, _, _, modifier = reader._reading(e.text)
+        fits = []
+        for g in candidates:
+            mine = set(levels)
+            if not ((mine & asked[g.group_id]) or (not mine and not asked[g.group_id])):
+                continue
+            leading = (g.work_profile or {}).get("leading_modifier")
+            if leading:
+                if (modifier or "") != leading:
+                    continue
+            elif k.kind == "object":
+                same_verb = bool(lead) and lead in verbs[g.group_id]
+                same_process = (cfg.verbs_of_one_process_are_one_word and bool(lead)
+                                and _verb_process(lead) in processes[g.group_id])
+                if not (same_verb or same_process):
+                    continue
+            fits.append(g)
+        if not fits:
+            why["a family names that work, on another level or with another modifier or verb"] += 1
+            continue
+        best = min(fits, key=lambda g: (-g.n_postings, g.group_id))
+        joins[best.group_id].append(e)
+        why["joined"] += 1
+    joined_ids = {e.evidence_id for es in joins.values() for e in es}
+    marks = frozenset(attached) | joined_ids
+    out = []
+    for g in groups:
+        more = joins.get(g.group_id)
+        if not more:
+            out.append(g)
+            continue
+        units = _units(g, by_id) + more
+        new = dataclasses.replace(g, **describer.describe(units, marks))
+        new.work_profile = reader.profile(units)
+        out.append(new)
+    sizes = sorted((len(es) for es in joins.values()), reverse=True)
+    report = {"switch": True, "n_units_in_no_family": len(loose),
+              "n_units_joined": len(joined_ids),
+              "n_postings_of_joined_units": len({e.posting_id for es in joins.values()
+                                                 for e in es}),
+              "n_families_that_grew": len(joins),
+              "largest_growth_in_units": sizes[:5],
+              "n_families_that_name_one_work": sum(len(fs) for fs in families.values()),
+              "units_by_outcome": dict(sorted(why.items())),
+              "min_share": cfg.merge_min_share, "min_level_share": cfg.merge_min_level_share,
+              "verbs_of_one_process_are_one_word": cfg.verbs_of_one_process_are_one_word,
+              "joined_evidence_ids": sorted(joined_ids)}
     return out, report
 
 
@@ -1791,6 +1975,9 @@ def group_evidence(evidence: Sequence[Evidence], n_postings: int,
     work of a phrase is read with (None = the chain's default, `statement.READING`); pass
     the one the structure step runs with."""
     cfg = cfg or GroupingConfig()
+    if cfg.attach_rare_by_work and cfg.rare_phrase_joins_its_line:
+        raise ValueError("attach_rare_by_work and rare_phrase_joins_its_line are two forms of "
+                         "one rule: a run uses one of them, never both")
     posting_group = posting_group or {}
     by_id = {e.evidence_id: e for e in evidence}
     items = []
@@ -1835,7 +2022,8 @@ def group_evidence(evidence: Sequence[Evidence], n_postings: int,
     # and the same-work merge. All switches off: grouping-v1 exactly.
     reader = None
     work_reports: dict = {"work_reading": None, "catch_all": None, "split": None,
-                          "same_work_merge": None, "status_before_split_and_merge": None}
+                          "same_work_merge": None, "status_before_split_and_merge": None,
+                          "attach_by_work": None}
     if groups and _any_switch(cfg):
         reader = WorkReader(evidence, cfg, reading)
         attached = frozenset(i.evidence_id for c in clusters for i in c.items
@@ -1853,6 +2041,11 @@ def group_evidence(evidence: Sequence[Evidence], n_postings: int,
         if cfg.merge_same_work:
             groups, work_reports["same_work_merge"] = merge_same_work(
                 groups, by_id, describer, reader, cfg, attached)
+        if cfg.attach_rare_by_work:
+            groups, by_work = attach_by_work(groups, by_id, evidence, describer, reader, cfg,
+                                             attached)
+            by_work.pop("joined_evidence_ids")
+            work_reports["attach_by_work"] = by_work
         work_reports["work_reading"] = reader.report()
         groups.sort(key=lambda g: (-g.n_postings, g.group_id))
     if groups:
@@ -1865,7 +2058,9 @@ def group_evidence(evidence: Sequence[Evidence], n_postings: int,
             parts_left_out = _sync_clusters(groups, keep_clusters, originals)
     grouped = {i for g in groups for i in g.evidence_ids}
     eligible = [e for e in evidence if e.tag in cfg.competency_tags]
-    report = {"grouping_version": cfg.version if _any_switch(cfg) else GROUPING_V1,
+    report = {"grouping_version": version_of(cfg),
+              "steady_first_stage": bool(cfg.steady_first_stage),
+              "later_switches": {s: bool(getattr(cfg, s)) for s in LATER_SWITCHES},
               # the grouping-v2 switches, always written, so a run says what it ran with
               "switches": {s: getattr(cfg, s) for s in _SWITCHES},
               "embedder_model": cfg.embedder_model,
@@ -1900,6 +2095,23 @@ def group_evidence(evidence: Sequence[Evidence], n_postings: int,
 # the grouping-v2 switches: every one off is grouping-v1
 _SWITCHES = ("catch_all_audit", "one_work_overrides_size", "split_catch_alls", "merge_same_work",
              "merge_general_objects", "general_work_takes_tool_area")
+
+
+def version_of(cfg: GroupingConfig) -> str:
+    """The version a run reports: what it ran with, never only the newest label."""
+    base = cfg.version if _any_switch(cfg) else GROUPING_V1
+    on = [s for s in LATER_SWITCHES if getattr(cfg, s)]
+    if not on:
+        return base
+    if base == GROUPING_VERSION and on == ["steady_first_stage"]:
+        return GROUPING_VERSION_STEADY
+    if base == GROUPING_VERSION and on == list(_V26_SWITCHES):
+        return GROUPING_VERSION_WORK
+    names = {"steady_first_stage": "steady-first-stage",
+             "attach_rare_by_work": "attach-rare-by-work",
+             "verbs_of_one_process_are_one_word": "verbs-of-one-process",
+             "rare_phrase_joins_its_line": "rare-joins-its-line"}
+    return base + "".join(f"+{names[s]}" for s in on)
 
 
 def _any_switch(cfg: GroupingConfig) -> bool:

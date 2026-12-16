@@ -1,0 +1,54 @@
+# External prior, version 2. Made by competency/build_future_v2.py on 2026-12-17.
+# The rows of WEF_FutureOfJobs_2027: World Economic Forum, The Future of Jobs Report 2027, Figure 3.6, p. 43,
+# the net increase printed there (share of employers who expect the skill to increase in use
+# by 2032 minus the share who expect a decrease). PDF SHA-256 cc11124e453ed6ef...
+# NO ROW IS CHECKED YET: only the researcher's marks on the sheet make a row "checked", and an
+# unchecked row orders nothing. Two skills of the figure have a net increase of 0 and get no
+# row, because they are neither rising nor declining: Constructing and installing; Handling and processing material resources.
+# The rows of other reports are those of version 1, unchanged and unchecked. They order nothing.
+# Columns: see external_prior_v1.tsv and SOURCES.md. A changed row is a new version of the file.
+row_id	source	report_skill	direction	published_figure	locator	score	score_rule	checked	horizon_year	note
+WEF27_01	WEF_FutureOfJobs_2027	AI literacy	rising	77	Figure 3.6, p. 43	0.77	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_02	WEF_FutureOfJobs_2027	AI, automation and data application	rising	75	Figure 3.6, p. 43	0.75	figure-percent-v1	no	2032	edisi 2025: AI and big data (+87); padanan: melebar (belum diperiksa)
+WEF27_03	WEF_FutureOfJobs_2027	Cybersecurity and networks	rising	63	Figure 3.6, p. 43	0.63	figure-percent-v1	no	2032	edisi 2025: Networks and cybersecurity (+70); padanan: nama sama (belum diperiksa)
+WEF27_04	WEF_FutureOfJobs_2027	Technological literacy (excluding AI)	rising	58	Figure 3.6, p. 43	0.58	figure-percent-v1	no	2032	edisi 2025: Technological literacy (+68); padanan: menyempit (belum diperiksa)
+WEF27_05	WEF_FutureOfJobs_2027	Agility, flexibility and resilience	rising	57	Figure 3.6, p. 43	0.57	figure-percent-v1	no	2032	edisi 2025: Resilience, flexibility and agility (+66); padanan: nama sama (belum diperiksa)
+WEF27_06	WEF_FutureOfJobs_2027	Creative thinking	rising	55	Figure 3.6, p. 43	0.55	figure-percent-v1	no	2032	edisi 2025: Creative thinking (+66); padanan: nama sama (belum diperiksa)
+WEF27_07	WEF_FutureOfJobs_2027	Analytical and systems thinking	rising	53	Figure 3.6, p. 43	0.53	figure-percent-v1	no	2032	edisi 2025: Analytical thinking (+55); Systems thinking (+51); padanan: tergabung (belum diperiksa)
+WEF27_08	WEF_FutureOfJobs_2027	Curiosity and lifelong learning	rising	50	Figure 3.6, p. 43	0.5	figure-percent-v1	no	2032	edisi 2025: Curiosity and lifelong learning (+61); padanan: nama sama (belum diperiksa)
+WEF27_09	WEF_FutureOfJobs_2027	Leadership and social influence	rising	49	Figure 3.6, p. 43	0.49	figure-percent-v1	no	2032	edisi 2025: Leadership and social influence (+58); padanan: nama sama (belum diperiksa)
+WEF27_10	WEF_FutureOfJobs_2027	Collaboration	rising	44	Figure 3.6, p. 43	0.44	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_11	WEF_FutureOfJobs_2027	Talent management	rising	42	Figure 3.6, p. 43	0.42	figure-percent-v1	no	2032	edisi 2025: Talent management (+58); padanan: nama sama (belum diperiksa)
+WEF27_12	WEF_FutureOfJobs_2027	Quality and risk management	rising	41	Figure 3.6, p. 43	0.41	figure-percent-v1	no	2032	edisi 2025: Quality control (+20); padanan: melebar (belum diperiksa)
+WEF27_13	WEF_FutureOfJobs_2027	Motivation and self-awareness	rising	40	Figure 3.6, p. 43	0.4	figure-percent-v1	no	2032	edisi 2025: Motivation and self-awareness (+47); padanan: nama sama (belum diperiksa)
+WEF27_14	WEF_FutureOfJobs_2027	Autonomous systems application and design	rising	39	Figure 3.6, p. 43	0.39	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_15	WEF_FutureOfJobs_2027	Business ethics and governance	rising	38	Figure 3.6, p. 43	0.38	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_16	WEF_FutureOfJobs_2027	Active listening and empathy	rising	38	Figure 3.6, p. 43	0.38	figure-percent-v1	no	2032	edisi 2025: Empathy and active listening (+46); padanan: nama sama (belum diperiksa)
+WEF27_17	WEF_FutureOfJobs_2027	Sustainable resource management	rising	38	Figure 3.6, p. 43	0.38	figure-percent-v1	no	2032	edisi 2025: Environmental stewardship (+53); padanan: terbelah (belum diperiksa)
+WEF27_18	WEF_FutureOfJobs_2027	Customer service and service orientation	rising	35	Figure 3.6, p. 43	0.35	figure-percent-v1	no	2032	edisi 2025: Service orientation and customer service (+41); padanan: nama sama (belum diperiksa)
+WEF27_19	WEF_FutureOfJobs_2027	Design and user experience	rising	29	Figure 3.6, p. 43	0.29	figure-percent-v1	no	2032	edisi 2025: Design and user experience (+45); padanan: nama sama (belum diperiksa)
+WEF27_20	WEF_FutureOfJobs_2027	Attention to detail and dependability	rising	29	Figure 3.6, p. 43	0.29	figure-percent-v1	no	2032	edisi 2025: Dependability and attention to detail (+12); padanan: nama sama (belum diperiksa)
+WEF27_21	WEF_FutureOfJobs_2027	Mentoring and teaching	rising	29	Figure 3.6, p. 43	0.29	figure-percent-v1	no	2032	edisi 2025: Teaching and mentoring (+30); padanan: nama sama (belum diperiksa)
+WEF27_22	WEF_FutureOfJobs_2027	Mathematical and statistical thinking	rising	28	Figure 3.6, p. 43	0.28	figure-percent-v1	no	2032	edisi 2025: Reading, writing and mathematics (-4); padanan: terbelah (belum diperiksa)
+WEF27_23	WEF_FutureOfJobs_2027	Energy and environmental systems literacy	rising	28	Figure 3.6, p. 43	0.28	figure-percent-v1	no	2032	edisi 2025: Environmental stewardship (+53); padanan: terbelah (belum diperiksa)
+WEF27_24	WEF_FutureOfJobs_2027	Economic and financial literacy	rising	27	Figure 3.6, p. 43	0.27	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_25	WEF_FutureOfJobs_2027	Financial and operations management	rising	23	Figure 3.6, p. 43	0.23	figure-percent-v1	no	2032	edisi 2025: Resource management and operations (+24); padanan: tidak jelas (belum diperiksa)
+WEF27_26	WEF_FutureOfJobs_2027	Verbal and written communication	rising	20	Figure 3.6, p. 43	0.2	figure-percent-v1	no	2032	edisi 2025: Reading, writing and mathematics (-4); padanan: tidak jelas (belum diperiksa)
+WEF27_27	WEF_FutureOfJobs_2027	Marketing and media	rising	17	Figure 3.6, p. 43	0.17	figure-percent-v1	no	2032	edisi 2025: Marketing and media (+25); padanan: nama sama (belum diperiksa)
+WEF27_28	WEF_FutureOfJobs_2027	Energy and utilities management	rising	17	Figure 3.6, p. 43	0.17	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_29	WEF_FutureOfJobs_2027	Programming	rising	12	Figure 3.6, p. 43	0.12	figure-percent-v1	no	2032	edisi 2025: Programming (+27); padanan: nama sama (belum diperiksa)
+WEF27_30	WEF_FutureOfJobs_2027	Multilingualism	rising	11	Figure 3.6, p. 43	0.11	figure-percent-v1	no	2032	edisi 2025: Multi-lingualism (+16); padanan: nama sama (belum diperiksa)
+WEF27_31	WEF_FutureOfJobs_2027	Assisting and caring	rising	11	Figure 3.6, p. 43	0.11	figure-percent-v1	no	2032	tidak ada padanan pada edisi 2025 (belum diperiksa)
+WEF27_32	WEF_FutureOfJobs_2027	Operating equipment and machinery	rising	3	Figure 3.6, p. 43	0.03	figure-percent-v1	no	2032	edisi 2025: Manual dexterity, endurance and precision (-24); padanan: tidak jelas (belum diperiksa)
+ONET01	ONET_BrightOutlook_2024	Software Development & Engineering	rising			0.65	legacy-hand-set	no	2034	
+ONET02	ONET_BrightOutlook_2024	Database & Systems Administration	rising			0.5	legacy-hand-set	no	2034	
+ONET03	ONET_BrightOutlook_2024	UX/UI & Digital Design	rising			0.55	legacy-hand-set	no	2034	
+ONET04	ONET_BrightOutlook_2024	Game Development & Interactive Media	rising			0.6	legacy-hand-set	no	2034	
+ONET05	ONET_BrightOutlook_2024	Quality Assurance & Testing	rising			0.55	legacy-hand-set	no	2034	
+ONET06	ONET_BrightOutlook_2024	Blockchain & Distributed Systems	rising			0.5	legacy-hand-set	no	2034	
+MCK01	McKinsey_FutureOfWork_2025	Process Automation & RPA	rising			0.5	legacy-hand-set	no	2030	
+MCK02	McKinsey_FutureOfWork_2025	Advanced Communication & Collaboration	rising			0.4	legacy-hand-set	no	2030	trend_label Moderate_Growth, trend_tier Stable in future_domains.csv
+MCK03	McKinsey_FutureOfWork_2025	Leadership & People Development	rising			0.55	legacy-hand-set	no	2030	the generator's docstring maps two report skills of WEF to this row, but its source is McKinsey: not in the order
+ESCO01	ESCO_v1.2_2024	Project Management & Agile Methodologies	rising			0.55	legacy-hand-set	no	2030	
+ESCO02	ESCO_v1.2_2024	Business Analysis & Requirements Engineering	rising			0.5	legacy-hand-set	no	2030	
+DEC02	Expert_consensus	Legacy Web Development	declining			0.4	legacy-hand-set	no	2028	

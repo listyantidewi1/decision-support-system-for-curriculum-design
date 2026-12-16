@@ -456,8 +456,14 @@ def test_coverage_decides_no_status_and_no_order_and_kkni_plays_no_part():
     on = RC.compute(comps, _reference(), replace(CFG, delta_against_reference=True),
                     embedder=_TopicEmbedder())
     assert on["delta"]["label"] == "terhadap CP nasional"
-    assert on["delta"]["competencies"]["c3"]["type"] == DL.ADD
-    assert on["delta"]["competencies"]["c2"]["type"] == DL.DEEPEN
+    # (delta-v2) nothing is proposed while a competency waits for a valid corpus: the action
+    # is shown as a preview; from "kandidat tinjauan" on it is proposed
+    for cid, action in (("c3", DL.ADD), ("c2", DL.DEEPEN)):
+        d = on["delta"]["competencies"][cid]
+        if d["effective_status"] == "eksploratif_menunggu_korpus":
+            assert d["type"] == DL.MONITOR and d["when_corpus_valid"] == action
+        else:
+            assert d["type"] == action and d["when_corpus_valid"] is None
     assert all("delta" not in c for c in comps)
 
 

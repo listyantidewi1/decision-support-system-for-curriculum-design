@@ -1,0 +1,42 @@
+# Edition match, version 1. Made by competency/build_future_v2.py on 2026-12-17.
+# The 2025 counterpart of each skill of the 2027 edition, for the label "konsistensi antaredisi"
+# and for the sensitivity check (FutureConfig.editions_must_agree). It never gives a lift.
+# relation: same | wider | narrower | split | merged | new | unclear (the developer's reading of
+# the names; the 2027 report prints no table from old to new names). Figures of the two editions
+# are not comparable as numbers: other sample, other list of skills, other horizon.
+row_id	skill_2027	relation	skill_2025	figure_2025	locator_2025	checked
+WEF27_01	AI literacy	new				no
+WEF27_02	AI, automation and data application	wider	AI and big data	87	Figure 3.4, p. 37	no
+WEF27_03	Cybersecurity and networks	same	Networks and cybersecurity	70	Figure 3.4, p. 37	no
+WEF27_04	Technological literacy (excluding AI)	narrower	Technological literacy	68	Figure 3.4, p. 37	no
+WEF27_05	Agility, flexibility and resilience	same	Resilience, flexibility and agility	66	Figure 3.4, p. 37	no
+WEF27_06	Creative thinking	same	Creative thinking	66	Figure 3.4, p. 37	no
+WEF27_07	Analytical and systems thinking	merged	Analytical thinking	55	Figure 3.4, p. 37	no
+WEF27_07	Analytical and systems thinking	merged	Systems thinking	51	Figure 3.4, p. 37	no
+WEF27_08	Curiosity and lifelong learning	same	Curiosity and lifelong learning	61	Figure 3.4, p. 37	no
+WEF27_09	Leadership and social influence	same	Leadership and social influence	58	Figure 3.4, p. 37	no
+WEF27_10	Collaboration	new				no
+WEF27_11	Talent management	same	Talent management	58	Figure 3.4, p. 37	no
+WEF27_12	Quality and risk management	wider	Quality control	20	Figure 3.4, p. 37	no
+WEF27_13	Motivation and self-awareness	same	Motivation and self-awareness	47	Figure 3.4, p. 37	no
+WEF27_14	Autonomous systems application and design	new				no
+WEF27_15	Business ethics and governance	new				no
+WEF27_16	Active listening and empathy	same	Empathy and active listening	46	Figure 3.4, p. 37	no
+WEF27_17	Sustainable resource management	split	Environmental stewardship	53	Figure 3.4, p. 37	no
+WEF27_18	Customer service and service orientation	same	Service orientation and customer service	41	Figure 3.4, p. 37	no
+WEF27_19	Design and user experience	same	Design and user experience	45	Figure 3.4, p. 37	no
+WEF27_20	Attention to detail and dependability	same	Dependability and attention to detail	12	Figure 3.4, p. 37	no
+WEF27_21	Mentoring and teaching	same	Teaching and mentoring	30	Figure 3.4, p. 37	no
+WEF27_22	Mathematical and statistical thinking	split	Reading, writing and mathematics	-4	Figure 3.4, p. 37	no
+WEF27_23	Energy and environmental systems literacy	split	Environmental stewardship	53	Figure 3.4, p. 37	no
+WEF27_24	Economic and financial literacy	new				no
+WEF27_25	Financial and operations management	unclear	Resource management and operations	24	Figure 3.4, p. 37	no
+WEF27_26	Verbal and written communication	unclear	Reading, writing and mathematics	-4	Figure 3.4, p. 37	no
+WEF27_27	Marketing and media	same	Marketing and media	25	Figure 3.4, p. 37	no
+WEF27_28	Energy and utilities management	new				no
+WEF27_29	Programming	same	Programming	27	Figure 3.4, p. 37	no
+WEF27_30	Multilingualism	same	Multi-lingualism	16	Figure 3.4, p. 37	no
+WEF27_31	Assisting and caring	new				no
+WEF27_32	Operating equipment and machinery	unclear	Manual dexterity, endurance and precision	-24	Figure 3.4, p. 37	no
+WEF27_33	Constructing and installing	unclear	Manual dexterity, endurance and precision	-24	Figure 3.4, p. 37	no
+WEF27_34	Handling and processing material resources	unclear	Manual dexterity, endurance and precision	-24	Figure 3.4, p. 37	no

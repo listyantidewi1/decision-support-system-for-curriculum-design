@@ -801,8 +801,25 @@ def _cluster_one_stream(
                     )
             audit["n_dropped_low_cohesion"] += 1
 
-    # 3) Agglomerative recovery on noise points
-    if config.enable_agglomerative_recovery:
+    # 3) What the density clustering left over.
+    # `leftover_as_single_families` (off by default): every leftover item becomes a
+    # family of its own at assembly time and the recovery pass is not run (see the
+    # field's comment in cluster_schema.py).
+    leftover_single = bool(getattr(config, "leftover_as_single_families", False))
+    single_idx: List[int] = []
+    typical_cohesion = float(config.cohesion_threshold)
+    if leftover_single:
+        kept = [_pairwise_cosine_stats(embeddings[m])[0] for m, _meth in surviving_clusters]
+        if kept:
+            typical_cohesion = float(np.median(kept))
+        single_idx = [int(i) for i in np.where(raw_labels == -1)[0]]
+        for i in single_idx:
+            raw_labels[i] = 300_000  # sentinel = "a family of its own"
+        audit["n_single"] = len(single_idx)
+        audit["single_family_cohesion"] = typical_cohesion
+
+    # 3a) Agglomerative recovery on noise points
+    if config.enable_agglomerative_recovery and not leftover_single:
         noise_idx = np.where(raw_labels == -1)[0]
         if len(noise_idx) >= config.min_cluster_size:
             noise_emb = embeddings[noise_idx]
@@ -999,6 +1016,24 @@ def _cluster_one_stream(
                 )
             )
             cluster_counter += 1
+
+    # The leftover items as families of their own, after the density-found clusters and
+    # in the order of the items (so the ids of the clusters before them do not move).
+    for i in single_idx:
+        cid = f"{id_prefix}{cluster_counter:04d}"
+        single = _assemble_cluster(
+            canonical_items,
+            np.array([i]),
+            embeddings,
+            background_texts,
+            stream=stream,
+            method="single_phrase",
+            cluster_id=cid,
+            config=config,
+        )
+        single.cohesion_score = typical_cohesion
+        final_clusters.append(single)
+        cluster_counter += 1
 
     # v8.1: capture any items still ungrouped at this point. Sentence labels
     # are sentinel ints; -1 = noise / never-clustered. Tag them with the

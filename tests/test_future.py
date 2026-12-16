@@ -16,7 +16,7 @@ import inspect
 import json
 import sys
 import tempfile
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -29,7 +29,8 @@ from competency import delta as DL                                              
 from competency import future as F                                              # noqa: E402
 from competency import temporal as T                                            # noqa: E402
 
-WEF = "WEF_FutureOfJobs_2025"
+WEF = "WEF_FutureOfJobs_2027"
+WEF_V1 = "WEF_FutureOfJobs_2025"
 P_COLS = ["row_id", "source", "report_skill", "direction", "published_figure", "locator",
           "score", "score_rule", "checked", "horizon_year", "note"]
 C_COLS = ["term", "kind", "row_id", "author", "reviewed", "note"]
@@ -128,8 +129,8 @@ def _by_member(rec):
 
 
 # ------------------------------------------------------------------ 1. reference files
-def test_the_tracked_reference_is_a_draft_that_invents_no_figure():
-    ref = F.load_reference()
+def test_version_1_of_the_reference_stays_the_draft_it_was():
+    ref = F.load_reference(F.PRIOR_FILE_V1, F.CONCORDANCE_FILE_V1)
     assert ref.is_draft and len(ref.rows) == 24
     for r in ref.rows.values():
         # nothing checked, no figure, no page: the developer had no report at hand
@@ -138,14 +139,16 @@ def test_the_tracked_reference_is_a_draft_that_invents_no_figure():
     by_source = {}
     for r in ref.rows.values():
         by_source[r.source] = by_source.get(r.source, 0) + 1
-    assert by_source == {WEF: 12, "ONET_BrightOutlook_2024": 6, "McKinsey_FutureOfWork_2025": 3,
+    assert by_source == {WEF_V1: 12, "ONET_BrightOutlook_2024": 6, "McKinsey_FutureOfWork_2025": 3,
                          "ESCO_v1.2_2024": 2, "Expert_consensus": 1}
     assert all(not k.reviewed for k in ref.links)
     assert ref.files["external_prior"]["n_rows_checked_against_the_report"] == 0
     # only the WEF report is in the order by default; the one row of "Expert_consensus" is a
     # suggestion; the three decline rows are labels
-    cfg = F.FutureConfig()
-    assert cfg.sources_in_order == (WEF,) and not cfg.allow_lowering and not cfg.use_embedding
+    assert F.FutureConfig().sources_in_order == (WEF,)
+    cfg = F.FutureConfig(sources_in_order=(WEF_V1,))
+    exercise = F.FutureConfig(sources_in_order=(WEF_V1,), checked_rows_only=False)
+    assert not cfg.allow_lowering and not cfg.use_embedding
     # BY DEFAULT NO ROW OF THE DRAFT ORDERS: none has been compared with its report (the
     # review of 2026-12-03: the row whose own note doubts it carried most of the first
     # exercise). The rule is for every row, not a list of doubted ones
@@ -154,30 +157,80 @@ def test_the_tracked_reference_is_a_draft_that_invents_no_figure():
     assert "belum diperiksa" in F.why_not_ordering(ref.rows["WEF04"], cfg)
     assert "check that the report lists it" in ref.rows["WEF04"].note
     # the exercise that must be asked for by name: the ten rising rows that cite the report
-    ordering = [r for r in ref.rows.values() if not F.why_not_ordering(r, EXERCISE)]
-    assert len(ordering) == 10 and all(r.source == WEF and r.direction == F.RISING for r in ordering)
+    ordering = [r for r in ref.rows.values() if not F.why_not_ordering(r, exercise)]
+    assert len(ordering) == 10 and all(r.source == WEF_V1 and r.direction == F.RISING for r in ordering)
     assert ref.rows["DEC02"].is_suggestion
     assert F.why_not_ordering(ref.rows["DEC02"], cfg) == F.SUGGESTION
     assert F.why_not_ordering(ref.rows["DEC02"], EXERCISE) == F.SUGGESTION
-    assert "menurun" in F.why_not_ordering(ref.rows["DEC01"], EXERCISE)
+    assert "menurun" in F.why_not_ordering(ref.rows["DEC01"], exercise)
     assert "sumber lain" in F.why_not_ordering(ref.rows["ONET01"], cfg)
     text = (F.REF_DIR / "SOURCES.md").read_text(encoding="utf-8")
     assert "DRAFT" in text and "invented none" in text and "not in the repository" in text
+
+
+def test_the_tracked_reference_is_the_2027_report_and_nothing_of_it_is_checked_yet():
+    from competency import build_future_v2 as B
+    ref = F.load_reference()
+    wef = {k: r for k, r in ref.rows.items() if r.source == WEF}
+    # 34 skills in the figure, two of them with a net increase of 0: no row
+    assert len(B.SKILLS) == 34 and len(wef) == 32 and all(r.score > 0 for r in wef.values())
+    assert all(r.locator == "Figure 3.6, p. 43" and r.score_rule == F.FIGURE_RULE
+               and r.horizon_year == "2032" for r in wef.values())
+    prog = next(r for r in wef.values() if r.report_skill == "Programming")
+    assert prog.score == 0.12 and "Programming (+27)" in prog.note
+    # nobody has compared a row with the report: it orders nothing
+    assert ref.is_draft and not any(r.checked for r in ref.rows.values())
+    assert all(F.why_not_ordering(r, F.FutureConfig()) for r in ref.rows.values())
+    assert not any(k.reviewed for k in ref.links)
+    # the 2025 edition is no source here, so it cannot win under the maximum
+    assert WEF_V1 not in {r.source for r in ref.rows.values()}
+    # the rows of other reports are those of version 1
+    old = F.load_prior_rows(F.PRIOR_FILE_V1)
+    assert {k: r for k, r in ref.rows.items() if r.source != WEF} == {
+        k: r for k, r in old.items() if r.source != WEF_V1}
+    # the tracked files are what the builder makes, and it never marks a row
+    for name, text in B.texts().items():
+        assert (F.REF_DIR / name).read_text(encoding="utf-8") == text, name
+    # no skill of the report is about cloud tools: those terms reach no row of it
+    assert "docker" in B.not_carried()["WEF04"]
+
+
+def test_the_2025_edition_is_a_label_and_a_sensitivity_check_never_a_lift():
+    ref = F.load_reference()
+    by = {r.report_skill: r for r in ref.rows.values() if r.source == WEF}
+    assert by["Cybersecurity and networks"].editions == F.EDITIONS_BOTH
+    assert by["Analytical and systems thinking"].editions == F.EDITIONS_BOTH     # both parts rose
+    assert by["AI literacy"].editions == F.EDITIONS_NEW
+    assert by["Mathematical and statistical thinking"].editions == F.EDITIONS_DIFFER  # was -4
+    assert by["Verbal and written communication"].editions == F.EDITIONS_UNCLEAR
+    assert not any(r.editions_checked for r in by.values())
+    loose = F.FutureConfig(checked_rows_only=False)
+    strict = F.FutureConfig(checked_rows_only=False, editions_must_agree=True)
+    assert not F.FutureConfig().editions_must_agree
+    for r in by.values():
+        assert not F.why_not_ordering(r, loose)
+        assert bool(F.why_not_ordering(r, strict)) == (r.editions != F.EDITIONS_BOTH)
+        # a checked figure with an unchecked match does not pass the strict check
+        seen = replace(r, checked=True)
+        assert not F.why_not_ordering(seen, F.FutureConfig())
+        assert F.why_not_ordering(seen, F.FutureConfig(editions_must_agree=True))
+    # an invented reference knows no editions: the strict check lifts nothing
+    assert all(r.editions == "" for r in _reference().rows.values())
 
 
 def test_the_draft_adds_nothing_to_what_future_domains_csv_says():
     """Version 1 is `draft_rows()` of the pre-approval file plus the developer's category
     links, and that file itself is read, never written."""
     legacy_sha = hashlib.sha256(F.LEGACY_DOMAINS.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    head = F.PRIOR_FILE.read_text(encoding="utf-8").splitlines()[1]
+    head = F.PRIOR_FILE_V1.read_text(encoding="utf-8").splitlines()[1]
     if legacy_sha[:16] not in head:
         print("    (future_domains.csv has changed since the draft was made: not compared)")
         return
     prior, links = F.draft_rows()
-    tracked = F._read_tsv(F.PRIOR_FILE)
+    tracked = F._read_tsv(F.PRIOR_FILE_V1)
     assert [{c: r[c] for c in P_COLS} for r in tracked] == [
         {c: str(r[c]) for c in P_COLS} for r in prior]
-    conc = F._read_tsv(F.CONCORDANCE_FILE)
+    conc = F._read_tsv(F.CONCORDANCE_FILE_V1)
     from_file = [r for r in conc if r["author"] == F.DRAFT_AUTHOR]
     assert [{c: r[c] for c in C_COLS} for r in from_file] == links
     # everything else is a category link the developer proposes, marked as such, and its
@@ -192,9 +245,11 @@ def test_the_draft_adds_nothing_to_what_future_domains_csv_says():
 
 
 def test_a_term_points_to_one_skill_per_source_and_ids_are_unique():
-    ref = F.load_reference()
+    ref = F.load_reference(F.PRIOR_FILE_V1, F.CONCORDANCE_FILE_V1)
     seen = {}
-    for k in ref.links:
+    for k in ref.links + F.load_reference().links:
+        if k.row_id.startswith("WEF27"):
+            continue                         # the loader itself refuses a doubled term
         key = (k.kind, k.term, ref.rows[k.row_id].source)
         assert seen.setdefault(key, k.row_id) == k.row_id, key
     # the one term that sits in two rows does so under two different sources
@@ -639,7 +694,7 @@ def test_every_lifted_competency_names_its_member_its_report_skill_and_its_sourc
     rows = (_rows(comps[0]) + _rows(comps[1], tools={"dockish": 5})
             + _rows(comps[2], tools={"dockish": 5}) + _rows(comps[3]))
     out = F.compute(comps, rows, _reference(), categories=CATEGORIES)
-    assert out["version"] == "future-v1.1" == F.FUTURE_VERSION
+    assert out["version"] == "future-v2" == F.FUTURE_VERSION
     assert out["evidence_status"] == F.EVIDENCE_STATUS
     assert out["reference_is_a_draft"] and "Not a finding" in out["notice"]
     for cid, rec in out["competencies"].items():
@@ -676,7 +731,7 @@ def test_the_side_file_changes_no_file_of_the_run_and_never_goes_under_the_gold_
     comps = [_comp("c1", 10, ["build things"], statement="Build things"),
              _comp("c2", 12, ["develop machine learning models"],
                    statement="Develop machine learning models")]
-    run = _run_dir(comps, _rows(comps[0], tools={"aws": 6}) + _rows(comps[1]))
+    run = _run_dir(comps, _rows(comps[0], tools={"siem": 6}) + _rows(comps[1]))
     before = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in run.iterdir()}
     out = F.write(run)                    # the tracked draft reference; invented evidence
     after = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in run.iterdir()}
@@ -706,7 +761,7 @@ def test_the_side_file_changes_no_file_of_the_run_and_never_goes_under_the_gold_
     assert ex["unchecked_rows_give_a_lift"] and ex["notice"].startswith("ENGINEERING EXERCISE")
     # the basis names the tool; the statement of the competency still names none
     x1 = ex["competencies"]["c1"]
-    assert x1["decided_by"]["member"] == "aws" and x1["lift"] == 0.85
+    assert x1["decided_by"]["member"] == "siem" and x1["lift"] == 0.63
     assert F.load(run)["competencies"]["c1"]["lift"] is None      # the profile's file is unmoved
     # the same members under other settings, one changed at a time, computed in memory
     v = stored["summary"]["variants"]
@@ -718,7 +773,7 @@ def test_the_side_file_changes_no_file_of_the_run_and_never_goes_under_the_gold_
     statements = json.loads((run / "competencies.json").read_text(encoding="utf-8"))
     assert [c["statement"]["text"] for c in statements] == ["Build things",
                                                             "Develop machine learning models"]
-    assert "aws" not in json.dumps([c["statement"] for c in statements]).lower()
+    assert "siem" not in json.dumps([c["statement"] for c in statements]).lower()
     assert stored["summary"]["order"]["n_working_list"] == 2
     try:
         F.write(F.GS_DIR / "_future_should_not_exist")
@@ -804,7 +859,7 @@ def test_the_direction_cut_is_a_setting_and_the_prior_file_keeps_its_source():
     # load_prior reads the versioned reference: the source is kept, only the sources that may
     # order are read, and no declining row gives an entry
     prior = T.load_prior()
-    assert prior["machine learning"] == (1.0, "AI & Machine Learning", WEF)
+    assert prior["machine learning"] == (0.75, "AI, automation and data application", WEF)
     assert all(src == WEF and 0.0 < value <= 1.0 for value, _skill, src in prior.values())
     assert "data entry" not in prior and "sql" not in prior and "legacy php" not in prior
     assert "sql" in T.load_prior(sources=("ONET_BrightOutlook_2024",))
@@ -1071,7 +1126,7 @@ def _profile_run():
     for c in comps:
         fake = {"competency_id": c["competency_id"], "n_postings": c["n_postings"],
                 "_phrases": [m["text"] for m in c["evidence"]["members"]]}
-        rows += _rows(fake, tools={"aws": 6} if c["competency_id"] == "c1" else None)
+        rows += _rows(fake, tools={"aws": 6, "siem": 6} if c["competency_id"] == "c1" else None)
     run = _run_dir(comps, rows, "run_p")
     (run / "report.json").write_text(json.dumps({
         "notice": "ENGINEERING RUN: test", "evidence_source": "test", "seconds": 1.0,
@@ -1106,13 +1161,13 @@ def test_the_profile_carries_the_future_block_and_both_ranks_and_keeps_the_first
     assert all(r["future"]["lift"] is None for r in d_recs.values())
     assert {k: r["rank_v2"] for k, r in d_recs.items()} == {"c1": 1, "c3": 2, "c2": 3}
     assert draft["future"]["reference_is_a_draft"] and not draft["future"]["unchecked_rows_give_a_lift"]
-    assert draft["future"]["rows"]["WEF04"]["note"] and not draft["future"]["rows"]["WEF04"]["may_order"]
-    assert any(o["report_skill"].startswith("Cloud") and "belum diperiksa" in o["label_only_because"]
+    assert draft["future"]["rows"]["WEF27_03"]["note"] and not draft["future"]["rows"]["WEF27_03"]["may_order"]
+    assert any(o["report_skill"].startswith("Cybersecurity") and "belum diperiksa" in o["label_only_because"]
                for o in d_recs["c1"]["future"]["other_listings"])
     # ... and a side file made by the exercise on unchecked rows is refused by the profile
     good = (run / F.FILE_NAME).read_bytes()
     ex = F.write(run, EXERCISE, out_name=F.EXERCISE_FILE_NAME)
-    assert ex["competencies"]["c1"]["lift"] == 0.85
+    assert ex["competencies"]["c1"]["lift"] == 0.63
     (run / F.FILE_NAME).write_bytes((run / F.EXERCISE_FILE_NAME).read_bytes())
     try:
         PF.build(run, "2026-t-exercise", profiles_dir=root)

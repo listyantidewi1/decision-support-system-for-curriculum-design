@@ -1,6 +1,7 @@
-"""Future relevance of a competency from an external report (proposal §3.3.4), step "future-v1".
+"""Future relevance of a competency from an external report (proposal §3.3.4), step "future-v2".
 
-The proposal: a skill or knowledge that the WEF Future of Jobs Report 2025 lists as rising
+The proposal: a skill or knowledge that the WEF Future of Jobs Report 2025 (since 2026-12-17
+the 2027 edition, a recorded change from the proposal) lists as rising
 gets a higher future weight, "sehingga kompetensi yang memuatnya naik prioritasnya pada
 pemeringkatan"; the weight is matched at SKILL level and aggregated to the competency
 ("nilai maksimum atau rerata berbobot prevalensi"); it must be traceable to its source; it
@@ -37,6 +38,10 @@ What this module does, for a finished run and without changing any of its files:
   sources      only the sources in `sources_in_order` (the WEF report) give a lift; other
                reports are shown with their own name; a row without a published source is
                "saran, bukan bukti" and can never order, whatever the configuration says
+  editions     the 2025 edition is no source of the order any more. Its counterpart of each
+               2027 skill (`edition_match_v1.tsv`) stands in the note of the row, and the
+               sensitivity check `editions_must_agree` (off) gives a lift only to a skill
+               both editions call rising
   checked      a row that no person has compared with its report gives NO lift
                (`checked_rows_only`, on): it is shown as a label with its note. A draft
                reference therefore lifts nothing unless a run switches that off by name
@@ -51,10 +56,11 @@ What this module does, for a finished run and without changing any of its files:
 writes `<run>/future_relevance.json` (a side file, like `by_stratum.json`). `competency.pipeline`
 writes it after a run on the pool; `competency.profile.build` carries it into the profile.
 
-Reference files (tracked, versioned): `competency/future/external_prior_v1.tsv` and
-`concordance_v1.tsv`, with `SOURCES.md`. Version 1 is a DRAFT: its rows are those of the
-pre-approval `future_domains.csv`, none yet checked against the report, with no published
-figure. `future_domains.csv` itself is not edited (the old chain reads it).
+Reference files (tracked, versioned): `competency/future/external_prior_v2.tsv`,
+`concordance_v2.tsv` and `edition_match_v1.tsv`, made by `competency.build_future_v2`, with
+`SOURCES.md`. The figures are those printed in the 2027 report; no row is checked by a person
+yet. Version 1 (the rows of the pre-approval `future_domains.csv`, hand-set scores) stays on
+disk unchanged; `future_domains.csv` itself is not edited (the old chain reads it).
 
 Known and not repaired here: a member is what the extractor tagged. Where the extractor cuts
 a product name short (the first word of a two-word product tagged as the platform of that
@@ -81,7 +87,10 @@ from . import CHAIN_LEXICON, STATUS_RANK, WORKING_STATUSES
 # v1.1 (2026-12-03, after two reviews of v1 on the same day): a minimum number of postings
 # beside the share; compound terms found inside a key; the mean over all members; an
 # unchecked row gives no lift by default; every lift names its member under both rules
-FUTURE_VERSION = "future-v1.1"
+# v2 (2026-12-17, the researcher's decision): the Future of Jobs Report 2027 in place of the
+# 2025 edition (reference files version 2), and the sensitivity check `editions_must_agree`.
+# The rules are those of v1.1
+FUTURE_VERSION = "future-v2"
 FILE_NAME = "future_relevance.json"
 # an exercise that lets unchecked rows give a lift: beside the run, under a name no
 # profile reads
@@ -89,28 +98,34 @@ EXERCISE_FILE_NAME = "future_relevance_unchecked_rows.json"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 GS_DIR = REPO_ROOT / "DATA" / "gold_standard"
 REF_DIR = Path(__file__).resolve().parent / "future"
-PRIOR_FILE = REF_DIR / "external_prior_v1.tsv"
-CONCORDANCE_FILE = REF_DIR / "concordance_v1.tsv"
+PRIOR_FILE = REF_DIR / "external_prior_v2.tsv"
+CONCORDANCE_FILE = REF_DIR / "concordance_v2.tsv"
+EDITION_FILE = REF_DIR / "edition_match_v1.tsv"
+# version 1, kept as it was: `load_reference(PRIOR_FILE_V1, CONCORDANCE_FILE_V1)`
+PRIOR_FILE_V1 = REF_DIR / "external_prior_v1.tsv"
+CONCORDANCE_FILE_V1 = REF_DIR / "concordance_v1.tsv"
 LEGACY_DOMAINS = REPO_ROOT / "future_domains.csv"
 
 EVIDENCE_STATUS = "prior eksternal global, bukan bukti kebutuhan Indonesia"
 SUGGESTION = "saran, bukan bukti"
 NOT_LISTED = "tidak tercantum"
 LISTED = "tercantum"
-NOTICE = ("ENGINEERING OUTPUT, DRAFT REFERENCE: the rows of the reference file have not been "
-          "checked against the report and carry no published figure, so they give NO lift "
+NOTICE = ("ENGINEERING OUTPUT, DRAFT REFERENCE: rows of the reference file have not been "
+          "checked against the report by a person, so they give NO lift "
           "here and are shown as labels only; the member skills come from an extractor whose "
           "accuracy has not been measured. Not a finding.")
 NOTICE_UNCHECKED = ("ENGINEERING EXERCISE ON UNCHECKED ROWS: this run was told by name to let "
-                    "rows order that no person has compared with the report. Their scores are "
-                    "hand-set values of a pre-approval file, not figures of the report, and "
-                    "some rows may not be skills of the report at all. It shows what the method "
+                    "rows order that no person has compared with the report, through links "
+                    "from terms to skills that no person has reviewed. It shows what the method "
                     "reaches; it must not be shown as what the report says. The member skills "
                     "come from an extractor whose accuracy has not been measured. Not a finding.")
 NOTICE_CHECKED = ("ENGINEERING OUTPUT: the member skills come from an extractor whose accuracy "
                   "has not been measured. Not a finding.")
 
 RISING, DECLINING = "rising", "declining"
+EDITIONS_BOTH, EDITIONS_NEW = "rising_in_both_editions", "new_in_the_later_edition"
+EDITIONS_DIFFER, EDITIONS_UNCLEAR = "not_rising_in_the_earlier_edition", "no_clear_counterpart"
+EDITION_RELATIONS = ("same", "wider", "narrower", "split", "merged", "new", "unclear")
 # a row with one of these sources, or with none, is a suggestion: it is loaded and shown,
 # and it can never order (proposal §3.6.5: "dicatat sebagai saran model dan bukan sebuah bukti")
 SUGGESTION_SOURCES = ("", "expert_consensus", "model_suggestion")
@@ -161,7 +176,10 @@ class FutureConfig:
     # "member": the floor is asked of one member skill. "report_skill": of all the members
     # that reach one row of the report together (several cloud tools, each under the floor)
     floor_level: str = "member"
-    sources_in_order: tuple = ("WEF_FutureOfJobs_2025",)
+    sources_in_order: tuple = ("WEF_FutureOfJobs_2027",)
+    # the sensitivity check of 2026-12-17: True = a row of the order gives a lift only when
+    # its skill is rising in the 2025 edition too (`edition_match_v1.tsv`)
+    editions_must_agree: bool = False
     allow_lowering: bool = False               # True: a "declining" row may give a negative lift
     use_category_links: bool = True            # O*NET commodity title / ESCO parent group
     use_embedding: bool = False                # an ablation that is not built; see _matcher
@@ -192,6 +210,8 @@ class PriorRow:
     checked: bool
     horizon_year: str = ""
     note: str = ""
+    editions: str = ""          # EDITIONS_*; "" = no edition match is known for the row
+    editions_checked: bool = False
 
     @property
     def is_suggestion(self) -> bool:
@@ -304,11 +324,44 @@ def load_concordance(path: Path = CONCORDANCE_FILE, rows: Mapping[str, PriorRow]
     return tuple(out)
 
 
-def load_reference(prior_path: Path = PRIOR_FILE, concordance_path: Path = CONCORDANCE_FILE
-                   ) -> Reference:
+def load_editions(path: Path, rows: Mapping[str, PriorRow]) -> dict[str, tuple[str, bool]]:
+    """row id -> (how the two editions stand to each other, has a person checked the match).
+    A merged skill is rising in both editions only when every one of its older parts was."""
+    by_row: dict[str, list[dict]] = {}
+    for r in _read_tsv(path):
+        if r.get("relation") not in EDITION_RELATIONS:
+            raise ReferenceFileError(f"{path.name}: bad row {r}")
+        by_row.setdefault(r["row_id"], []).append(r)
+    out = {}
+    for rid, items in by_row.items():
+        relation = items[0]["relation"]
+        if rid not in rows:
+            continue                         # a skill with a net increase of 0 has no row
+        if relation == "new":
+            kind = EDITIONS_NEW
+        elif relation == "unclear":
+            kind = EDITIONS_UNCLEAR
+        else:
+            kind = (EDITIONS_BOTH if rows[rid].direction == RISING
+                    and all(float(r["figure_2025"]) > 0 for r in items) else EDITIONS_DIFFER)
+        out[rid] = (kind, all(_yes(r.get("checked", ""), f"{rid}.checked") for r in items))
+    return out
+
+
+def load_reference(prior_path: Path = PRIOR_FILE, concordance_path: Path = CONCORDANCE_FILE,
+                   edition_path: Path | None = None) -> Reference:
+    """`edition_path`: the match to the earlier edition; None = the tracked one, for the
+    tracked prior file only."""
     rows = load_prior_rows(prior_path)
     links = load_concordance(concordance_path, rows)
+    if edition_path is None and Path(prior_path) == PRIOR_FILE:
+        edition_path = EDITION_FILE
+    if edition_path is not None:
+        for rid, (kind, seen) in load_editions(Path(edition_path), rows).items():
+            rows[rid] = replace(rows[rid], editions=kind, editions_checked=seen)
     return Reference(rows, links, {
+        **({"edition_match": {"file": Path(edition_path).name,
+                              "sha256": file_sha256(edition_path)}} if edition_path else {}),
         "external_prior": {"file": Path(prior_path).name, "sha256": file_sha256(prior_path),
                            "n_rows": len(rows),
                            "n_rows_checked_against_the_report": sum(
@@ -321,7 +374,8 @@ def load_reference(prior_path: Path = PRIOR_FILE, concordance_path: Path = CONCO
 def reference_sha256() -> dict[str, str]:
     """The hashes the configuration registry records."""
     return {PRIOR_FILE.name: file_sha256(PRIOR_FILE),
-            CONCORDANCE_FILE.name: file_sha256(CONCORDANCE_FILE)}
+            CONCORDANCE_FILE.name: file_sha256(CONCORDANCE_FILE),
+            EDITION_FILE.name: file_sha256(EDITION_FILE)}
 
 
 # What is known about single rows of `future_domains.csv` (read from that file and from the
@@ -343,7 +397,7 @@ DRAFT_AUTHOR = "future_domains.csv"
 
 
 def draft_rows(csv_path: Path = LEGACY_DOMAINS) -> tuple[list[dict], list[dict]]:
-    """How version 1 of the two reference files was made: one prior row per row of the
+    """How VERSION 1 of the two reference files was made: one prior row per row of the
     pre-approval `future_domains.csv` (its id, name, source and hand-set score kept; no
     figure, no page; nothing checked), and one concordance row per example term. Nothing is
     added to what that file says. Returns (prior rows, concordance rows); writes nothing."""
@@ -481,6 +535,9 @@ def why_not_ordering(row: PriorRow, cfg: FutureConfig) -> str:
         return "baris belum diperiksa terhadap laporan"
     if row.direction != RISING:
         return "" if cfg.allow_lowering else "tercantum menurun: label saja, tidak menurunkan"
+    if cfg.editions_must_agree and (row.editions != EDITIONS_BOTH or (
+            cfg.checked_rows_only and not row.editions_checked)):
+        return "uji sensitivitas: tidak dipastikan meningkat pada kedua edisi"
     return ""
 
 
@@ -1035,6 +1092,8 @@ def variants(collected: Sequence[Mapping], competencies: Sequence[Mapping],
               f"{not cfg.mean_honours_floor}"] = replace(
             cfg, aggregation="prevalence_weighted_mean",
             mean_honours_floor=not cfg.mean_honours_floor)
+    named[f"editions_must_agree={not cfg.editions_must_agree}"] = replace(
+        cfg, editions_must_agree=not cfg.editions_must_agree)
     named[f"checked_rows_only={not cfg.checked_rows_only}"] = replace(
         cfg, checked_rows_only=not cfg.checked_rows_only)
     out = {}
@@ -1123,6 +1182,9 @@ def main(argv=None) -> int:
                     help="under the mean rule, let members under the floor add their part")
     ap.add_argument("--floor-level", default=d.floor_level, choices=["member", "report_skill"])
     ap.add_argument("--no-category-links", action="store_true")
+    ap.add_argument("--editions-must-agree", action="store_true",
+                    help="sensitivity check: a lift only for a skill rising in both editions; "
+                         "give it another --out-name")
     ap.add_argument("--no-compound-terms", action="store_true",
                     help="a term such as 'ci/cd' matches only as an exact key")
     ap.add_argument("--include-unchecked-rows", action="store_true",
@@ -1137,7 +1199,8 @@ def main(argv=None) -> int:
                        mean_honours_floor=not a.mean_ignores_floor,
                        floor_level=a.floor_level, use_category_links=not a.no_category_links,
                        match_compound_terms_inside=not a.no_compound_terms,
-                       checked_rows_only=not a.include_unchecked_rows)
+                       checked_rows_only=not a.include_unchecked_rows,
+                       editions_must_agree=a.editions_must_agree)
     out_name = a.out_name or (EXERCISE_FILE_NAME if a.include_unchecked_rows else FILE_NAME)
     out = write(Path(a.run), cfg, out_name=out_name)
     print(json.dumps({"written": out_name,

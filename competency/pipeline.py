@@ -123,6 +123,17 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
         structure_report = ST.annotate(groups, evidence, posting_group=posting_group)
         variants, split_report = ST.split_by_level(groups, evidence, den["n_postings"],
                                                    grouping_cfg, posting_group)
+    line_join_report = None
+    if grouping_cfg is not None and grouping_cfg.rare_phrase_joins_its_line:
+        # (EXP-077, a switch, off by default) a phrase in no family joins the line whose
+        # verb and object it writes; no statement changes, only the counts behind it
+        groups, variants, split_report, line_join_report = ST.join_rare_to_lines(
+            groups, variants, evidence, den["n_postings"], grouping_cfg, posting_group)
+        line_join_report.pop("joined_evidence_ids")
+        log(f"{line_join_report['n_units_joined']} units in no family joined "
+            f"{line_join_report['n_lines_that_grew']} lines by their verb and object")
+        structure_report = ST.annotate(groups, evidence, posting_group=posting_group)
+    split_report["rare_phrase_joins_its_line"] = line_join_report
     split_report["same_statement_merge"] = {k: v for k, v in same_statement_report.items()
                                             if k != "links"}
     split_report["same_statement_links"] = same_statement_report["links"][:50]
@@ -622,6 +633,20 @@ def main(argv: list[str] | None = None) -> None:
                     help="merge families whose centres are at least this close "
                          "(default 0.90 with --all, no merging for a sample)")
     e0.add_argument("--no-merge", action="store_true")
+    e0.add_argument("--steady-first-stage", action="store_true",
+                    help="grouping-v2.5 (EXP-073): no family is cut by a count; each frequent "
+                         "phrase the density clustering leaves over starts as a family of its "
+                         "own. Off = the first stage of the runs up to v20")
+    e0.add_argument("--attach-rare-by-work", action="store_true",
+                    help="EXP-075: a hard-skill phrase that is in no family joins the family "
+                         "of the work it names (same level; the family's modifier or verb)")
+    e0.add_argument("--verbs-of-one-process", action="store_true",
+                    help="EXP-075: verbs of one cognitive process on one level count as one "
+                         "word where the same-work merge asks for a verb in common")
+    e0.add_argument("--rare-joins-its-line", action="store_true",
+                    help="EXP-077: a hard-skill phrase that is in no family joins the line "
+                         "whose verb and object it writes (the stricter form of "
+                         "--attach-rare-by-work; never both)")
     e0.add_argument("--lexicon", default=CHAIN_LEXICON,
                     help="dictionary version of the rule extractor (default: the chain's)")
     e0.add_argument("--allow-unverified-reference", action="store_true",
@@ -671,7 +696,11 @@ def main(argv: list[str] | None = None) -> None:
         merge = None if args.no_merge else (args.merge_threshold or (0.90 if args.all else None))
         grouping_cfg = GroupingConfig(core_min_postings=core,
                                       attach_threshold=args.attach_threshold,
-                                      merge_threshold=merge)
+                                      merge_threshold=merge,
+                                      steady_first_stage=args.steady_first_stage,
+                                      attach_rare_by_work=args.attach_rare_by_work,
+                                      verbs_of_one_process_are_one_word=args.verbs_of_one_process,
+                                      rare_phrase_joins_its_line=args.rare_joins_its_line)
         # "all postings collected so far", not "whole corpus": the study's corpus is still
         # being collected; a run on today's pool is a rehearsal (the researcher, 2026-11-22)
         source = (f"E0 rules ({RULES_VERSION}), lexicon {args.lexicon}, "

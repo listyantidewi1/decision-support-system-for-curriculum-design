@@ -94,6 +94,16 @@ class ClusteringConfig:
     # Recovery / split toggles
     enable_agglomerative_recovery: bool = True
     enable_oversize_split: bool = True
+    # What happens to the items the density clustering leaves over (2026-12-12, EXP-073).
+    # False = as before: the recovery pass above. With the prompt prefix every cosine is
+    # high, so that pass puts the whole leftover pool into ONE cluster, which the oversize
+    # split then cuts into pieces by a COUNT (pool size / max_cluster_size): a cut that
+    # moves whenever a few items change. True = each leftover item is a family of its own
+    # (method "single_phrase"); no recovery pass is run. A decision about one item then
+    # depends on that item only. Its cohesion is set to the typical (median) cohesion of
+    # the density-found clusters, so that a rare phrase joins it later only when it is as
+    # close as the members of a typical family are to their centre.
+    leftover_as_single_families: bool = False
 
     # Naming
     naming_max_unigrams: int = 5

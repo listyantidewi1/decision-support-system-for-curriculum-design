@@ -318,6 +318,30 @@ def test_kkni_step_proposes_a_level_for_every_statement_and_flags_confidence():
     assert comps[0]["kkni"]["source"] == MP.KKNI_STEP_VERSION
 
 
+def test_kkni_confidence_is_read_on_the_best_similarity_before_the_tie_break():
+    # the lower of two nearly equal levels is proposed; its own similarity may lie just under
+    # the threshold that the best one passed
+    import numpy as np
+    from competency import mapping as MP
+    import competency_kkni_labeller as KL
+    cfg = KL.KkniLabellerConfig()
+    best = cfg.override_min_similarity + 0.25 * cfg.tiebreak_cosine_window
+    lower = cfg.override_min_similarity - 0.25 * cfg.tiebreak_cosine_window
+
+    class One:
+        def encode(self, texts, **kw):
+            return np.array([[1.0, 1.0] for _ in texts])
+    original = KL._get_descriptor_embeddings
+    KL._get_descriptor_embeddings = lambda model, emb, allowed: (
+        [3, 4], np.array([[lower, 0.0], [best, 0.0]]))
+    try:
+        comps = [{"statement": {"text": "Design schemas"}, "evidence": {"members": []}}]
+        MP.map_kkni(comps, embedder=One())
+    finally:
+        KL._get_descriptor_embeddings = original
+    assert comps[0]["kkni"]["level"] == 3 and comps[0]["kkni"]["confident"]
+
+
 def test_verb_table_is_versioned_and_marked_unreviewed():
     assert "unreviewed" in S.VERB_TABLE_VERSION
     assert set(S.VERBS.values()) <= {"remember", "understand", "apply", "analyze", "evaluate",
@@ -1022,10 +1046,22 @@ def test_contract_statuses_and_their_blockers():
     for change, blocker in [({"group_status": "perlu_dipecah"}, "group_status=perlu_dipecah"),
                             ({"n_postings": 2}, "postings<5"),
                             ({"grounding": 0.5}, "grounding<0.80"),
-                            ({"okupasi_mapped": False}, "okupasi_unmapped"),
                             ({"okupasi_mapped": None}, "okupasi_mapping_not_run")]:
         d = decide(**{**ok, **change})
         assert d["status"] == STATUS_EXPLORATORY and blocker in d["blockers"], change
+    # contract-v4 (the researcher, 2026-12-16): Tabel 3.8 asks for the okupasi mapping only at
+    # "siap ditelaah formal", so a competency that maps to none stays on the working list and
+    # the reason is listed there; the switch gives contract-v3 back
+    un = decide(**{**ok, "okupasi_mapped": False})
+    assert un["status"] == STATUS_AWAITING and un["blockers"] == []
+    assert "okupasi_unmapped" in un["blockers_to_formal_review"]
+    ready = StudyFacts(True, True, True)
+    assert decide(**ok, facts=ready)["status"] == STATUS_READY
+    assert decide(**{**ok, "okupasi_mapped": False}, facts=ready)["status"] == STATUS_CANDIDATE
+    v3 = decide(**{**ok, "okupasi_mapped": False},
+                cfg=_CC(okupasi_needed_for_the_working_list=True))
+    assert v3["status"] == STATUS_EXPLORATORY and v3["blockers"] == ["okupasi_unmapped"]
+    assert v3["blockers_to_formal_review"].count("okupasi_unmapped") == 1
     # a whole phrase that names a thing, not a work ("Perform test plans"), is held back
     # under its own name, apart from a cut phrase (2026-11-22, the structure repair)
     d = decide(**ok, names_work=False)
@@ -1036,7 +1072,7 @@ def test_contract_statuses_and_their_blockers():
     ok = dict(group_status=VALID, n_postings=50, grounding=1.0, okupasi_mapped=True)
     g = decide(**ok, too_general=True)
     assert g["status"] == STATUS_EXPLORATORY and g["blockers"] == [GENERAL_DUTY_BLOCKER]
-    assert g["contract_version"] == "contract-v3" and GENERAL_DUTY_BLOCKER == "statement_too_general"
+    assert g["contract_version"] == "contract-v4" and GENERAL_DUTY_BLOCKER == "statement_too_general"
     v1 = decide(**ok, too_general=True, cfg=ContractConfig(hold_back_general_duties=False))
     assert v1["status"] != STATUS_EXPLORATORY and v1["blockers"] == []
     assert decide(**ok)["blockers"] == []

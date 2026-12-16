@@ -1,5 +1,51 @@
 # The external prior: what it rests on, and what it does not
 
+## Version 2 (2026-12-17): The Future of Jobs Report 2027. This is the version in use
+
+The researcher decided on 2026-12-17 that the future weight rests on the 2027 edition in place
+of the 2025 edition the proposal names (note of the change, with the reasons:
+`docs/proposal/CATATAN_PENYIMPANGAN_2026-12-13_FoJR2027.md`). Version 1, described below this
+section, stays on disk as it was.
+
+| | |
+|---|---|
+| Report | World Economic Forum, *The Future of Jobs Report 2027*, December 2026, ISBN 978-2-940631-52-0 |
+| File | `docs/proposal/PDF/WEF_Future_of_Jobs_Report_2027.pdf` (local, not in git), supplied by the researcher, saved 2026-12-17, 345 pages |
+| SHA-256 | `cc11124e453ed6ef215d3e1376d0ee8539d908fa96c9243361a1ec2c2ff117d4` |
+| Survey, horizon | May to September 2026; 2027 to 2032 |
+| Figure used | Figure 3.6, p. 43: the global **net increase** as printed. The Indonesia profile is for the discussion only |
+
+**How the figures were copied.** They are printed as numbers, not read off a chart. A program
+took the text of page 43 and compared it with `competency/build_future_v2.py`: all 34 net
+figures and all 102 shares (decrease, increase, stable) agree, and each net figure equals
+increase minus decrease within one point of rounding. That is a check by a program. **No row is
+`checked`**: only the researcher's marks on `LEMBAR_PERIKSA_external_prior_v2.xlsx` do that, and
+until then no row orders anything.
+
+**Rows.** 32 of the 34 skills. "Constructing and installing" and "Handling and processing
+material resources" have a net increase of 0 and are neither rising nor declining. No skill of
+the figure declines. The 12 rows of other reports are those of version 1; they order nothing.
+
+**Links.** Terms of version 1 were carried to a 2027 skill where its 2025 row has a counterpart;
+others were added for skills version 1 had no row for (author `developer draft 2026-12-17`).
+None is reviewed. Left out on purpose, because the report has no such skill: the cloud and
+container terms (docker, kubernetes, aws, ci/cd ...; the report treats cloud as a technology
+trend, not as a skill), e-commerce and platform terms, AI ethics and governance terms, and
+"troubleshooting". "Quality assurance" and "software testing" are not linked to "Quality and
+risk management", which is a management skill. `competency.build_future_v2.not_carried()`
+lists them all.
+
+**The 2025 edition** is no source of the order, because under the maximum its higher figures
+would win (Programming: +27 against +12). `edition_match_v1.tsv` gives the 2025 counterpart of
+each skill. It is used twice: as a label in the note of each row, and in the sensitivity check
+`--editions-must-agree`. The report prints no table from old to new names; the relation (same,
+wider, narrower, split, merged, new, unclear) is the developer's reading. No class "rising, but
+weaker" is computed: its limit is the researcher's to set first.
+
+---
+
+# Version 1 (2026-12-03), kept as it was written
+
 `external_prior_v1.tsv` lists the skills an external report names as rising or declining.
 `concordance_v1.tsv` says which term or tool category of the corpus points to which of those
 rows. `competency/future.py` (step `future-v1.1`) reads both and gives a competency a
