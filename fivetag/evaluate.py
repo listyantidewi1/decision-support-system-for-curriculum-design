@@ -77,16 +77,24 @@ def score_full(ref_by_sid: Mapping[str, Sequence], hyp_by_sid: Mapping[str, Sequ
 
 
 def compare_full(ref_by_sid, hyp_a, hyp_b, sids: Sequence[str] | None = None,
-                 mode: str = "strict") -> dict:
-    """Paired comparison of two systems on the same sentences (bootstrap + McNemar)."""
+                 mode: str = "strict", posting_group_of: Mapping[str, str] | None = None) -> dict:
+    """Paired comparison of two systems on the same sentences (bootstrap + McNemar).
+
+    `posting_group_of` (sentence id -> posting group) adds the registered sensitivity check
+    (PREREG_gold_standard_size.md, section 3a): the same paired bootstrap with whole posting
+    groups drawn instead of single sentences. The sentence interval stays the primary one."""
     sids = list(sids if sids is not None else ref_by_sid)
     ref = {s: to_spans(ref_by_sid.get(s, ())) for s in sids}
     a = {s: to_spans(hyp_a.get(s, ())) for s in sids}
     b = {s: to_spans(hyp_b.get(s, ())) for s in sids}
-    return {"mode": mode,
-            "paired_bootstrap_f1": metrics.paired_bootstrap_f1(
-                metrics.contribs(ref, a, sids, mode), metrics.contribs(ref, b, sids, mode)),
-            "mcnemar_recall_strict": metrics.mcnemar_recall_strict(ref, a, b, sids)}
+    c_a, c_b = metrics.contribs(ref, a, sids, mode), metrics.contribs(ref, b, sids, mode)
+    out = {"mode": mode,
+           "paired_bootstrap_f1": metrics.paired_bootstrap_f1(c_a, c_b),
+           "mcnemar_recall_strict": metrics.mcnemar_recall_strict(ref, a, b, sids)}
+    if posting_group_of is not None:
+        out["sensitivity_by_posting_group"] = metrics.paired_bootstrap_f1(
+            c_a, c_b, cluster_of=posting_group_of)
+    return out
 
 
 def score_partial(items, hyp_by_sid: Mapping[str, Sequence]) -> dict:

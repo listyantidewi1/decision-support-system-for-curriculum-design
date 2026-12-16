@@ -766,6 +766,27 @@ def test_compare_full_reports_the_paired_tests():
     assert "paired_bootstrap_f1" in out and "mcnemar_recall_strict" in out
 
 
+def test_the_posting_group_check_stands_beside_the_sentence_interval():
+    """PREREG_gold_standard_size.md, section 3a: a sensitivity check, never the primary."""
+    rows = synthetic.generate(60, seed=11)
+    sents, ref = synthetic.as_reference(rows)
+    a = {k: E0.extract(v) for k, v in sents.items()}
+    groups = {k: f"g{i // 3}" for i, k in enumerate(sorted(ref))}
+    plain, both = compare_full(ref, a, ref), compare_full(ref, a, ref, posting_group_of=groups)
+    assert "sensitivity_by_posting_group" not in plain
+    s = both.pop("sensitivity_by_posting_group")
+    assert both == plain                                      # the primary result is unmoved
+    assert s["unit"] == "cluster" and s["n_units"] == len(set(groups.values()))
+    assert plain["paired_bootstrap_f1"]["unit"] == "sentence"
+    assert s["delta"] == plain["paired_bootstrap_f1"]["delta"]
+    try:
+        compare_full(ref, a, ref, posting_group_of=dict(list(groups.items())[1:]))
+    except KeyError:
+        pass
+    else:
+        raise AssertionError("a sentence without a posting group was resampled anyway")
+
+
 def test_score_partial_matches_the_conformance_scorer():
     from labeling.conformance import ITEMS, score
     preds = {it.item_id: E0.extract(it.sentence) for it in ITEMS}
@@ -1371,6 +1392,46 @@ def test_llm_decides_only_low_risk_conflicts_and_unusable_answers_go_to_a_human(
     assert s["n_llm_unusable"] == 1 and s["n_decided_by_llm_alone"] == 1
     msg = json.loads(CR.build_messages(cs[0])[1]["content"])
     assert msg["candidates"] == ["KN", "SH"] and msg["phrase"] == "unit testing"
+
+
+def test_a_competency_that_waits_for_the_corpus_is_high_risk():
+    # d3-routing-v2: no run can reach "kandidat tinjauan" before the corpus is declared valid,
+    # so v1 sent nothing to a person on the list people actually work with
+    cs = _conflicts(2)
+    CR.assign_risk(cs, {"e0": ("c", "eksploratif_menunggu_korpus"), "e1": ("d", "eksploratif")},
+                   CR.RoutingConfig(audit_sample_n=0))
+    assert {c.evidence_id: c.risk for c in cs} == {"e0": CR.HIGH, "e1": CR.LOW}
+
+
+def test_an_unusable_answer_stays_with_a_person_when_risk_is_assigned_afterwards():
+    cs = _conflicts(2)
+    answers = iter(["no idea", '{"label": "KN"}'])
+    CR.adjudicate_with_llm(cs, lambda messages: next(answers))
+    for _ in range(2):                                        # also when it is assigned twice
+        CR.assign_risk(cs, {}, CR.RoutingConfig(audit_sample_n=0))
+    by = {c.evidence_id: c for c in cs}
+    assert by["e0"].human_review and by["e0"].reasons == ["LLM answer unusable"]
+    assert not by["e1"].human_review
+
+
+def test_a_phrase_of_several_competencies_takes_the_highest_status():
+    def comp(cid, status):
+        return {"competency_id": cid, "contract": {"status": status},
+                "evidence": {"evidence_ids": ["e0"]}}
+    a, b = comp("a", "eksploratif_menunggu_korpus"), comp("b", "eksploratif")
+    for order in ([a, b], [b, a]):
+        assert CR.highest_status_of(order) == {"e0": ("a", "eksploratif_menunggu_korpus")}
+
+
+def test_unusable_audit_answers_are_counted_beside_the_accuracy():
+    cs = _conflicts(3)
+    CR.assign_risk(cs, {}, CR.RoutingConfig(audit_sample_n=3))
+    answers = iter(['{"label": "KN"}', '{"label": "KN"}', "?"])
+    CR.adjudicate_with_llm(cs, lambda messages: next(answers))
+    for c in cs:
+        c.final_label = "KN"
+    a = CR.audit_accuracy(cs)
+    assert (a["n"], a["accuracy"], a["n_unusable"]) == (2, 1.0, 1)
 
 
 def test_audit_accuracy_uses_only_the_audit_sample():

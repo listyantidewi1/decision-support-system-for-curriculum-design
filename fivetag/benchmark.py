@@ -124,7 +124,8 @@ def run_synthetic(n_train: int = 600, n_dev: int = 200, epochs: int = 8, seed: i
 
 
 def compare(ref_by_sid: Mapping[str, Sequence], preds_by_condition: Mapping[str, Mapping],
-            seconds: Mapping[str, float] | None = None, baseline: str | None = None) -> dict:
+            seconds: Mapping[str, float] | None = None, baseline: str | None = None,
+            posting_group_of: Mapping[str, str] | None = None) -> dict:
     """Score stored predictions of several conditions on one reference, and test
     each against `baseline` (paired bootstrap on F1, McNemar on recall)."""
     sids = list(ref_by_sid)
@@ -137,7 +138,8 @@ def compare(ref_by_sid: Mapping[str, Sequence], preds_by_condition: Mapping[str,
         for name, preds in preds_by_condition.items():
             if name != baseline:
                 out["paired"][f"{baseline} vs {name}"] = compare_full(
-                    ref_by_sid, preds_by_condition[baseline], preds, sids)
+                    ref_by_sid, preds_by_condition[baseline], preds, sids,
+                    posting_group_of=posting_group_of)
     return out
 
 

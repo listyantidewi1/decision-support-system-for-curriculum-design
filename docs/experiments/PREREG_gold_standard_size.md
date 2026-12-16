@@ -134,6 +134,28 @@ marginal confidence intervals is NOT used as a test of difference. This is
 registered now because it is the correct procedure irrespective of sample size,
 and because it is what makes a 240-sentence test set usable.
 
+### 3a. Addition registered 2026-12-17: a sensitivity check by posting group
+
+Agreed by the researcher on 2026-12-17, while the pilot annotation was under way,
+before the main sample was drawn and before any test sentence existed. Section 3
+stays as registered; this adds one figure beside each comparison.
+
+- **Primary, unchanged:** the paired bootstrap that resamples **sentences**.
+- **Added:** the same paired bootstrap (same test items, number of resamples and
+  seed) that resamples whole **posting groups**, the groups the splitter keeps
+  together. Sentences of one posting resemble each other, so an interval over
+  sentences can be too narrow; this shows by how much.
+- **How it is read:** both intervals are reported for every comparison. The
+  conclusion is drawn from the sentence interval. Where the group interval
+  includes zero and the sentence interval does not, the text says that the
+  difference does not hold when whole postings are resampled.
+- It selects no model, changes no sample size and is not a second test to choose
+  from.
+
+Code: `fivetag.evaluate.compare_full(..., posting_group_of=...)`, key
+`sensitivity_by_posting_group`. The promotors agreed
+(reported by the researcher on 2026-12-17).
+
 ## 4. Registered enlargement rule (conditional, single trigger)
 
 The pilot's first computed output, before any agreement coefficient, is the

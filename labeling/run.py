@@ -210,11 +210,16 @@ def _load_raw(path: Path) -> dict[tuple[str, str, str], dict]:
 
 def run(sentences: Sequence[dict], cfg: RunConfig, out_dir: Path,
         client_factory: Callable[[str], object] = _default_client_factory,
-        log: Callable[[str], None] = print) -> dict:
+        log: Callable[[str], None] = print, batch: bool = False,
+        batch_options: dict | None = None) -> dict:
     """Label `sentences` with every configured model, then verify and vote.
 
     Each sentence is a dict with `sentence_id` and `sentence_text`, and
     optionally `previous_sentence` / `next_sentence`.
+
+    `batch=True` sends the calls of every model that has a batch price through
+    OpenRouter's batch service (`labeling.batch`, about half the price, answers
+    within 24 hours); the other models are asked one call at a time.
     """
     out_dir = Path(out_dir).resolve()
     if GS_DIR.resolve() in [out_dir, *out_dir.parents]:
@@ -252,7 +257,42 @@ def run(sentences: Sequence[dict], cfg: RunConfig, out_dir: Path,
 
     clients: dict[str, object] = {}
     spent = already_spent
+    batches: dict[str, dict] = {}
     with raw_path.open("a", encoding="utf-8") as fh:
+
+        def keep(model: str, sid: str, rec: dict) -> None:
+            nonlocal spent
+            rec.update(model=model, sentence_id=sid,
+                       prompt_sha256=prompt_sha256(cfg.prompt_version),
+                       prompt_version=cfg.prompt_version, request_sha256=sha,
+                       created_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+            if "charged_usd" not in rec:             # a batch brings its own price
+                rec["charged_usd"] = _call_cost(rec, model, cfg)
+            spent += rec["charged_usd"]
+            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            fh.flush()
+            have[(model, sid, sha)] = rec
+
+        if batch:
+            from . import batch as B
+            opts = dict(batch_options or {})
+            make_http = opts.pop("http_for", B.http_for)
+            for model in [m for m in cfg.models if n_by_model[m]]:
+                clients[model] = client_factory(model)
+                http = make_http(clients[model])
+                if not B.has_batch_price(http, model):
+                    log(f"{model}: no batch price; asked one call at a time")
+                    continue
+                batches[model] = B.ask(
+                    http, model,
+                    [(s["sentence_id"], build_messages(
+                        s["sentence_text"], s.get("previous_sentence", ""),
+                        s.get("next_sentence", ""), cfg.prompt_version))
+                     for m, s in todo if m == model],
+                    cfg, out_dir, lambda sid, rec, m=model: keep(m, sid, rec),
+                    log=log, **opts)
+            todo = [(m, s) for m, s in todo if m not in batches]
+
         for model, s in todo:
             if spent >= cfg.max_usd:
                 raise BudgetError(f"measured spend ${spent:.4f} reached the cap "
@@ -262,15 +302,7 @@ def run(sentences: Sequence[dict], cfg: RunConfig, out_dir: Path,
             rec = call_model(clients[model], model, build_messages(
                 s["sentence_text"], s.get("previous_sentence", ""),
                 s.get("next_sentence", ""), cfg.prompt_version), cfg)
-            rec.update(model=model, sentence_id=s["sentence_id"],
-                       prompt_sha256=prompt_sha256(cfg.prompt_version),
-                       prompt_version=cfg.prompt_version, request_sha256=sha,
-                       created_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"))
-            rec["charged_usd"] = _call_cost(rec, model, cfg)
-            spent += rec["charged_usd"]
-            fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            fh.flush()
-            have[(model, s["sentence_id"], sha)] = rec
+            keep(model, s["sentence_id"], rec)
 
     # ---- verify + vote (free: reads only what was stored)
     ccfg = cfg.consensus_config()
@@ -309,6 +341,7 @@ def run(sentences: Sequence[dict], cfg: RunConfig, out_dir: Path,
             "charged_usd": round(sum(r.get("charged_usd") or 0.0 for r in recs), 6),
             "mean_latency_s": round(sum(r.get("latency_s") or 0 for r in recs)
                                     / len(recs), 3) if recs else None,
+            "n_via_batch": sum(1 for r in recs if r.get("via")),
             "served_models": sorted({str(r.get("served_model")) for r in recs
                                      if r.get("served_model")}),
             "temperature_dropped": any(r.get("temperature_sent") is None
@@ -327,6 +360,7 @@ def run(sentences: Sequence[dict], cfg: RunConfig, out_dir: Path,
         "cost": {"charged_usd_total": round(total, 6),
                  "usd_per_1000_sentences": round(1000 * total / n, 4) if n else None,
                  "per_model": per_model},
+        "batches": batches or None,
         "verification": summarise_verification(verified),
         "consensus": summarise(results),
     }
@@ -345,6 +379,7 @@ def load_split(split: str) -> list[dict]:
 
 def main() -> None:
     import sys
+    from .batch import BatchError, BatchPending
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__)
@@ -358,6 +393,11 @@ def main() -> None:
     ap.add_argument("--prompt-version", choices=PROMPT_VERSIONS,
                     default=DEFAULT_PROMPT_VERSION)
     ap.add_argument("--run-id", default=None)
+    ap.add_argument("--batch", action="store_true",
+                    help="use OpenRouter's batch service where the model has it: about half "
+                         "the price, answers within 24 hours; the same command again "
+                         "collects a batch that was still open")
+    ap.add_argument("--batch-wait-min", type=float, default=60.0)
     args = ap.parse_args()
 
     reasoning = None if args.reasoning == "default" else {"effort": args.reasoning}
@@ -367,9 +407,12 @@ def main() -> None:
     run_id = args.run_id or f"{args.split}_{cfg.request_sha256()[:8]}"
     out_dir = RUNS_DIR / run_id
     try:
-        summary = run(load_split(args.split), cfg, out_dir)
+        summary = run(load_split(args.split), cfg, out_dir, batch=args.batch,
+                      batch_options={"wait_s": 60 * args.batch_wait_min})
     except BudgetError as exc:
         raise SystemExit(f"BUDGET: {exc}")
+    except (BatchError, BatchPending) as exc:
+        raise SystemExit(f"BATCH: {exc}")
     c = summary["cost"]
     print(f"\nspent ${c['charged_usd_total']:.4f}  "
           f"(${c['usd_per_1000_sentences']:.2f} per 1,000 sentences)")

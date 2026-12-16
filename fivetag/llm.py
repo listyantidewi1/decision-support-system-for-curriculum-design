@@ -222,11 +222,14 @@ def run_llm(sentences: Mapping[str, str], *, condition: str, model: str, prices:
             max_usd: float, out_dir: Path, prompt_version: str = DEFAULT_PROMPT_VERSION,
             retriever: Retriever | None = None, k: int = 4, max_tokens: int = 600,
             reasoning: dict | None = None, retries: int = 1,
-            client_factory: Callable | None = None, log=print) -> dict:
+            client_factory: Callable | None = None, log=print, batch: bool = False,
+            batch_options: dict | None = None) -> dict:
     """Ask one model about every sentence, under a hard spending cap.
 
     Returns {"preds", "info"}. Answers are cached in `out_dir/raw.jsonl` by the
-    exact request, so a second call costs nothing.
+    exact request, so a second call costs nothing. `batch=True` uses OpenRouter's
+    batch service (`labeling.batch`, about half the price) when the model has a
+    batch price.
     """
     from labeling.run import (BudgetError, RunConfig, _call_cost, _default_client_factory,
                               _tokens_upper_bound, call_model)
@@ -275,10 +278,32 @@ def run_llm(sentences: Mapping[str, str], *, condition: str, model: str, prices:
                           f"${max_usd:.2f}")
     log(f"{condition} {model}: {len(todo)} calls to make, {len(plan) - len(todo)} cached, "
         f"worst case ${need:.4f}")
-    spent = 0.0
+    spent, in_batch = 0.0, None
+    n_todo = len(todo)
     if todo:
         client = (client_factory or _default_client_factory)(model)
         with raw_path.open("a", encoding="utf-8", newline="\n") as fh:
+            if batch:
+                from labeling import batch as B
+                opts = dict(batch_options or {})
+                http = opts.pop("http_for", B.http_for)(client)
+
+                def keep(key: str, rec: dict) -> None:
+                    nonlocal spent
+                    sid, sha = key.rsplit("|", 1)
+                    rec.update(model=model, sentence_id=sid, request_sha256=sha,
+                               condition=condition)
+                    spent += rec["charged_usd"]
+                    fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    fh.flush()
+                    cache[(sid, sha)] = rec
+
+                if B.has_batch_price(http, model):
+                    in_batch = B.ask(http, model, [(f"{sid}|{sha}", m) for sid, _, m, sha in todo],
+                                     cfg, out_dir, keep, log=log, **opts)
+                    todo = []
+                else:
+                    log(f"{model}: no batch price; asked one call at a time")
             for sid, _text, messages, sha in todo:
                 if spent + worst(messages) > max_usd:
                     raise BudgetError(f"stopped at ${spent:.4f}: the next call could pass "
@@ -303,8 +328,8 @@ def run_llm(sentences: Mapping[str, str], *, condition: str, model: str, prices:
             preds[sid], st = parse_verified(rec.get("raw"), text, sid, model)
             stats.append(st)
     info = {"condition": condition, "model": model, "prompt_version": prompt_version,
-            "n_sentences": len(plan), "n_calls_made": len(todo), "n_failed": failed,
-            "charged_usd": spent, "max_usd": max_usd,
+            "n_sentences": len(plan), "n_calls_made": n_todo, "n_failed": failed,
+            "charged_usd": spent, "max_usd": max_usd, "batch": in_batch,
             "retrieval": retriever.manifest() | {"k": k} if condition == "E5" else None}
     if condition == "E4":
         info["structure"] = summarise_structure(stats)
