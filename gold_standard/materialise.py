@@ -5,8 +5,9 @@ label exists and contains no annotation. Once the experts' gold is final
 (`gold_standard.adjudicate finalise`), two things remain, and this does both:
 
   1. Test part  -> `seal.materialise_labels` writes the sealed test labels. From
-     then on they are opened only through `seal.score_on_test`, once, for the
-     chosen configuration.
+     then on they are opened only through `seal.score_on_test`, once, for the chosen
+     configuration and the comparators declared beforehand (`seal.declare_opening`;
+     test-opening-v1, docs/experiments/PREREG_test_opening.md).
   2. Train and dev parts -> written as JSON lines for the models
      (`fivetag.encoder`, the E5 retrieval pool). The test part is NEVER
      exported: this command fails if a test sentence would reach the export.

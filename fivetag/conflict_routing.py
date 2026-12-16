@@ -42,8 +42,11 @@ from typing import Callable, Mapping, Sequence
 from . import TAG_CODES
 from .typing_d import CONFLICT, D3Consensus
 
-ROUTING_VERSION = "d3-routing-v1"
-HIGH_RISK_STATUSES = ("kandidat_tinjauan", "siap_ditelaah_formal")
+ROUTING_VERSION = "d3-routing-v2"
+# v2 (2026-12-16): the working list as `competency.WORKING_STATUSES` has it. Since contract-v3 a
+# competency waits under "eksploratif_menunggu_korpus" until the corpus is declared valid; v1 did
+# not name that status, so no conflict of any run since then was high risk.
+HIGH_RISK_STATUSES = ("eksploratif_menunggu_korpus", "kandidat_tinjauan", "siap_ditelaah_formal")
 AUDIT_SAMPLE_N = 150            # starting value: see the registration for why 150
 AUDIT_SEED = 20261119
 NONE = "NONE"                   # the adjudicator may say "not one of the five tags"
@@ -123,12 +126,15 @@ def assign_risk(conflicts: Sequence[Conflict],
     rest = []
     for c in conflicts:
         c.competency_id, c.competency_status = competency_of.get(c.evidence_id, ("", ""))
+        # an unusable or unexpected LLM answer sends a conflict to a person whatever its risk,
+        # also when the risk is assigned after the LLM was asked
         c.reasons = [r for r in c.reasons if r.startswith("LLM")]
+        asked_for_a_person = bool(c.reasons)
         if c.competency_status in cfg.high_risk_statuses:
             c.risk, c.human_review = HIGH, True
             c.reasons.append(f"evidence of a competency with status {c.competency_status}")
         else:
-            c.risk, c.human_review = LOW, False
+            c.risk, c.human_review = LOW, asked_for_a_person
             rest.append(c)
     for c in sorted(rest, key=lambda c: _rank(cfg.seed, c.evidence_id))[:cfg.audit_sample_n]:
         c.risk, c.human_review = AUDIT, True
@@ -237,13 +243,17 @@ def summarise(conflicts: Sequence[Conflict], n_evidence: int | None = None) -> d
 
 def audit_accuracy(conflicts: Sequence[Conflict]) -> dict:
     """After the human has filled the audit sample: how often was the LLM right?
-    Uses only AUDIT conflicts, because the HIGH ones are not a random sample."""
+    Uses only AUDIT conflicts, because the HIGH ones are not a random sample. An unusable
+    answer is never applied (it always goes to a person), so it is not part of this share; it
+    is counted beside it (`n_unusable`)."""
     from gold_standard.metrics import wilson_ci
     rows = [c for c in conflicts if c.risk == AUDIT and c.final_label and c.llm_status == "ok"]
     k = sum(1 for c in rows if c.llm_label == c.final_label)
     lo, hi = wilson_ci(k, len(rows))
     return {"n": len(rows), "agree": k, "accuracy": k / len(rows) if rows else float("nan"),
-            "wilson95": [lo, hi]}
+            "wilson95": [lo, hi],
+            "n_unusable": sum(1 for c in conflicts
+                              if c.risk == AUDIT and c.llm_status == "unusable")}
 
 
 def acceptance(audit: dict) -> dict:
@@ -299,6 +309,20 @@ def write_worksheet(conflicts: Sequence[Conflict], path: Path) -> Path:
     return path
 
 
+def highest_status_of(competencies: Sequence[Mapping]) -> dict[str, tuple[str, str]]:
+    """evidence id -> (competency, status). A phrase can count for several competencies (one
+    per cognitive level); it takes the one with the highest status, so that a conflict under a
+    working-list competency is never hidden by a held-back one that comes later in the file."""
+    from competency import STATUS_RANK
+    out: dict[str, tuple[str, str]] = {}
+    for c in competencies:
+        cid, status = c["competency_id"], c["contract"]["status"]
+        for eid in c["evidence"]["evidence_ids"]:
+            if eid not in out or STATUS_RANK.get(status, -1) > STATUS_RANK.get(out[eid][1], -1):
+                out[eid] = (cid, status)
+    return out
+
+
 def route_run(run_dir: Path, cfg: RoutingConfig | None = None) -> dict:
     """Find and route the conflicts of a finished `competency.pipeline` run.
     Free: D1 and D2 are rules. The LLM adjudicator is NOT called here."""
@@ -306,8 +330,7 @@ def route_run(run_dir: Path, cfg: RoutingConfig | None = None) -> dict:
     run_dir = Path(run_dir)
     ev = pd.read_parquet(run_dir / "evidence.parquet")
     comps = json.loads((run_dir / "competencies.json").read_text(encoding="utf-8"))
-    competency_of = {eid: (c["competency_id"], c["contract"]["status"])
-                     for c in comps for eid in c["evidence"]["evidence_ids"]}
+    competency_of = highest_status_of(comps)
     conflicts = find_conflicts(list(ev.itertuples(index=False)))
     assign_risk(conflicts, competency_of, cfg)
     summary = summarise(conflicts, n_evidence=len(ev))

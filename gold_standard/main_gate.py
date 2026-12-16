@@ -435,6 +435,8 @@ def main() -> None:
                                  iaa.batches_for_split(split, cfg.batch_size))
             res["input_is_synthetic"] = res["input_is_synthetic"] or synthetic
             out = out_dir / report_path.name.replace("iaa_", "gate2_second_", 1)
+            if out.resolve() == report_path.resolve():      # never overwrite the report read
+                out = out_dir / f"gate2_second_{report_path.name}"
             out_dir.mkdir(parents=True, exist_ok=True)
             out.write_text(json.dumps(res, indent=2, ensure_ascii=False), encoding="utf-8")
             print(G.to_text(res))

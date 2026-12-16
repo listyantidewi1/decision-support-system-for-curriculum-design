@@ -383,6 +383,21 @@ def test_unanimous_nested_span_survives_an_extra_overlapping_span():
     assert {"start": 0, "end": 20, "label": "SH"} in g["spans"]
 
 
+def test_an_annotator_contradicting_themselves_is_named_and_a_disagreement_is_not():
+    span = [Span(0, 4, "SH")]
+    text = {"s1": "xxxx"}
+    own = {"AV": {"s1": SentAnn("RELEVANT", "TIDAK", span)},       # "no tag", yet a span
+           "AI": {"s1": SentAnn("RELEVANT", "YA", [])},            # "has a tag", none marked
+           "AD": {"s1": SentAnn("RELEVANT", "YA", span)}}
+    said = " ".join(build_adjudication(own, text)["provisional_gold"]["s1"]["guideline_conflicts"])
+    assert "TIDAK but spans were marked by AV" in said and "no span was marked by AI" in said
+    plain = {"AV": {"s1": SentAnn("RELEVANT", "TIDAK", [])},
+             "AI": {"s1": SentAnn("RELEVANT", "YA", span)},
+             "AD": {"s1": SentAnn("RELEVANT", "YA", span)}}
+    got = build_adjudication(plain, text)["provisional_gold"]["s1"]["guideline_conflicts"]
+    assert not any("marked by" in c for c in got), got
+
+
 def test_non_relevant_with_spans_is_flagged_not_silently_fixed():
     annset = {c: {"s1": SentAnn("NON_RELEVANT", "YA", [Span(0, 4, "SH")])}
               for c in ("AV", "AI", "AD")}

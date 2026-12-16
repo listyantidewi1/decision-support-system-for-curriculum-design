@@ -4,7 +4,11 @@ PROP:1264 fixes the rule this module enforces: selection happens on the
 development set and the development time window, and "test set serta jendela
 hold-out temporal hanya dibuka satu kali untuk konfigurasi terpilih" — the test
 set and the temporal hold-out window are opened ONCE, for the selected
-configuration. PROP:1442 adds that the held-out gold test set is used for
+configuration. How that sentence is carried out is `test-opening-v1`
+(docs/experiments/PREREG_test_opening.md, 2026-12-16): a split is opened once, for the
+list of configurations declared BEFORE it is opened (`declare_opening`): the one selected
+on the development set, and the comparators it is reported against. Without a declared
+list the split is opened for one configuration only. PROP:1442 adds that the held-out gold test set is used for
 neither prompt refinement, example selection nor model weighting.
 
 `gold_standard.split` writes no label column anywhere (invariant I17). This is
@@ -406,10 +410,99 @@ def _bootstrap_ci(contribs: dict, iters: int = BOOTSTRAP_ITERS,
     return _percentile_ci(vals)
 
 
+OPENING_RULE = "test-opening-v1"
+OPENING_PLAN = "OPENING_PLAN.json"
+SELECTED, COMPARATOR, ONLY = "selected", "comparator", "only"
+
+
+def _receipts(split_id: str, splits_dir: Path) -> list[dict]:
+    log = Path(splits_dir) / "test_open_log.jsonl"
+    if not log.exists():
+        return []
+    rows = [json.loads(x) for x in log.read_text(encoding="utf-8").splitlines() if x.strip()]
+    return [r for r in rows if r.get("split_id") == split_id]
+
+
+def declare_opening(split_id: str, *, selected: dict, comparators: list[dict] = (),
+                    selected_by: str, declared_by: str,
+                    splits_dir: Path = SPLITS_DIR) -> dict:
+    """Write down, BEFORE the sealed test is opened, which configurations will be scored on it.
+
+    `selected` is the configuration chosen on the development set; `comparators` are the
+    baselines and ablations it is reported against. Each is {"name", "model_config_sha"}.
+    `selected_by` says how the choice was made (the development-set result it rests on).
+    The list can be rewritten while the split is closed (the earlier lists are kept inside);
+    after the first score it is final.
+    """
+    path = _split_dir(split_id, splits_dir)
+    if _receipts(split_id, splits_dir):
+        raise SealViolation(f"{split_id} has already been opened: the list of configurations "
+                            f"is final once the first score exists")
+    rows = [{**selected, "role": SELECTED}, *({**c, "role": COMPARATOR} for c in comparators)]
+    for r in rows:
+        if not str(r.get("name") or "").strip() or not str(r.get("model_config_sha") or "").strip():
+            raise SealViolation("every declared configuration needs a name and a "
+                                "model_config_sha")
+    shas = [r["model_config_sha"] for r in rows]
+    if len(set(shas)) != len(shas):
+        raise SealViolation("a configuration is declared twice")
+    for what, value in (("selected_by", selected_by), ("declared_by", declared_by)):
+        if not str(value or "").strip():
+            raise SealViolation(f"{what} must not be empty")
+    out = path / OPENING_PLAN
+    earlier = []
+    if out.exists():
+        old = json.loads(out.read_text(encoding="utf-8"))
+        earlier = [*old.pop("earlier_lists", []), old]
+    plan = {"rule": OPENING_RULE, "split_id": split_id,
+            "declared_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "declared_by": declared_by, "selected_by": selected_by,
+            "configurations": [{k: r[k] for k in ("name", "model_config_sha", "role")}
+                               for r in rows],
+            "earlier_lists": earlier}
+    out.write_text(json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf-8")
+    return plan
+
+
+def _opening_permit(split_id: str, path: Path, model_config_sha: str, splits_dir: Path,
+                    force_reopen: bool, reason: str) -> dict:
+    """May this configuration be scored now? Raises, or returns what the receipt records."""
+    prior = _receipts(split_id, splits_dir)
+    plan_file = path / OPENING_PLAN
+    plan = json.loads(plan_file.read_text(encoding="utf-8")) if plan_file.exists() else None
+    plan_sha = _sha256_file(plan_file) if plan else None
+    role, problem = ONLY, ""
+    if plan:
+        roles = {c["model_config_sha"]: c["role"] for c in plan["configurations"]}
+        role = roles.get(model_config_sha, "undeclared")
+        if prior and any(r.get("opening_plan_sha256") != plan_sha for r in prior):
+            problem = "the declared list was written or changed after the split was first opened"
+        elif role == "undeclared":
+            problem = (f"model config {model_config_sha} is not in the list declared before the "
+                       f"opening ({', '.join(c['name'] for c in plan['configurations'])})")
+    elif any(r.get("model_config_sha") != model_config_sha for r in prior):
+        role = "undeclared"
+        problem = (f"it was opened for model config {prior[0].get('model_config_sha')} and no "
+                   f"list of configurations was declared before that")
+    if not problem and any(r.get("model_config_sha") == model_config_sha for r in prior):
+        problem = f"it has already been opened for model config {model_config_sha}"
+    if problem and not force_reopen:
+        raise SealViolation(
+            f"{split_id}: {problem}. {OPENING_RULE} (PROP:1264) allows a single open per "
+            f"declared configuration; declare the list with declare_opening before the first "
+            f"score, or pass force_reopen=True WITH a written reason, which is also logged and "
+            f"makes the score exploratory.")
+    if problem and not str(reason or "").strip():
+        raise SealViolation(f"{split_id}: {problem}. force_reopen needs a written reason.")
+    return {"opening_rule": OPENING_RULE, "role": role, "confirmatory": not problem,
+            "opening_problem": problem or None, "opening_plan_sha256": plan_sha}
+
+
 def score_on_test(split_id: str, predictions: pd.DataFrame, *,
                   model_config_sha: str, git_commit: str, reason: str,
                   force_reopen: bool = False, splits_dir: Path = SPLITS_DIR) -> dict:
-    """Open the sealed test ONCE for one frozen configuration and return
+    """Open the sealed test ONCE for each configuration declared before the opening
+    (`declare_opening`; one configuration when nothing was declared) and return
     AGGREGATES only (micro/macro exact span+type F1 with bootstrap CI and per-tag
     support) — never per-sentence errors, which would let the test set steer the
     next iteration.
@@ -458,19 +551,8 @@ def score_on_test(split_id: str, predictions: pd.DataFrame, *,
                 "scored": False}
 
     log_path = Path(splits_dir) / "test_open_log.jsonl"
-    prior = []
-    if log_path.exists():
-        prior = [json.loads(line) for line in
-                 log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    key = (split_id, model_config_sha)
-    reopened = [r for r in prior
-                if (r.get("split_id"), r.get("model_config_sha")) == key]
-    if reopened and not force_reopen:
-        raise SealViolation(
-            f"{split_id} has already been opened for model config "
-            f"{model_config_sha} (receipt {reopened[0]['receipt_id']}). PROP:1264 "
-            f"allows a single open per selected configuration; pass "
-            f"force_reopen=True WITH a written reason, which is also logged.")
+    permit = _opening_permit(split_id, path, model_config_sha, splits_dir, force_reopen, reason)
+    reopened = not permit["confirmatory"]
 
     # ---- the scoring population: every SEALED test sentence, not every gold row
     sealed_ids = _sealed_sentence_ids(path, seal)
@@ -622,6 +704,7 @@ def score_on_test(split_id: str, predictions: pd.DataFrame, *,
         "predictions": pred_stats,
         "aggregates_only": True,
         "reopened": bool(reopened),
+        **permit,
     }
     receipt = {
         "receipt_id": receipt_id,
@@ -632,6 +715,7 @@ def score_on_test(split_id: str, predictions: pd.DataFrame, *,
         "git_commit": git_commit,
         "reason": reason,
         "forced_reopen": bool(force_reopen and reopened),
+        **permit,
         # null, not NaN: the log is strict JSON. f1 is undefined only when the
         # whole sealed test has neither a gold nor a predicted span.
         "micro_f1": micro["f1"] if micro["f1"] == micro["f1"] else None,

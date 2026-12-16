@@ -23,7 +23,7 @@ import pandas as pd
 
 from . import GOVERNANCE_VERSION
 from . import source_exclusions as SX
-from .rules import apply_rules, chunked_map, detect_languages, load_rules, normalized_text_hash
+from .rules import DEFAULT_RULES, apply_rules, chunked_map, detect_languages, load_rules, normalized_text_hash
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RAW_ROOT = REPO_ROOT / "DATA" / "corpus_raw"
@@ -93,7 +93,7 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", default="tabel_3_9_v1.json")
+    ap.add_argument("--config", default=DEFAULT_RULES)
     ap.add_argument("--no-minhash", action="store_true")
     ap.add_argument("--no-langdetect", action="store_true")
     args = ap.parse_args()
@@ -125,7 +125,9 @@ def main() -> None:
     n_unique_exact = len(reps)
 
     print("Near-exact dedup (normalized description hash) ...", flush=True)
-    norm_hash = chunked_map(reps["description"], normalized_text_hash)
+    every_script = bool(rules["duplication"].get("letters_of_every_script"))
+    norm_hash = chunked_map(reps["description"],
+                            lambda t: normalized_text_hash(t, every_script))
     norm_dup = norm_hash.duplicated() & (norm_hash != "")
     rflags["near_exact_dup"] = norm_dup
     n_unique_norm = int((~norm_dup).sum())

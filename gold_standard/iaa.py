@@ -746,7 +746,7 @@ def _span_pair_per_sentence(a_by_sid, b_by_sid, label_sensitive, exact) -> dict:
     Kept separate from the aggregate so a CI can be bootstrapped over sentences —
     the unit of resampling must be the sentence, not the span."""
     out = {}
-    for sid in set(a_by_sid) & set(b_by_sid):
+    for sid in sorted(set(a_by_sid) & set(b_by_sid)):   # fixed order: the seeded CI needs it
         a, b = a_by_sid[sid], b_by_sid[sid]
         out[sid] = (_greedy_match(a, b, label_sensitive, exact), len(a), len(b))
     return out
@@ -765,7 +765,7 @@ def _bootstrap_span_f1_ci(contribs: dict, iters: int = BOOTSTRAP_ITERS,
                           seed: int = BOOTSTRAP_SEED) -> tuple[float, float, int]:
     """95% CI for micro span-F1, resampling SENTENCES with replacement.
     `contribs` maps sentence -> summed (tp, n_a, n_b) across annotator pairs."""
-    sids = list(contribs)
+    sids = sorted(contribs)             # never the order of a set: it differs per process
     if len(sids) < 2:
         return float("nan"), float("nan"), 0
     rng = np.random.default_rng(seed)
@@ -1110,7 +1110,8 @@ def build_adjudication(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
         # span. Keying solely on relevance dropped sentences where every coder
         # marked spans but left the relevance cell blank — they vanished from both
         # gold and the queue while their spans still drove span-level F1.
-        present = {c: a for c, a in anns.items() if a and (a.relevance or a.spans)}
+        present = {c: a for c, a in anns.items()
+                   if a and (a.relevance or a.has_5tag or a.spans)}
         if not present:
             continue
         # Validate against the schema, exactly as _categorical_iaa does, so an
@@ -1190,6 +1191,19 @@ def build_adjudication(annset: AnnSet, text_by_sid: dict[str, str]) -> dict:
                     "relevance=NON_RELEVANT but spans were marked "
                     "(Bagian 3.2: a non-relevant sentence carries no tag)")
                 gold_spans = []
+        # One annotator contradicting themselves on a relevant sentence: "no tag" with spans
+        # marked, or "has a tag" with none. Read per annotator, so a plain disagreement
+        # BETWEEN annotators is not reported as a breach of the guideline.
+        if gold_rel != "NON_RELEVANT":
+            no_tag = sorted(c for c, a in present.items() if a.has_5tag == "TIDAK" and a.spans)
+            no_span = sorted(c for c, a in present.items()
+                             if a.has_5tag == "YA" and not a.spans)
+            if no_tag:
+                guideline_conflicts.append("has_5tag=TIDAK but spans were marked by "
+                                           + ", ".join(no_tag) + " (Bagian 3.2)")
+            if no_span:
+                guideline_conflicts.append("has_5tag=YA but no span was marked by "
+                                           + ", ".join(no_span) + " (Bagian 3.2)")
         if off_schema:
             guideline_conflicts.append("out-of-schema value(s): " + "; ".join(off_schema))
 

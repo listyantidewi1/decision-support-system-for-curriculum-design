@@ -765,6 +765,8 @@ def main() -> None:
         from .iaa import _text_by_sid
         n_expected = len(_text_by_sid(report.get("split", ""))) or None
     out = path.with_name(path.name.replace("iaa_", "gate_", 1))
+    if out == path:                     # a report without "iaa_" in its name: never overwrite it
+        out = path.with_name(f"gate_{path.name}")
     try:
         rule = (rule_for_split(report.get("split", "")) if args.rule == "auto"
                 else args.rule)

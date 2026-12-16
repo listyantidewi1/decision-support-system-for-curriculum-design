@@ -138,3 +138,26 @@ the same day, after the promotor agreed to it and before any audit sample was
 reviewed. In the borderline case the researcher's proposal said "a second
 sample, or another model"; the registration makes that precise as written
 above.
+
+## Amendment, registered 2026-12-16: `d3-routing-v2`
+
+Made at the researcher's word ("conflicts between classifiers. Change it, its okay"), **before
+any real conflict has been adjudicated and before any audit sample has been reviewed**. The
+rule above stays as it was registered; this amendment changes one thing in it.
+
+- **What changes:** a conflict is also **high** risk when its span is evidence under a
+  competency with the status `eksploratif_menunggu_korpus`.
+- **Why:** that status did not exist on 2026-11-19. Since 2026-12-03 a competency that nothing
+  blocks waits under it until the researcher declares the corpus valid. The rule as written
+  therefore found no high-risk conflict in any run since then, against its own purpose ("under
+  the competencies about to be put in front of experts").
+- **Made precise at the same time:** a span that counts for several competencies takes the one
+  with the highest status; an unusable LLM answer is counted beside the audit accuracy and not
+  inside it, because it is never applied (it always goes to a person).
+- **Unchanged:** the audit sample (150, seed 20261119) and the acceptance rule
+  `d3-acceptance-v1`.
+
+Effect, counted without any paid call on run `e0_pool_all_v19` (an engineering run, not a
+result): 3,257 conflicts in 400,592 evidence units; 316 high (108 different phrases), 150 in the
+audit sample, 2,791 low; 466 for a person. Under `d3-routing-v1` the high group was empty.
+The promotors have not seen this amendment yet.

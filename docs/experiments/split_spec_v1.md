@@ -413,3 +413,10 @@ Run `python.exe` directly, never through `run.ps1` (its `ErrorActionPreference=S
 16. **Contract I13 promised "a manifest hash excluding the timestamp" and no such field existed.** Now written as `manifest_sha256_excluding_timestamps` (canonical JSON, `identity.created_utc` and `group_layer.created_utc` removed), verified reproducible across two runs over the same inputs.
 17. **I10's wording ("in any part of any regime") contradicts §6.5.1's forcing rule** if `excluded` counts as a part: §6.5.1 PUTS a quarantined group in `excluded`, so scanning that bucket made the mandated exclusion reason unreachable. §6.5.1 wins; I10 scans `train`/`dev`/`test` only, and the spec wording should say so.
 18. **§8 / I14 ask for a row count per raw batch** and the producer recorded `batch` + `sha256` only. Now written (`raw_batches[{batch, rows, sha256}]`, 25 batches).
+
+---
+
+**Added 2026-12-16 (a pointer, not a change of any section above).** Who may open the sealed
+test set, for which configurations and how often, is settled in
+`docs/experiments/PREREG_test_opening.md` (`test-opening-v1`), and enforced by
+`gold_standard/seal.py`.

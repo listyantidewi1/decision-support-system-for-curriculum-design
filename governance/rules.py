@@ -24,7 +24,12 @@ warnings.filterwarnings("ignore", message="This pattern is interpreted as a regu
 CONFIG_DIR = Path(__file__).resolve().parent / "configs"
 
 
-def load_rules(name: str = "tabel_3_9_v1.json") -> dict:
+# v1.1 (2026-12-16, EXP-080). v1.0 stays on disk, unchanged: `tabel_3_9_v1.json` gives back
+# every count made before that date.
+DEFAULT_RULES = "tabel_3_9_v1_1.json"
+
+
+def load_rules(name: str = DEFAULT_RULES) -> dict:
     return json.loads((CONFIG_DIR / name).read_text(encoding="utf-8"))
 
 
@@ -53,10 +58,15 @@ def chunked_map(series: pd.Series, fn, chunk: int = 5000) -> pd.Series:
     return pd.concat(parts) if parts else pd.Series(dtype=object)
 
 
-def normalized_text_hash(text: str) -> str:
+def normalized_text_hash(text: str, every_script: bool = False) -> str:
+    """Fingerprint of a description without its case, punctuation and spacing.
+
+    `every_script` (tabel-3.9-v1.1, `duplication.letters_of_every_script`): letters outside
+    a to z count too. Without it, two different Thai or Japanese texts with the same few
+    English words are called the same posting (33 postings on 2026-12-16)."""
     if not isinstance(text, str) or not text.strip():
         return ""
-    norm = re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+    norm = re.sub(r"[\W_]+" if every_script else r"[^a-z0-9]+", " ", text.lower()).strip()
     return hashlib.sha1(norm.encode("utf-8")).hexdigest()[:16]
 
 
@@ -101,6 +111,16 @@ def apply_rules(df: pd.DataFrame, rules: dict) -> pd.DataFrame:
     t_inc = _any_match(title, dom["include_title_patterns"])
     t_bnd = _any_match(title, dom["boundary_title_patterns"])
     t_exc = _any_match(title, dom["exclude_title_patterns"])
+    if dom.get("weak_title_patterns"):
+        # (tabel-3.9-v1.1) "Business Developer", "Quality Assurance (F&B)": the title alone says
+        # nothing about software, so the description decides, as for a boundary title. A title
+        # that also names software work ("Web Developer", "Quality Assurance Automation") stays
+        # included by its title.
+        strong = _any_match(title, [p for p in dom["include_title_patterns"]
+                                    if p != dom["bare_developer_pattern"]])
+        weak = _any_match(title, dom["weak_title_patterns"]) & ~strong
+        t_inc &= ~weak
+        t_bnd |= weak
     d_sig = _count_matches(desc, dom["include_description_patterns"])
     flags["desc_signals"] = d_sig
 

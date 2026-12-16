@@ -442,6 +442,80 @@ def test_single_open_per_config_still_refuses_and_logs():
         shutil.rmtree(splits.parent, ignore_errors=True)
 
 
+# ---------------------------------------------------------------- test-opening-v1
+def test_a_split_without_a_declared_list_opens_for_one_configuration_only():
+    splits, _ = _sealed_split(["s1", "s2", "s3"])
+    try:
+        seal_mod.materialise_labels(SPLIT_ID, _gold([("s1", 0, 5, "SH")]), splits_dir=splits)
+        preds = _preds([("s1", 0, 5, "SH")])
+        kw = dict(git_commit="c1", splits_dir=splits)
+        one = seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha="m1", reason="x", **kw)
+        assert one["role"] == "only" and one["confirmatory"] is True
+        try:                                  # a second model was let through before 2026-12-16
+            seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha="m2", reason="x", **kw)
+        except seal_mod.SealViolation as exc:
+            assert "no list of configurations was declared" in str(exc)
+        else:
+            raise AssertionError("another configuration opened the split a second time")
+        try:
+            seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha="m2", reason="  ",
+                                   force_reopen=True, **kw)
+        except seal_mod.SealViolation as exc:
+            assert "written reason" in str(exc)
+        else:
+            raise AssertionError("a forced reopening without a reason must be refused")
+        forced = seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha="m2",
+                                        reason="written down", force_reopen=True, **kw)
+        assert forced["confirmatory"] is False and forced["role"] == "undeclared"
+    finally:
+        shutil.rmtree(splits.parent, ignore_errors=True)
+
+
+def test_a_declared_list_opens_each_configuration_once_and_is_final():
+    splits, d = _sealed_split(["s1", "s2", "s3"])
+    try:
+        seal_mod.materialise_labels(SPLIT_ID, _gold([("s1", 0, 5, "SH")]), splits_dir=splits)
+        preds = _preds([("s1", 0, 5, "SH")])
+        kw = dict(git_commit="c1", reason="benchmark", splits_dir=splits)
+        declare = lambda *comp, sel="m1": seal_mod.declare_opening(       # noqa: E731
+            SPLIT_ID, selected={"name": "E6", "model_config_sha": sel},
+            comparators=[{"name": c, "model_config_sha": c} for c in comp],
+            selected_by="best on dev", declared_by="tester", splits_dir=splits)
+        declare("m2")
+        plan = declare("m2", "m3")                      # may be rewritten while closed
+        assert len(plan["earlier_lists"]) == 1 and len(plan["configurations"]) == 3
+        roles = [seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha=m, **kw)["role"]
+                 for m in ("m2", "m1", "m3")]
+        assert roles == ["comparator", "selected", "comparator"]
+        for sha, what in (("m1", "single open"), ("m9", "not in the list declared")):
+            try:
+                seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha=sha, **kw)
+            except seal_mod.SealViolation as exc:
+                assert what in str(exc)
+            else:
+                raise AssertionError(f"{sha} must be refused")
+        try:
+            declare("m2", "m3", "m9")
+        except seal_mod.SealViolation as exc:
+            assert "final" in str(exc)
+        else:
+            raise AssertionError("the list must be final after the first score")
+        # the list edited by hand after the opening: nothing more is scored from it
+        f = d / seal_mod.OPENING_PLAN
+        f.write_text(f.read_text(encoding="utf-8").replace('"m3"', '"m9"'), encoding="utf-8")
+        try:
+            seal_mod.score_on_test(SPLIT_ID, preds, model_config_sha="m9", **kw)
+        except seal_mod.SealViolation as exc:
+            assert "changed after the split was first opened" in str(exc)
+        else:
+            raise AssertionError("an edited list must be refused")
+        doc = (PROJECT_ROOT / "docs" / "experiments" / "PREREG_test_opening.md").read_text(
+            encoding="utf-8")
+        assert f"`{seal_mod.OPENING_RULE}`" in doc and "REGISTERED 2026-12-16" in doc
+    finally:
+        shutil.rmtree(splits.parent, ignore_errors=True)
+
+
 def test_void_when_the_label_file_changed_after_sealing():
     splits, d = _sealed_split(["s1", "s2", "s3"])
     try:
