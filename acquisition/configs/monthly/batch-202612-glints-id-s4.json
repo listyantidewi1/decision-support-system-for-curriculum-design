@@ -1,0 +1,64 @@
+{
+  "batch_id": "batch-202612-glints-id-s4",
+  "query_plan_version": "monthly-roster-v1/202612",
+  "notes": "Monthly forward-accumulation batch for glints-id, session 4 of 4, planned by acquisition.monthly on 2026-12-16.",
+  "defaults": {
+    "sites": [
+      "glints"
+    ],
+    "hours_old": 962,
+    "sleep_seconds": 2,
+    "fetch_description": true
+  },
+  "strata": [
+    {
+      "name": "indonesia",
+      "countries": [
+        {
+          "iso": "ID",
+          "location": "Indonesia",
+          "country_indeed": "Indonesia"
+        }
+      ],
+      "results_wanted": 150,
+      "terms": [
+        {
+          "term": "qa automation engineer",
+          "family": "qa_tester"
+        },
+        {
+          "term": "test engineer",
+          "family": "qa_tester"
+        },
+        {
+          "term": "vue developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "angular developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "typescript developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "c# developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "unity developer",
+          "family": "game_developer"
+        },
+        {
+          "term": "odoo developer",
+          "family": "language_specific"
+        },
+        {
+          "term": "salesforce developer",
+          "family": "language_specific"
+        }
+      ]
+    }
+  ]
+}
