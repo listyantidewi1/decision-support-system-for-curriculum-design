@@ -85,6 +85,7 @@ class ConsensusConfig:
     models: tuple[str, ...]
     iou_threshold: float = 0.5
     iou_unit: str = "char"
+    same_label_first: bool = True     # align spans with the same tag first (labeling 0.2.0)
     accept_majority: bool = False
     verify_policy: VerifyPolicy = field(default_factory=VerifyPolicy)
 
@@ -113,6 +114,7 @@ class ConsensusConfig:
         return {"labeling_version": LABELING_VERSION, "models": list(self.models),
                 "n_models": self.n_models, "majority_votes": self.majority_votes,
                 "iou_threshold": self.iou_threshold, "iou_unit": self.iou_unit,
+                "same_label_first": self.same_label_first,
                 "accept_majority": self.accept_majority,
                 "verify_policy": self.verify_policy.to_dict()}
 
@@ -269,7 +271,7 @@ def decide_sentence(sentence_id: str, sentence: str,
                                       "the model returned no output for this sentence")])
 
     ordered = [by_model[m] for m in cfg.models]
-    cands = align(ordered, sentence, cfg.iou_threshold, cfg.iou_unit)
+    cands = align(ordered, sentence, cfg.iou_threshold, cfg.iou_unit, cfg.same_label_first)
     decisions = [_decide_candidate(c, sentence, by_model, cfg) for c in cands]
 
     n_valid = sum(1 for o in ordered if o.status == VALID)

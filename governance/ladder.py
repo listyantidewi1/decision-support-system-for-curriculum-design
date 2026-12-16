@@ -9,6 +9,15 @@ Since 1.1.0 a posting from a source that an AGREED decision takes out
 taken out (`N_excluded_by_source_decision`) and the decisions applied
 (`source_exclusions`). A draft decision changes no count.
 
+Since 1.2.0 (with tabel-3.9-v1.2) an ineligible copy can no longer remove an
+eligible one. Every record is judged first (domain, content, language, source);
+then one representative is chosen per set of copies: an eligible copy before an
+ineligible one, an unconditional platform before a conditional one (K5), then the
+earliest sighting. The near-duplicate search covers every unique record, so
+N_unique has one meaning for records inside and outside the domain, and a match is
+confirmed on the exact Jaccard similarity. With the older rule files the ladder
+counts as it did.
+
 Run:  .venv-ml\\Scripts\\python.exe -m governance.ladder [--no-minhash] [--no-langdetect]
 """
 from __future__ import annotations
@@ -16,9 +25,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import GOVERNANCE_VERSION
@@ -62,23 +73,47 @@ def load_all_batches() -> pd.DataFrame:
     return df
 
 
+def copy_order(eligible: pd.Series, conditional: pd.Series, seen: pd.Series) -> pd.Index:
+    """The records in the order in which they may represent their copies: eligible first,
+    then from an unconditional platform, then the earliest sighting (ties: as collected)."""
+    return (pd.DataFrame({"a": ~eligible.astype(bool), "b": conditional.astype(bool),
+                          "c": seen.astype(str)}, index=eligible.index)
+            .sort_values(["a", "b", "c"], kind="stable").index)
+
+
 def minhash_near_dups(texts: pd.Series, cfg: dict) -> pd.Series:
-    """True for every record that is a near-duplicate of an earlier record."""
+    """True for every record that is a near-duplicate of an earlier record, in the order
+    of `texts`. With `verify_exact_jaccard` a candidate of the LSH counts only when the
+    exact Jaccard similarity of the two shingle sets reaches the threshold."""
     from datasketch import MinHash, MinHashLSH
 
     lsh = MinHashLSH(threshold=cfg["threshold"], num_perm=cfg["num_perm"])
+    verify = bool(cfg.get("verify_exact_jaccard"))
+    kept: dict[str, np.ndarray] = {}          # 32-bit shingle hashes of the records kept
+
+    def same(a: np.ndarray, key: str) -> bool:
+        b = kept[key]
+        inter = len(np.intersect1d(a, b, assume_unique=True))
+        return inter >= cfg["threshold"] * (len(a) + len(b) - inter)
+
     is_dup = pd.Series(False, index=texts.index)
     for n, (idx, text) in enumerate(texts.items(), 1):
         words = str(text)[: cfg["max_chars"]].lower().split()
         k = cfg["shingle_words"]
         shingles = {" ".join(words[i:i + k]) for i in range(max(len(words) - k + 1, 1))}
         mh = MinHash(num_perm=cfg["num_perm"])
-        for s in shingles:
-            mh.update(s.encode("utf-8"))
-        if lsh.query(mh):
+        mh.update_batch([s.encode("utf-8") for s in shingles])     # the same signature, faster
+        found = lsh.query(mh)
+        if verify:
+            mine = np.unique(np.fromiter((zlib.crc32(s.encode("utf-8")) for s in shingles),
+                                         dtype=np.uint32, count=len(shingles)))
+            found = any(same(mine, key) for key in found)
+        if found:
             is_dup[idx] = True
         else:
             lsh.insert(str(idx), mh)
+            if verify:
+                kept[str(idx)] = mine
         if n % 20000 == 0:
             print(f"  minhash {n:,}/{len(texts):,} ({int(is_dup.sum()):,} near-dups)", flush=True)
     return is_dup
@@ -124,11 +159,26 @@ def main() -> None:
     rflags = vflags[first].copy()
     n_unique_exact = len(reps)
 
+    # (1.2.0) who may represent a set of copies: judged before any copy is removed
+    eligible_first = rules["duplication"].get("representative") == "eligible_first"
+    order = reps.index
+    if eligible_first:
+        candidate = rflags["domain_ok"] & rflags["content_ok"]
+        rflags["language"], rflags["language_allowed"] = "skipped", True
+        if not args.no_langdetect:
+            print("Language detection on domain-passing records ...", flush=True)
+            langs = detect_languages(reps.loc[candidate, "description"])
+            rflags.loc[candidate, "language"] = langs
+            rflags.loc[candidate, "language_allowed"] = langs.isin(rules["language"]["allowed"])
+        rflags["source_excluded"] = SX.flag(reps["site"]).values
+        order = copy_order(candidate & rflags["language_allowed"] & ~rflags["source_excluded"],
+                           rflags["conditional_platform"], reps["acquisition_timestamp"])
+
     print("Near-exact dedup (normalized description hash) ...", flush=True)
     every_script = bool(rules["duplication"].get("letters_of_every_script"))
     norm_hash = chunked_map(reps["description"],
                             lambda t: normalized_text_hash(t, every_script))
-    norm_dup = norm_hash.duplicated() & (norm_hash != "")
+    norm_dup = norm_hash.loc[order].duplicated().reindex(reps.index) & (norm_hash != "")
     rflags["near_exact_dup"] = norm_dup
     n_unique_norm = int((~norm_dup).sum())
     print(f"N_unique: exact {n_unique_exact:,} -> near-exact {n_unique_norm:,}", flush=True)
@@ -136,7 +186,9 @@ def main() -> None:
     rflags["near_dup_minhash"] = False
     if not args.no_minhash:
         print("MinHash LSH near-duplicate pass ...", flush=True)
-        pool = reps[~norm_dup & rflags["domain_ok"]]
+        everywhere = rules["duplication"]["near_dup"].get("scope") == "all_unique_records"
+        mask = ~norm_dup if everywhere else ~norm_dup & rflags["domain_ok"]
+        pool = reps.loc[[i for i in order if mask[i]]]
         rflags.loc[pool.index, "near_dup_minhash"] = minhash_near_dups(
             pool["description"], rules["duplication"]["near_dup"]
         )
@@ -148,13 +200,14 @@ def main() -> None:
     n_domain = int(dom_mask.sum())
     print(f"N_domain (Tabel 3.9 function rules): {n_domain:,}", flush=True)
 
-    rflags["language"] = "skipped"
-    rflags["language_allowed"] = True
-    if not args.no_langdetect:
-        print("Language detection on domain-passing records ...", flush=True)
-        langs = detect_languages(reps.loc[dom_mask, "description"])
-        rflags.loc[dom_mask, "language"] = langs
-        rflags.loc[dom_mask, "language_allowed"] = langs.isin(rules["language"]["allowed"])
+    if not eligible_first:
+        rflags["language"] = "skipped"
+        rflags["language_allowed"] = True
+        if not args.no_langdetect:
+            print("Language detection on domain-passing records ...", flush=True)
+            langs = detect_languages(reps.loc[dom_mask, "description"])
+            rflags.loc[dom_mask, "language"] = langs
+            rflags.loc[dom_mask, "language_allowed"] = langs.isin(rules["language"]["allowed"])
 
     # Sources taken out by an AGREED decision (governance/source_exclusions.py). A
     # draft excludes nothing, so with no agreed entry this step changes no count.
@@ -187,6 +240,7 @@ def main() -> None:
         "config_version": rules["config_version"],
         "config_file": args.config,
         "minhash": not args.no_minhash,
+        "duplicates": {k: rules["duplication"].get(k) for k in ("representative", "near_dup")},
         "langdetect": not args.no_langdetect,
         "ladder": {
             "N_raw": n_raw,

@@ -369,7 +369,7 @@ def figures_for_temporal(folder: Path, top: int = 6) -> list[Path]:
                               ylabel="share of postings in the window",
                               subtitle="descriptive only: with this few windows no trend can be tested"))
         vol = r["volatility_counts"]
-        order = [k for k in ("rendah", "sedang", "tinggi") if k in vol]
+        order = [k for k in ("rendah", "sedang", "tinggi", "tidak_cukup_data") if k in vol]
         made.append(hbar([f"volatility {k}" for k in order], [vol[k] for k in order],
                          f"Volatility classes: {TAG_NAME.get(tag, tag).lower()}",
                          folder / f"volatility_{tag}.png", note, xlabel="items"))

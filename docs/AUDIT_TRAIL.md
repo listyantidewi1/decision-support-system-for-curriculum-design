@@ -10,12 +10,11 @@ beside it and do not take the statement on trust.
   half done by the researcher's report of 2026-12-16). Every number so far comes from a
   development, rehearsal or engineering run.
 - The independent audit of 2026-12-16 (by a Gemini model) was checked against the code. Most of
-  the points put to the researcher were fixed. **Others were confirmed and are still open.** The
-  experiment log entry of 2026-12-16 (EXP-080) did not name those; section 3 does.
-- The most important open ones: the span verifier accepts part of a word, the E5 example search
-  does not enforce the training split, the E6 router's triggers fire too widely, the ladder
-  removes duplicates before it checks eligibility, and the hold-back guard stops withholding for
-  every reader after its one opening.
+  the points put to the researcher were fixed that day (EXP-080). The others, which that entry did
+  not name, were listed here as open and were repaired on 2026-12-17 (EXP-083, section 3.3).
+- Four matters stay open (section 3.4). The main one: **no rule has been validated against
+  people**, because the gold standard is not finished. The assistant that made the faults also
+  made and tested the repairs; nobody else has reviewed them yet.
 
 ## 1. Where the evidence is
 
@@ -117,33 +116,48 @@ Run v19 and profile draft 14, which the dashboards show, were made **before** th
 | An extra completeness check in the main gate | Assistant: it would change a registered rule |
 | Count unusable model answers as wrong in the audit accuracy | Assistant: they are never applied; their number is shown beside the accuracy. An auditor may disagree, because the accuracy then covers only usable answers |
 
-### 3.3 Confirmed and still open
+### 3.3 Fixed on 2026-12-17 (EXP-083), at the researcher's word "fix all the open findings"
 
-None of these has been corrected. "Before" says when it must be settled.
+Until that day these were listed here as confirmed and open. Each repair is a general rule with a
+switch that gives the old reading back, and a test. **No finished run, published draft or number
+in the log was changed**; the repairs act from the next run on.
 
-| Finding | What the code does | Before |
+| Finding | What stands now | Measured effect |
 |---|---|---|
-| C6. Span verifier | `labeling/verify.py` finds "Java" inside "JavaScript" and "Go" inside "Google". An answer whose spans are all rejected still has the status VALID | silver labels, E4–E6 |
-| A3. E5 example search | `Retriever` in `fivetag/llm.py` refuses rows marked `test` only. Development or unmarked rows pass; there is no minimum similarity; only the identical sentence is excluded | E5 benchmark |
-| C7. E6 router | The confidence band contains the rule extractor's fixed values; any unknown capitalised word and any "/" triggers the model. The answer is checked for matching text but not by `labeling.verify`. The thresholds are starting values, to be fixed on the development split | E6 benchmark |
-| B5. Corpus ladder | Near-duplicate search runs only on records that pass the domain rule, yet feeds the count of unique records. Duplicates go before content, language and source exclusion, so both copies can be lost. Matches are not confirmed by an exact comparison | the confirmatory corpus count |
-| A2, second half. Hold-back | After the one opening in July 2027, ordinary development reads are no longer withheld, and no warning is given | July 2027 |
-| B4, remainder | A strong title overrides the non-job filter: "Free Software Developer Bootcamp" and "Kursus Web Developer Gratis" are still accepted | the next pool |
-| C8, remainder | P3's cost leaves out answers already paid for in P2, so the costs cannot be compared. The text report still counts only "kandidat tinjauan". The P1–P3 runner keeps spans whose model answer was unusable and does not send them to a person. "Mengurangi" can be proposed on a very small decline | P1–P3 |
-| D9, remainder | Matching short English phrases to long Indonesian regulation text is weak: 10 of 972 confident. KKNI decides nothing in the chain, but the level shown should not be relied on | expert review |
-| D10. Cohesion | After rare phrases are attached and after the split by level, cohesion is not measured again; after a merge it is a weighted mean. The draft priority score reads it | registering the priority score |
-| D11. Time analysis | Volatility uses the population standard deviation, and an item seen in one window can read "rendah". The advice to recommend at a broader level (`recommend_at`) is computed but reaches no later step. `load_prior` does not look at whether a person checked the row | any trend claim |
-| D12. Formulation switches | The second reading of "too general" and the carry-over of old entries pass only one of the rule switches. The normal settings are unaffected; an ablation that turns another switch off is not a clean one | any ablation of these rules |
-| D12. Priority score | In the demand form the weight of prevalence is not used, and with all other weights at zero the other components still count. The score is a draft and orders nothing | registering the priority score |
-| Sentence filter | A line such as "Job Type: Full-time" at the top of a posting without other headers puts all later sentences in the "admin" zone, which is dropped. Word weights are fitted on all sentences before the held-out split. The filter is unvalidated | the next full run |
-| `train_720` | The size-matched training part removes groups with one sentence first | the cross-country benchmark |
-| E4 against E5 | The raw reading strips code fences; the strict verifier rejects them | E4/E5 benchmark |
-| D1/D2 | Both read the same dictionary, so their agreement is not independent evidence. One lookup table is built from an unordered set. Initials of dictionary terms count as technology or knowledge anchors | D1–D3 benchmark |
-| Label alignment | `labeling/align.py` merges overlapping spans without looking at the label. How often that makes a false conflict was not measured | silver labels |
-| Intervals | Agreement intervals still resample sentences. The posting-group check exists only where section 3a of the registration names it | reporting |
-| Audit part 5 | Own small fixes of the audit that were not taken over: Indonesian passive verbs in the coverage match, and the curriculum page's use of the written Indonesian statements, its sorting and its caching | the next profile |
+| C6. Span verifier accepted part of a word; an answer that lost every span counted as valid | A span must be whole words; such an answer is no longer counted as a valid empty one (`labeling` 0.2.0) | On 14 stored runs (2,493 answers): no half-word span had ever been returned; 32 answers had lost every span |
+| A3. E5 example search | Examples come from rows marked `train` only, unless a stand-in pool is named. A least similarity, no near copy, none of the same posting group (`retriever-v2`) | On 209 development sentences: 7% have a fourth example under the least similarity; 2 had a near copy |
+| C7. E6 router | The rule extractor's fixed values are not read as confidence; a compound is one mention; a capitalised word needs context; the model's answer goes through `labeling.verify` (`router-v2`) | On 3,000 sentences: 40.5% sent to the model, was 67.6%. The thresholds are still starting values |
+| B5. Corpus ladder | Duplicates are searched among all unique records, a match is confirmed by its exact similarity, and of a set of copies one that passes the other rules is kept (`governance` 1.2.0) | On the same 311,412 records: unique 177,506 to 172,040; eligible 89,619 to 90,259; Indonesia 6,376 to 6,395 |
+| A2, second half. Hold-back | After the opening in July 2027, development reads stay withheld until a second, logged step releases the window; every report then carries a warning. Dated amendment in `PREREG_temporal_holdback.md` | none yet: the window has not begun |
+| B4, remainder | A title that offers training or a free course is decided by its description (`tabel-3.9-v1.2`). The audit's own list would have removed real jobs, for example an engineer for an anti-scam product | Of 234,327 distinct records, 80 have such a word and 8 had been kept by the title alone |
+| C8, remainder | Each pipeline also reports what it would cost alone, whoever paid first. An unusable answer sends the conflict to a person. The text counts the working list. "Mengurangi" needs a decline the time analysis itself calls a decline (`delta-v3`) | On run v20, 22 competencies fall in every window, before and after |
+| D10. Cohesion | Every competency gets the figure of its own phrases (`evidence.cohesion_own`); the draft score reads that one | On run v20 the two figures rank the competencies quite differently (Spearman 0.39, 846 competencies): the finding was right |
+| D11. Time analysis | Sample standard deviation; one window gives "tidak cukup data"; only rows a person has checked are read as prior; the advice to recommend at a broader level is written beside each tool and shown on the page (`temporal-v3`) | On run v20: "tinggi" 216 competencies, was 187; 4 of 169 tools are recommended at their group |
+| D12. Formulation switches | One place gives all six switches to every reading | none at the normal settings |
+| D12. Priority score | With all other weights at zero the score is demand alone; the text says that demand is the anchor and its weight is not read | none: the score orders nothing |
+| Sentence filter | A "Job Type: Full-time" line labels only itself. Words are weighted on the training postings only when agreement is reported (`zoning-v3`) | 436,884 of 662,248 sentences kept, was 429,890. Agreement with the headers was 0.830 with the leak, 0.821 without it, and is 0.829 with the new rule |
+| `train_720` | Groups are removed at random whatever their size | no such file had been made from real labels |
+| E4 against E5 | Both accept a code fence; strict validity is reported beside it | no benchmark has been run |
+| D1/D2 | Word lists in a fixed order; initials need three letters; agreements that rest on the same dictionary entry are counted apart (`typing-v2`) | D1 and D2 still share the dictionary: their agreement is not independent evidence |
+| Label alignment | Spans with the same label are paired first | Conflicts in the stored runs 105 to 96, accepted spans 1,080 to 1,083; all of it came from the whole-word rule, none from the pairing |
+| Audit part 5 | Indonesian passive verbs are read; the curriculum page compares the written Indonesian statements, follows the chosen order and loads its model once | The passives change nothing in today's references: none of their parts states a capability only in the passive |
 
-### 3.4 Not examined
+**Found while repairing, not by the audit:** the rule that keeps the skill list at the start of a
+line when an employer text was merged to its end had been written and tested for `zoning-v2`, but
+the chain never called it (869 such lines in the pool of run v20). It does now.
+
+`--zoning-v2` gives the old sentence filter back, for reproducing the runs up to v20.
+
+### 3.4 Still open
+
+| Finding | Why it stays open |
+|---|---|
+| D9, remainder. KKNI | Matching short English phrases to long Indonesian regulation text is weak: 10 of 972 confident. KKNI decides nothing in the chain, but the level shown should not be relied on before the experts' review |
+| Intervals | Agreement intervals resample sentences, as registered before the data. The posting-group check exists only where section 3a of the registration names it. The pilot's 100 sentences come from 100 postings in 94 groups, so the difference should be small there |
+| No rule is validated against people | The sentence filter, the router's thresholds, the example search's two similarity values and the cuts of the time analysis are the developer's starting values. The repairs make them behave as described; only the gold standard can show that they are good |
+| Volatility | With four windows of very unequal size, part of what reads as "tinggi" is sampling noise |
+
+### 3.5 Not examined
 
 The assistant has not checked these claims and takes no position on them: the McNemar test on
 unclustered sentences; made-up "untuk ..." outcomes and tools outside the top eight in
@@ -175,7 +189,7 @@ synthetic agreement reports once stood in the real evidence folder; they are qua
 - **What the tests do not show.** Five older suites contain no runner: they print nothing and
   report success without running a test (`CLAUDE.md`, section 3). There is no automatic test
   service. Passing tests show that the code does what its author meant, not that the method is
-  valid; every open finding in 3.3 passed the tests.
+  valid; every finding of section 3.3 had passed the tests of its day.
 - **Scan of the 10,544 added lines before the push:** no keys, links, real posting ids or e-mail
   addresses.
 
@@ -183,10 +197,10 @@ To repeat a check on Windows, with the environment in `.venv-ml`:
 
 ```
 .venv-ml\Scripts\python.exe tests\test_split_seal.py      # any suite by its name
-.venv-ml\Scripts\python.exe -c "from labeling.verify import _occurrences; print(_occurrences('We use JavaScript', 'Java'))"
+.venv-ml\Scripts\python.exe -c "from labeling.verify import verify_output as v; print(v('m', 's', 'We use JavaScript', {'spans': [{'text': 'Java', 'label': 'TT'}]}).status)"
 ```
 
-The second command prints `[7]`: finding C6 is open. It should print `[]` once it is fixed.
+The second command prints `INVALID`: the half word "Java" is refused (finding C6).
 
 ## 6. The part played by AI
 
@@ -203,7 +217,8 @@ The second command prints `[7]`: finding C6 is open. It should print `[]` once i
 
 ## 7. What an auditor should ask next
 
-1. Were the findings in 3.3 settled before the step named beside each one?
+1. Do the repairs of 3.3 do what the table says? Start with the corpus ladder and the sentence
+   filter: they change the data of the next run.
 2. Was the pass mark of EXP-077 applied as written?
 3. Did any threshold in `PREREG_pilot_gate.md` change after the pilot began? It should not have.
 4. Have the promotors seen `PREREG_test_opening.md`, the amendment in

@@ -159,7 +159,12 @@ def collect() -> list[dict]:
         "labeling/consensus.py", "off until checked on gold (2026-11-18)")
     add(area, "verifier policy",
         {f.name: f.default for f in dataclasses.fields(VerifyPolicy)}, DECIDED,
-        "labeling/verify.py", "cross-label overlap allowed per guideline 6.9")
+        "labeling/verify.py", "cross-label overlap allowed per guideline 6.9. Since labelling "
+        "0.2.0 (2026-12-17, EXP-083) a span must be whole words, and an answer that lost every "
+        "span is not counted as a valid empty answer")
+    add(area, "span alignment: same label first", c["same_label_first"], DESIGN,
+        "labeling/align.py", "overlapping spans of one tag are paired before spans of "
+        "different tags (2026-12-17, EXP-083; False = 0.1)")
 
     # ---- extraction and typing
     import fivetag
@@ -211,7 +216,23 @@ def collect() -> list[dict]:
     add(area, "D2 fuzzy threshold / minimum length / cue window",
         [typing_d.FUZZY_THRESHOLD, typing_d.FUZZY_MIN_LENGTH, typing_d.CUE_WINDOW], STARTING,
         "fivetag/typing_d.py", "the proposal calls for a frozen threshold: freeze it on dev")
+    add(area, "D1/D2: shortest acronym built from the initials of a dictionary term",
+        typing_d.ACRONYM_MIN_LENGTH, STARTING, "fivetag/typing_d.py",
+        "typing-v2 (2026-12-17, EXP-083): agreements of D1 and D2 that rest on the same "
+        "dictionary entry are counted apart; they are not independent evidence")
+    import inspect
+    from fivetag import llm as _llm
+    rt = {k: p.default for k, p in inspect.signature(_llm.Retriever.__init__).parameters.items()
+          if p.default is not inspect.Parameter.empty}
+    add(area, "E5 example search", {"version": _llm.RETRIEVER_VERSION,
+                                    **{k: v for k, v in rt.items() if k != "ngram"}}, STARTING,
+        "fivetag/llm.py", "examples come from rows marked 'train' only, unless a stand-in pool "
+        "is named; a least similarity, no near copy of the sentence, none of its own posting "
+        "group (2026-12-17, EXP-083). The two similarity values are the developer's")
     r = {f.name: f.default for f in dataclasses.fields(router.RouterConfig)}
+    add(area, "E6 router readings (one switch each; all False = router-v1)", {k: r[k] for k in (
+        "fixed_scores_are_no_confidence", "compounds_are_one_mention", "names_need_context",
+        "verify_llm_answer")}, STARTING, "fivetag/router.py", "2026-12-17, EXP-083")
     add(area, "E6 router thresholds", {k: r[k] for k in (
         "uncertain_low", "uncertain_high", "disagreement_iou", "complex_min_conjunctions",
         "merge")}, STARTING, "fivetag/router.py", "to be tuned on the dev split")
@@ -333,7 +354,9 @@ def collect() -> list[dict]:
     add(area, "sentence filter: duty and requirement sentences only",
         {k: v for k, v in z.items() if k != "version"}, STARTING, "governance/zoning.py",
         "weak labels from section headers plus a classifier; not validated against people; "
-        "the cut-off 0.5 was set from the developer's reading of 64 sentences (EXP-030)")
+        "the cut-off 0.5 was set from the developer's reading of 64 sentences (EXP-030); "
+        "zoning-v3 (2026-12-17, EXP-083): a 'label: value' line heads no section "
+        "(value_line_heads_a_section; --zoning-v2 reproduces the runs up to v20)")
     add(area, "sentence filter version", zoning.ZONING_VERSION, DESIGN, "governance/zoning.py")
     add(area, "sentence filter v2: content rules for employer and admin text without a header",
         [r.name for r in zoning.CONTENT_RULES], STARTING, "governance/zoning.py",
@@ -552,7 +575,7 @@ def collect() -> list[dict]:
               "that states a capability",
         {"capability_rule": rc["capability_rule"], "rule": coverage.CAPABILITY_RULE,
          "verb_table": _verbs}, STARTING, "competency/coverage.py",
-        "capability-part-v1: a part states a capability when it holds a verb of the verb "
+        "capability-part-v2: a part states a capability when it holds a verb of the verb "
         "table with its object; only a part of the outcome can. A title or a verbless part "
         "gives at most 'tercakup sebagian' and places nothing, and the reference view counts "
         "the competencies near an element only through such a part apart. The developer's "
@@ -580,7 +603,8 @@ def collect() -> list[dict]:
     t = {f.name: f.default for f in dataclasses.fields(temporal.TemporalConfig)}
     add(area, "time analysis settings", {x: t[x] for x in t if x not in (
         "thresholds_status", "version")}, STARTING, "competency/temporal.py",
-        "the proposal requires expert validation of these")
+        "the proposal requires expert validation of these. temporal-v3 (2026-12-17, EXP-083): "
+        "sample standard deviation, no volatility from one window, only checked rows as prior")
     add(area, "time analysis version", temporal.TemporalConfig.version, DESIGN,
         "competency/temporal.py")
     add(area, "time analysis v2: the prior of the persistence weight and the direction cut",
@@ -980,7 +1004,14 @@ def collect() -> list[dict]:
         "v1.1 (2026-12-16, the researcher; EXP-080): a weak title ('Business Developer', "
         "'Quality Assurance' of another trade) is decided by its description, and letters of "
         "every script count when descriptions are compared. Used from the next rebuild of the "
-        "ladder and the pool; the pilot sample is not drawn again")
+        "ladder and the pool; the pilot sample is not drawn again. v1.2 (2026-12-17, EXP-083, "
+        "'fix all the open findings'): a title that offers training is decided by its "
+        "description, and duplicates are searched among all unique records")
+    add(area, "duplicates (Tabel 3.9)", {k: v for k, v in tab["duplication"].items()
+                                         if not k.startswith("note")}, STARTING,
+        f"governance/configs/{_rules.DEFAULT_RULES}",
+        "a pair found by MinHash is confirmed by its exact Jaccard similarity; of a set of "
+        "copies the one that passes the other rules is kept")
     add(area, "a title that is weak on its own", tab["domain"]["weak_title_patterns"], STARTING,
         f"governance/configs/{_rules.DEFAULT_RULES}")
     area = "Source exclusions"

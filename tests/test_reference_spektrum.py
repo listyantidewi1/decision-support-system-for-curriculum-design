@@ -210,7 +210,7 @@ def test_segments_v2_cuts_before_a_clause_a_verb_opens_and_never_inside_a_verb_l
 
 
 def test_a_part_states_a_capability_only_with_a_verb_and_its_object():
-    """capability-part-v1: a title names a topic and states no capability."""
+    """capability-part-v2: a title names a topic and states no capability."""
     from competency.coverage import capability_flag, states_capability
     for text in ("menganalisis perangkat keras komputer;", "serta menyusun dan memecahkan "
                  "masalah dasar", "Design database schemas"):
@@ -220,6 +220,12 @@ def test_a_part_states_a_capability_only_with_a_verb_and_its_object():
                  "Merancang, mengembangkan,", ""):
         assert not states_capability(text), text
     assert capability_flag({"text": "Menerapkan basis data", "title": True}) is False
+    # the Indonesian passive of a verb of the table, its object before or after it (v2)
+    for text in ("Perangkat lunak dikembangkan sesuai kebutuhan", "Disusun rencana pengujian",
+                 "Basis data dirancang"):
+        assert states_capability(text) and not states_capability(text, passives=False), text
+    for text in ("Dikembangkan", "Dinamika kelompok", "Distribusi perangkat"):
+        assert not states_capability(text), text
     assert capability_flag({"text": "Menerapkan basis data"}) is True
     assert capability_flag({"text": "anything", "capability": True}) is True
     # every outcome part of the tracked reference states one; no title does

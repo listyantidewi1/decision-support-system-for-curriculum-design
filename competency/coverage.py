@@ -66,6 +66,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -84,7 +85,7 @@ MATCH_ELEMENT, MATCH_SENTENCE = "element", "sentence"
 MATCH_MODES = (MATCH_ELEMENT, MATCH_SENTENCE)
 # which text of a competency was compared
 USED_RULE, USED_FORMULATED = "pernyataan aturan dan frasa lowongan", "rumusan Indonesia"
-CAPABILITY_RULE = "capability-part-v1"
+CAPABILITY_RULE = "capability-part-v2"     # v2 (2026-12-17): Indonesian di- passives
 UPDATE_FROM_WORKING_LIST, UPDATE_FROM_CANDIDATE = "working_list", STATUS_CANDIDATE
 UPDATE_INPUT_RULES = (UPDATE_FROM_WORKING_LIST, UPDATE_FROM_CANDIDATE)
 
@@ -131,12 +132,41 @@ _FUNCTION_WORDS = frozenset({
 _TOKEN = re.compile(r"[a-z][a-z\-]*")
 
 
-def states_capability(text: str) -> bool:
-    """(capability-part-v1) Does this part of a reference text state a capability? It does
+@lru_cache(maxsize=1)
+def _passives() -> frozenset:
+    """The di- forms of the Indonesian me- verbs of the verb table (mengembangkan ->
+    dikembangkan, menyusun -> disusun, menulis -> ditulis). The prefix hides the first
+    letter of some roots, so every root the rules of the prefix allow is listed; a form no
+    text uses does no harm."""
+    from .statement import VERB_INFO
+    out = set()
+    for v in VERB_INFO:
+        if not v.startswith("me") or " " in v:
+            continue
+        roots = {v[2:]}                                        # melatih -> latih
+        if v.startswith("meng"):
+            roots |= {v[4:], "k" + v[4:]}                       # menguji, mengembangkan
+        if v.startswith("menge"):
+            roots.add(v[5:])                                    # mengecek -> cek
+        if v.startswith("meny"):
+            roots.add("s" + v[4:])                              # menyusun -> susun
+        if v.startswith("men"):
+            roots |= {v[3:], "t" + v[3:]}                       # mendesain, menulis
+        if v.startswith("mem"):
+            roots |= {v[3:], "p" + v[3:]}                       # membuat, memecahkan
+        out |= {"di" + r for r in roots if len(r) > 2}
+    return frozenset(out)
+
+
+def states_capability(text: str, passives: bool = True) -> bool:
+    """(capability-part-v2) Does this part of a reference text state a capability? It does
     when it holds a verb of the verb table (`competency/verbs/bloom_verbs_v2.tsv`, English or
     Indonesian) followed by at least one word that is neither a verb of the table nor a
     function word: the verb's object. "menganalisis perangkat keras komputer" does;
     "Pemrograman gim" (a topic label) and "Meliputi konsep ..." (a content list) do not.
+    An Indonesian passive of such a verb counts too, with its object before or after it, as
+    the passive is written ("perangkat lunak dikembangkan", "disusun rencana pengujian");
+    `passives=False` gives v1 back, which read none.
     The verb table is the one the statements are read with; it is not tuned here."""
     from .statement import VERB_INFO
     words = _TOKEN.findall(str(text).lower())
@@ -144,6 +174,11 @@ def states_capability(text: str) -> bool:
         if w in VERB_INFO and any(x not in VERB_INFO and x not in _FUNCTION_WORDS
                                   for x in words[i + 1:]):
             return True
+    if passives:
+        forms = _passives()
+        hits = [w for w in words if w in forms]
+        return bool(hits) and any(x not in VERB_INFO and x not in _FUNCTION_WORDS
+                                  and x not in forms for x in words)
     return False
 
 

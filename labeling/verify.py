@@ -59,10 +59,23 @@ class VerifyPolicy:
         Off: a response wrapped in ```json ... ``` is INVALID JSON, which is
         what a strict JSON-validity rate should count. On: strip one fence and
         record the repair.
+    whole_words
+        On (since 0.2.0): a span may not begin or end inside a word. "Java" in
+        "JavaScript" is rejected as INVALID_PARTIAL_WORD, and a claimed text is
+        searched for as whole words only, so "Go" beside "Google" is found once.
+        The span is never widened to the word: that would be our answer. Off:
+        the reading up to 0.1.0.
+    reject_empty_after_rejection
+        On (since 0.2.0): an answer that proposed spans and lost every one of
+        them is UNSUPPORTED (or INVALID), not VALID. It is not a clean "nothing
+        here", and counting it as a valid answer inflated the number of valid
+        answers behind a sentence. Off: the reading up to 0.1.0.
     """
     overlap: str = "allow_cross_label"
     reanchor_on_offset_mismatch: bool = False
     strip_code_fence: bool = False
+    whole_words: bool = True
+    reject_empty_after_rejection: bool = True
 
     def __post_init__(self):
         if self.overlap not in OVERLAP_POLICIES:
@@ -92,6 +105,16 @@ def _occurrences(text: str, needle: str) -> list[int]:
     return out
 
 
+def _cuts_a_word(text: str, start: int, end: int) -> bool:
+    """True when [start, end) begins or ends inside a word. A letter followed by
+    "+" or "#" is inside a name too: "C" in "C++" or "C#" is another language."""
+    if start > 0 and text[start].isalnum() and text[start - 1].isalnum():
+        return True
+    if end >= len(text) or not text[end - 1].isalnum():
+        return False
+    return text[end].isalnum() or (text[end - 1].isalpha() and text[end] in "+#")
+
+
 def _first_present(item: dict, *keys):
     for k in keys:
         if k in item:
@@ -99,7 +122,7 @@ def _first_present(item: dict, *keys):
     return False, None
 
 
-def _anchor_by_text(sentence: str, claimed, item: dict):
+def _anchor_by_text(sentence: str, claimed, item: dict, whole_words: bool = False):
     """(start, end, anchor) or a Rejection, locating `claimed` in the sentence."""
     if not isinstance(claimed, str) or not claimed:
         return Rejection("INVALID_ITEM", INVALID, "span",
@@ -109,6 +132,14 @@ def _anchor_by_text(sentence: str, claimed, item: dict):
         return Rejection("UNSUPPORTED_TEXT_NOT_FOUND", UNSUPPORTED, "span",
                          "the claimed text does not occur in the source sentence",
                          _short(item))
+    if whole_words:
+        # trimmed first: edge punctuation in the claim does not make a word whole
+        whole = [i for i in occ
+                 if not _cuts_a_word(sentence, *_trimmed(sentence, i, i + len(claimed)))]
+        if not whole:
+            return Rejection("INVALID_PARTIAL_WORD", INVALID, "span",
+                             "the claimed text occurs only inside a longer word", _short(item))
+        occ = whole
     if len(occ) == 1:
         return occ[0], occ[0] + len(claimed), "text_unique"
     _, k = _first_present(item, "occurrence")
@@ -117,6 +148,12 @@ def _anchor_by_text(sentence: str, claimed, item: dict):
     return Rejection("UNSUPPORTED_AMBIGUOUS_TEXT", UNSUPPORTED, "span",
                      f"the claimed text occurs {len(occ)} times and no valid "
                      f"1-based 'occurrence' was given", _short(item))
+
+
+def _trimmed(sentence: str, start: int, end: int) -> tuple[int, int]:
+    """The trimmed offsets, or the given ones when nothing is left."""
+    ts, te = _trim_offsets(sentence, start, end)
+    return (ts, te) if ts < te else (start, end)
 
 
 def _verify_item(sentence: str, item, policy: VerifyPolicy, repairs: list[str]):
@@ -150,7 +187,7 @@ def _verify_item(sentence: str, item, policy: VerifyPolicy, repairs: list[str]):
                     "UNSUPPORTED_OFFSET_MISMATCH", UNSUPPORTED, "span",
                     f"the text at [{start}, {end}) is {sentence[start:end]!r}, not the "
                     f"claimed {claimed!r}", _short(item))
-            got = _anchor_by_text(sentence, claimed, item)
+            got = _anchor_by_text(sentence, claimed, item, policy.whole_words)
             if isinstance(got, Rejection):
                 return got
             start, end, _ = got
@@ -159,7 +196,7 @@ def _verify_item(sentence: str, item, policy: VerifyPolicy, repairs: list[str]):
         else:
             anchor = "offsets_and_text" if isinstance(claimed, str) else "offsets_only"
     else:
-        got = _anchor_by_text(sentence, claimed, item)
+        got = _anchor_by_text(sentence, claimed, item, policy.whole_words)
         if isinstance(got, Rejection):
             return got
         start, end, anchor = got
@@ -172,6 +209,9 @@ def _verify_item(sentence: str, item, policy: VerifyPolicy, repairs: list[str]):
         return Rejection("INVALID_EMPTY_SPAN", INVALID, "span",
                          "nothing is left of the span after trimming edge "
                          "whitespace and punctuation", _short(item))
+    if policy.whole_words and _cuts_a_word(sentence, ts, te):
+        return Rejection("INVALID_PARTIAL_WORD", INVALID, "span",
+                         "the span begins or ends inside a word", _short(item))
     return VerifiedSpan(ts, te, label, sentence[ts:te], anchor, tuple(flags))
 
 
@@ -289,6 +329,9 @@ def verify_output(model: str, sentence_id: str, sentence: str, raw,
 
     out.spans, more = _resolve_within_output(candidates, policy)
     out.rejections.extend(more)
+    lost = [r for r in out.rejections if r.level == "span" and r.blocks_none]
+    if policy.reject_empty_after_rejection and not out.spans and lost:
+        out.status = (UNSUPPORTED if any(r.category == UNSUPPORTED for r in lost) else INVALID)
     return out
 
 
@@ -333,6 +376,10 @@ def summarise_verification(outputs: list[VerifiedOutput]) -> dict:
             "span_invalid": rate(sum(1 for r in span_rej if r.category == INVALID),
                                  n_proposed),
             "n_responses_repaired": sum(1 for o in outs if o.repairs),
+            # proposed something, and nothing of it survived
+            "n_responses_all_rejected": sum(
+                1 for o in outs if not o.spans
+                and any(r.level == "span" and r.blocks_none for r in o.rejections)),
             "rejection_codes": dict(sorted(codes.items())),
         }
     return report

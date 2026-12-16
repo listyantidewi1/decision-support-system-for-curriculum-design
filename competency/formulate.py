@@ -371,6 +371,19 @@ def _too_general_written(statement: str, used: Sequence, bare: bool = True,
     return f"terlalu_umum: objeknya umum ('{' '.join(obj)}')"
 
 
+def general_switches(cfg: FormulateConfig) -> dict:
+    """The readings of the 'terlalu_umum' mark as the configuration sets them. One place, so
+    that a statement is read in the same way before it is written, after it is written, and
+    when it is carried over from an earlier run (until 2026-12-17 the last two passed `bare`
+    only, so a switch that was off stayed on there)."""
+    return {"bare": cfg.bare_activity_too_general,
+            "domain": cfg.domain_names_an_empty_object,
+            "participation": cfg.participation_verb_names_no_work,
+            "application": cfg.application_verb_needs_an_object,
+            "placeholder": cfg.placeholder_noun_is_always_general,
+            "bare_kind": cfg.bare_kind_of_product_is_general}
+
+
 def too_general(c: dict, chosen: Sequence[dict] = (), used: Sequence | None = None,
                 statement: str | None = None, bare: bool = True,
                 domain: bool = True, participation: bool = True, application: bool = True,
@@ -2385,7 +2398,7 @@ def carry_entry(old: dict, c: dict, prof: dict, chosen: Sequence[dict], rows: Se
         r["tanda_asal"] = marks_origin or ("bukti_ini" if own_marks else "bukti_lain")
     general = too_general(c, chosen, used=[q["id"] for q in used] if r.get("accepted") else None,
                           statement=r.get("pernyataan") if r.get("accepted") else None,
-                          bare=cfg.bare_activity_too_general)
+                          **general_switches(cfg))
     repeated = repeated_sentences(rows, cfg)
     r["flags"] = (([general] if general else []) + ([repeated] if repeated else [])
                   + mark_flags(r.get("tanda")))
@@ -2883,12 +2896,7 @@ def formulate_one(c: dict, rows: Sequence[dict], index: SkkniIndex,
     chosen = choose_qualifiers(prof, cfg)
     cands = index.nearest(competency_text(prof), cfg.n_candidates)
     flags = []
-    general = too_general(c, chosen, bare=cfg.bare_activity_too_general,
-                          domain=cfg.domain_names_an_empty_object,
-                          participation=cfg.participation_verb_names_no_work,
-                          application=cfg.application_verb_needs_an_object,
-                          placeholder=cfg.placeholder_noun_is_always_general,
-                          bare_kind=cfg.bare_kind_of_product_is_general)
+    general = too_general(c, chosen, **general_switches(cfg))
     if general:
         flags.append(general)
     repeated = repeated_sentences(rows, cfg)
@@ -2945,7 +2953,7 @@ def formulate_one(c: dict, rows: Sequence[dict], index: SkkniIndex,
             # the too-general mark, read again now that the statement says which
             # qualifiers it uses
             general = too_general(c, chosen, used=a.get("kualifikasi_dipakai") or [],
-                                  statement=w["pernyataan"], bare=cfg.bare_activity_too_general)
+                                  statement=w["pernyataan"], **general_switches(cfg))
             flags = ([general] if general else []) + [f for f in flags
                                                       if not f.startswith("terlalu_umum")]
             return {"competency_id": c["competency_id"], "version": FORMULATE_VERSION,

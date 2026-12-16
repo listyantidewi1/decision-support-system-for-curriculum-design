@@ -184,7 +184,7 @@ def test_four_statuses_are_proposed_against_the_cp_and_never_validated():
     assert "rujukan belum diperiksa" not in out["notice"]
     assert out["scope"]["n_units"] == 4 and out["config"]["konsentrasi_scope"] == list(SCOPE)
     assert out["coverage_version"] == "coverage-v2" and out["version"] == RC.VERSION
-    assert out["capability_rule"] == "capability-part-v1" and out["verb_table_version"]
+    assert out["capability_rule"] == "capability-part-v2" and out["verb_table_version"]
     unv = RC.compute(_comps(), _reference(False), CFG, embedder=_TopicEmbedder())
     assert unv["reference"]["label"] == "rujukan belum diperiksa peneliti"
     assert "rujukan belum diperiksa peneliti" in unv["notice"]

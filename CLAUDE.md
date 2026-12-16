@@ -156,7 +156,7 @@ Current, passing, and the part of the repo you can trust:
 
 | Suite | Tests | Venv |
 |---|---|---|
-| `test_split` | 44 | `.venv-ml` |
+| `test_split` | 45 | `.venv-ml` |
 | `test_split_assert` | 42 | `.venv-ml` |
 | `test_split_manifest` | 31 | `.venv-ml` |
 | `test_split_groups` | 28 | `.venv-ml` |
@@ -167,19 +167,19 @@ Current, passing, and the part of the repo you can trust:
 | `test_iaa_provenance` | 8 | `.venv-ml` |
 | `test_spans` | 13 | `.venv-ml` |
 | `test_metrics` | 25 | `.venv-ml` |
-| `test_labeling` | 48 | `.venv-ml` |
+| `test_labeling` | 51 | `.venv-ml` |
 | `test_labeling_run` | 18 | `.venv-ml` |
 | `test_labeling_conformance` | 28 | `.venv-ml` |
 | `test_gold_standard_pipeline` | 11 | `.venv-ml` |
 | `test_after_annotation` | 20 | `.venv-ml` |
 | `test_gold_to_models` | 10 | `.venv-ml` |
-| `test_fivetag` | 90 | `.venv-ml` |
+| `test_fivetag` | 93 | `.venv-ml` |
 | `test_batch` | 14 | `.venv-ml` |
-| `test_rules_v1_1` | 6 | `.venv-ml` |
+| `test_rules_v1_1` | 8 | `.venv-ml` |
 | `test_statement_rating` | 15 | `.venv-ml` |
-| `test_competency` | 91 | `.venv-ml` |
-| `test_zoning` | 20 | `.venv-ml` |
-| `test_formulate` | 49 | `.venv-ml` |
+| `test_competency` | 95 | `.venv-ml` |
+| `test_zoning` | 21 | `.venv-ml` |
+| `test_formulate` | 50 | `.venv-ml` |
 | `test_skkni` | 27 | `.venv-ml` |
 | `test_robustness` | 7 | `.venv-ml` |
 | `test_stability` | 17 | `.venv-ml` |
@@ -200,7 +200,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_leak_check` | 11 | `.venv-ml` |
 | `test_enlargement` | 15 | `.venv-ml` |
 | `test_main_gate` | 19 | `.venv-ml` |
-| `test_holdback` | 14 | `.venv-ml` |
+| `test_holdback` | 15 | `.venv-ml` |
 | `test_future` | 39 | `.venv-ml` |
 | `test_reference_spektrum` | 11 | `.venv-ml` |
 | `test_reference_coverage` | 16 | `.venv-ml` |
@@ -509,7 +509,7 @@ contribution is the FRAMEWORK (postings in, weighted competency recommendations
 out); the dashboard exists to show that it works. So a repair must be a named,
 versioned, bilingual rule with a configuration switch, registered parameters,
 tests, and its effect in the run report (EXP-040). What stands now:
-`zoning-v2` drops employer and admin text that has no header above it (eleven
+`zoning-v2` (now v3) drops employer and admin text that has no header above it (eleven
 content rules); `grouping-v2.4` reads the one work each phrase names, marks and
 cuts catch-all families, merges families that are the same work (Android + iOS
 become mobile; her decision), and gives a phrase that names only a general noun
@@ -694,6 +694,20 @@ description; v1.0 stays on disk and the pilot sample is never redrawn for it.
 `test-opening-v1` (`PREREG_test_opening.md`, `seal.declare_opening`): the sealed test is opened
 once, for the selected configuration and the comparators declared beforehand. Run v19 and draft
 14 were made before these. The pilot is under way since about then: its gate is frozen.
+
+**The audit findings that were still open were repaired on 2026-12-17, at her word (EXP-083;
+`docs/AUDIT_TRAIL.md` section 3.3).** New readings, each with a switch that gives the old one back:
+`labeling` 0.2.0 (a span is whole words), `retriever-v2` (examples from `train` rows only, unless
+`stand_in=` names another pool), `router-v2`, `typing-v2`, `tabel-3.9-v1.2` and governance 1.2.0
+(a duplicate is confirmed by exact similarity; of a set of copies an eligible one is kept),
+`zoning-v3` (a "Job Type: Full-time" line heads no section), `temporal-v3`, `delta-v3`,
+`capability-part-v2`. Runs up to v20 were made before them: `--zoning-v2` gives their sentence
+filter back, and no difference between v20 and a later run may be read as an effect of one
+setting. The zone filter calls `zoning.filter_evidence` since then; do not go back to reading
+`keep` alone. `evidence.cohesion` is the FAMILY's first-stage figure; a competency's own is
+`evidence.cohesion_own`. After the opening of July 2027 the hold-back guard keeps withholding
+until `holdback release --reason --by`, which is her step. None of these rules is validated
+against people.
 
 **Paid calls can go through OpenRouter's batch service at about half the price**
 (`labeling/batch.py`, `--batch`; EXP-079; she prefers it where nobody waits). Never delete

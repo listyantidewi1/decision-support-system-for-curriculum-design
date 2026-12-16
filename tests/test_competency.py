@@ -1293,6 +1293,66 @@ def test_share_slope_volatility_and_direction():
     assert "cannot tell" in r["trend_test_note"]
 
 
+def test_one_window_has_no_volatility_and_the_deviation_is_that_of_a_sample():
+    months = _months()
+    r = T.analyse({"jumpy": _item([0.05, 0.40, 0.05, 0.40])}, months)
+    old = T.analyse({"jumpy": _item([0.05, 0.40, 0.05, 0.40])}, months,
+                    T.TemporalConfig(volatility_sd="population"))
+    a, b = r["items"][0]["cv"], old["items"][0]["cv"]
+    assert abs(a / b - (4 / 3) ** 0.5) < 1e-9                  # n - 1 = 3 against n = 4
+    one = T.analyse({"a": _item([0.3], 300)}, _months(windows=1))
+    assert one["items"][0]["volatility"] == "tidak_cukup_data"
+    assert one["items"][0]["recommend_at"]["level"] == "specific"
+    try:
+        T.TemporalConfig(volatility_sd="other")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an unknown deviation was accepted")
+
+
+def test_a_volatile_tool_beside_a_competency_is_recommended_at_its_group():
+    comps = [{"evidence": {"technologies": [{"text": "Flutter", "n_postings": 9},
+                                            {"text": "SQL", "n_postings": 9},
+                                            {"text": "Rareish", "n_postings": 2}]}}]
+    postings = {"flutter": _item([0.05, 0.40, 0.05, 0.40]), "sql": _item([0.3, 0.3, 0.3, 0.3]),
+                "rareish": {"p0_0"}}
+    r = T.ladder_technologies(comps, postings, _months(), str.lower,
+                              parent={"flutter": ("0613", "mobile frameworks")})
+    flutter, sql, rare = comps[0]["evidence"]["technologies"]
+    assert flutter["recommend_at"]["level"] == "parent"
+    assert flutter["recommend_at"]["node"] == "mobile frameworks"
+    assert flutter["recommend_at"]["example"] == "Flutter"
+    assert sql["recommend_at"]["level"] == "specific" and "recommend_at" not in rare
+    assert r["n_analysed"] == 2 and r["n_technologies_recommended_at_parent"] == 1
+
+
+def test_a_run_with_dates_writes_the_ladder_on_its_tools():
+    """The whole path, not the function alone: a run given the postings' months."""
+    ev, sents = _evidence(40)
+    months = {p: 2025 * 12 + 6 * (i % 4) for i, p in enumerate(
+        sorted({s["posting_id"] for s in sents.values()}))}
+    with tempfile.TemporaryDirectory() as tmp:
+        rep = run(ev, sents, Path(tmp) / "r", evidence_source="test", mapping=False,
+                  clusterer=_key_clusterer, posting_month=months, log=lambda *_: None,
+                  temporal_cfg=T.TemporalConfig(min_postings_per_window=5, min_item_postings=5))
+        comps = json.loads((Path(tmp) / "r" / "competencies.json").read_text("utf-8"))
+    lad = rep["temporal"]["abstraction_ladder_of_technologies"]
+    assert lad["n_technologies"] >= 1 and lad["n_analysed"] >= 1
+    assert any("recommend_at" in t for c in comps for t in c["evidence"]["technologies"])
+
+
+def test_the_coherence_of_a_competency_is_that_of_its_own_phrases():
+    from competency.grouping import own_cohesion
+    vec = {"a": [1.0, 0.0], "b": [1.0, 0.0], "c": [0.0, 1.0]}
+    comps = [{"evidence": {"members": [{"text": t} for t in ts], "cohesion": 0.9}}
+             for ts in (["a", "b"], ["a", "c"], ["a"])]
+    r = own_cohesion(comps, lambda ts: [vec[t] for t in ts])
+    assert [c["evidence"]["cohesion_own"] for c in comps] == [1.0, 0.0, None]
+    assert all(c["evidence"]["cohesion"] == 0.9 for c in comps)          # the family's, kept
+    assert r["n_competencies_measured"] == 2 and r["n_with_one_phrase"] == 1
+
+
 def test_too_few_windows_is_exploratory_and_tests_nothing():
     r = T.analyse({"a": _item([0.2, 0.4], 300)}, _months(windows=2), T.TemporalConfig())
     assert r["adequacy"] == "eksploratif"
@@ -1569,6 +1629,9 @@ def test_five_delta_types_follow_the_proposal():
                    "l": DL.REVIEW_LEVEL, "u": DL.KEEP, "r": DL.REDUCE, "w": DL.KEEP}
     assert s["counts"][DL.REDUCE] == 1 and set(DL.DELTA_TYPES) <= set(s["counts"])
     assert not DL.falls_in_every_window([0.3, 0.2]) and DL.falls_in_every_window([0.3, 0.2, 0.1])
+    # (delta-v3) a fall of almost nothing is not a fall; 0 gives the reading of v2 back
+    assert not DL.falls_in_every_window([0.1000, 0.0999, 0.0998])
+    assert DL.falls_in_every_window([0.1000, 0.0999, 0.0998], min_relative_fall=0.0)
 
 
 def test_reducing_emphasis_is_capped_at_exploratory_and_weight_only_orders():
@@ -1694,6 +1757,13 @@ def test_five_pipelines_run_on_the_same_postings_and_differ_as_defined():
         # answers paid for by P2 are reused by the P3 variants: no sentence is asked twice
         assert fake.calls["extract"] <= len(sents)
         assert by["P3"]["new_cost_usd"] <= by["P2"]["new_cost_usd"]
+        # the fair comparison: what each pipeline costs on its own, whoever paid first
+        assert by["P1"]["standalone_cost_usd"] == 0
+        assert by["P3"]["standalone_cost_usd"] >= by["P3"]["new_cost_usd"]
+        if by["P3"]["extraction"]["n_sentences_sent_to_llm"]:
+            assert by["P3"]["standalone_cost_usd"] > 0
+        assert not any(k.startswith("_") for row in r["rows"]
+                       for part in ("extraction", "conflicts") for k in row.get(part, {}))
         assert all(row["n_competencies"] >= 1 for row in r["rows"])
         assert 0 < r["total_charged_usd"] <= 1.0 and r["notice"].startswith("REHEARSAL")
         assert (Path(tmp) / "e2e" / "comparison.json").is_file()
@@ -1713,6 +1783,9 @@ def test_conflicts_are_left_out_without_an_llm_and_adjudicated_with_one():
     kept, info = EE.resolve_conflicts(ev, EE.SPECS["P3"], adjudicate=lambda m: '{"label": "KN"}')
     assert [e.tag for e in kept] == ["KN"] * 3 and info["n_tag_changed"] == 3
     assert all(e.evidence_id.endswith(":KN") for e in kept)
+    # an answer nobody can read decides nothing: the conflict waits for a person
+    kept, info = EE.resolve_conflicts(ev, EE.SPECS["P3"], adjudicate=lambda m: "no idea")
+    assert kept == [] and info["n_waiting_for_a_person"] == 3 == info["n_unusable"]
     kept, info = EE.resolve_conflicts(ev, EE.SPECS["P2"])
     assert len(kept) == 3 and info == {"used": False}
 

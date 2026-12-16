@@ -1,0 +1,145 @@
+{
+  "config_version": "tabel-3.9-v1.2",
+  "source_table": "Tabel 3.9, Proposal_Disertasi_04102026_4D_final (p.107) + 3.4.1",
+  "notes": "Deterministic, versioned encoding of the inclusion/exclusion criteria. Domain membership is decided primarily on stated functions/tasks in the description, not the job title alone (per the note under Tabel 3.9). Thresholds marked 'provisional' await promotor review.",
+  "period": {
+    "window_start": "2023-11-01",
+    "window_end": "2027-12-31",
+    "note": "36-month research window anchored at M1=Oct 2026, extended through the research period; posting_date outside [window_start, acquisition date] fails the period rule. Garbage dates (1983/1990/2017) fall out here."
+  },
+  "metadata_required": [
+    "country_iso",
+    "date_posted",
+    "title",
+    "description"
+  ],
+  "language": {
+    "allowed": [
+      "id",
+      "en",
+      "ms",
+      "vi",
+      "th",
+      "de",
+      "fr",
+      "nl"
+    ],
+    "note": "Languages the pipeline can process and audit/translate responsibly (multilingual encoder + translator). Others are reported, not silently dropped."
+  },
+  "domain": {
+    "min_desc_signals_general": 2,
+    "min_desc_signals_boundary": 2,
+    "include_title_patterns": [
+      "software (develop|engineer|programmer|test|quality)",
+      "(web|mobile|app(lication)?|game|front[ -]?end|back[ -]?end|full[ -]?stack) (develop|engineer|programmer)",
+      "\\b(developer|programmer|pemrogram)\\b",
+      "\\bdevops\\b",
+      "\\bsdet\\b",
+      "qa (engineer|analyst|tester)",
+      "(quality assurance|penjamin(an)? mutu)( \\(?qa\\)?)?[ ,/-]+(automation|test|software|perangkat lunak|game|developer)|(software|automation|game|it|test) (quality assurance|penjamin(an)? mutu)",
+      "software tester|penguji perangkat lunak",
+      "pengembang (perangkat lunak|aplikasi|web|gim|game)",
+      "(java|python|php|golang|javascript|\\.net|node|react|laravel|flutter|kotlin|ios|android|wordpress|sql) (developer|engineer|programmer)",
+      "ui[ /]?ux|ux (designer|engineer)|ui (designer|engineer)",
+      "database (administrator|engineer|developer)",
+      "site reliability engineer",
+      "system analyst|analis sistem"
+    ],
+    "boundary_title_patterns": [
+      "data (engineer|scientist|analyst|engineering)|analis data",
+      "machine learning|ml engineer|ai engineer|artificial intelligence",
+      "cyber ?security|security (engineer|analyst)|keamanan (siber|informasi)",
+      "cloud (engineer|architect|developer)"
+    ],
+    "exclude_title_patterns": [
+      "it support|helpdesk|help desk|desktop support|technical support(?! engineer.*(software|develop))",
+      "network (administrator|technician)|administrator jaringan|teknisi jaringan",
+      "hardware (technician|engineer)|teknisi (komputer|hardware|perangkat keras)",
+      "data entry|operator (produksi|mesin|komputer)|admin(istrasi)? (kantor|gudang)",
+      "customer (service|support|care)|call cent(er|re)|telemarketing",
+      "sales|marketing(?! technology)|account (executive|manager)",
+      "graphic designer|desain(er)? grafis|video editor|content (writer|creator)|social media",
+      "teacher|guru|instruktur|tutor|dosen",
+      "electrical|electrician|plumb|welder|mekanik|drafter|surveyor",
+      "accountant|akuntan|finance|pajak|audit(or)?(?! trail)",
+      "\\bhrd?\\b|human resources?|recruit(er|ment)",
+      "driver|kurir|security(?! (engineer|analyst|software|application))|satpam|cleaning"
+    ],
+    "include_description_patterns": [
+      "software (development|engineering)|pengembangan (perangkat lunak|aplikasi|sistem)",
+      "(write|writing|develop|developing|build|building|maintain|maintaining) (clean |scalable |high[- ]quality )?(code|software|application|aplikasi|api)",
+      "(menulis|membangun|mengembangkan|membuat) (kode|aplikasi|sistem|perangkat lunak|api|fitur)",
+      "\\b(programming|pemrograman|coding)\\b",
+      "(?<!west )(?<!east )(?<!central )(?<!north )\\bjava\\b(?! (barat|timur|tengah|island))|\\b(python|php|javascript|typescript|golang|kotlin|swift|ruby|rust|scala)\\b|(?<!\\w)(c\\+\\+|c#)(?!\\w)",
+      "\\b(react|angular|vue|laravel|django|spring|node\\.?js|flutter|react native)\\b|(?<![\\w.])\\.net\\b|\\b(asp|vb)\\.net\\b",
+      "(?<!kereta )(?<!pemadam )(?<!gunung )\\bapis?\\b|\\brest(ful)?[ -](api|service|web service|endpoint)s?\\b|\\brestful\\b|\\b(microservices?|backend|back[- ]end|frontend|front[- ]end|full[- ]stack)\\b",
+      "\\b(git|github|gitlab|bitbucket|ci/cd|docker|kubernetes)\\b",
+      "(unit|integration|automated|automation) test(ing|s)?|pengujian (perangkat lunak|aplikasi|otomatis)",
+      "software testing|test case|test plan|selenium|cypress|playwright|appium",
+      "\\bsql\\b|database (design|development|query)|basis data",
+      "(web|mobile|game) (development|developer|app(lication)?s?)|pengembangan (web|mobile|gim)",
+      "(code review|debugging|refactor|deployment|deploy aplikasi)",
+      "(agile|scrum|sprint|kanban)",
+      "(sdlc|software development life ?cycle|siklus hidup pengembangan)"
+    ],
+    "note": "include wins over exclude when both title groups match (function over title); boundary titles require >= min_desc_signals_boundary distinct description signals; titles matching nothing fall back to >= min_desc_signals_general distinct description signals. v1.1: a weak title (weak_title_patterns) that matches no other software pattern than the bare word 'developer' is decided like a boundary title, by the description (the note under Tabel 3.9: function over title).",
+    "weak_title_patterns": [
+      "\\b(business|sales|property|real estate|land|market|partner(ship)?s?|channel|new business|franchise|account|community|curriculum|course|training|talent|people|leadership|organi[sz]ation(al)?|product|content|information|instructional|project|brand|network|club|fundraising|programme?) developer\\b",
+      "\\bdeveloper (marketing|relations|advocate|evangelist|sales|success|support)",
+      "quality assurance|penjamin(an)? mutu"
+    ],
+    "bare_developer_pattern": "\\b(developer|programmer|pemrogram)\\b"
+  },
+  "content": {
+    "non_job_title_patterns": [
+      "\\b(bootcamp|kursus|webinar|seminar|workshop|pelatihan bersertifikat)\\b",
+      "(free|gratis) (course|training|kelas)",
+      "lowongan palsu|scam"
+    ],
+    "note": "Career articles / course promotions / non-job ads, by title. A title that also names software work ('Software Engineer, anti-scam', 'Engineer, Workshop Studio') stays a job. v1.2: not when it names a training offer (bootcamp, course, webinar, seminar): then the description decides, as for a weak title.",
+    "training_offer_title_patterns": [
+      "\\b(bootcamp|kursus|webinar|seminar|pelatihan bersertifikat)\\b",
+      "(free|gratis) (course|training|kelas)"
+    ],
+    "min_desc_signals_training_offer": 2
+  },
+  "duplication": {
+    "exact_key": "source_record_id",
+    "near_exact": "sha1 of normalized description (lowercase, alphanumeric-only, collapsed whitespace)",
+    "letters_of_every_script": true,
+    "near_dup": {
+      "method": "MinHash LSH (datasketch)",
+      "num_perm": 128,
+      "threshold": 0.85,
+      "shingle_words": 5,
+      "max_chars": 2500,
+      "scope": "all_unique_records",
+      "verify_exact_jaccard": true
+    },
+    "note": "One unique representative enters the analytic denominator; duplicate relations are preserved in the audit output, never deleted (Tabel 3.9 Duplikasi). v1.2: the representative of a set of copies is an eligible copy when there is one (then one from an unconditional platform, then the earliest), so an ineligible copy can no longer remove an eligible one; the near-duplicate search covers every unique record, not only those of the domain; a match is confirmed on the exact Jaccard similarity of the shingles.",
+    "representative": "eligible_first"
+  },
+  "conditional_platforms": {
+    "platforms": [
+      "linkedin",
+      "glassdoor"
+    ],
+    "note": "DECIDED 2026-10-29 (K5, SOURCE_AUDIT v1.2): historical linkedin/glassdoor rows ARE included in N_eligible, documented per row by platform. The ladder keeps reporting both numbers for transparency. K1 was also decided: LinkedIn stays in the acquisition design with operational guardrails."
+  },
+  "coverage_gate": {
+    "min_unique_eligible_per_country": 1000,
+    "note": "PROVISIONAL threshold for inclusion in comparative claims (proposal: 'jumlah OJP RPL yang memadai' + minimum metadata). Countries failing the gate stay in the acquisition report but out of comparative claims."
+  },
+  "changes_from": {
+    "tabel-3.9-v1.0": [
+      "C++, C# and .NET are found (\\b never matches next to +, # or a leading dot)",
+      "'java' is not read in West/East/Central Java; 'rest' only as REST API / RESTful / REST service; 'api' not in 'kereta api' or 'alat pemadam api'",
+      "'hr' is a whole word ('Three.js' contained it)",
+      "weak titles: 'business/property/product/... developer' and a quality-assurance title without a software word are decided by the description, like a boundary title; every other developer title is included as before"
+    ],
+    "tabel-3.9-v1.1": [
+      "a title that names a training offer is no longer rescued by a software word in it",
+      "duplicates: an eligible copy is kept first; the near-duplicate search covers every unique record; matches are confirmed exactly"
+    ]
+  }
+}

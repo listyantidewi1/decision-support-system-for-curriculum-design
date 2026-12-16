@@ -54,6 +54,11 @@ How, in four steps:
      sentence, but `fit` records where the tail starts (`keep_before`) and
      `filter_evidence` keeps the evidence before it
      (`ZoningConfig.cut_at_trigger`, off = drop the whole line).
+     (zoning-v3, 2026-12-17) A line such as "Job Type: Full-time" states one value and
+     heads nothing. Up to v2 it was read as an admin header, and every sentence after it,
+     duties included, was dropped until the next header. Now it labels only itself, and the
+     sentences after it belong to no section (the classifier decides), unless the next line
+     is a header (`ZoningConfig.value_line_heads_a_section=True` gives v2 back).
      There is deliberately no rule for "the same sentence in many postings":
      on run e0_pool_all_v9 most sentences repeated verbatim across postings
      that these rules keep are requirement lines shared by many employers
@@ -78,7 +83,7 @@ import re
 from collections import Counter
 from dataclasses import asdict, dataclass
 
-ZONING_VERSION = "zoning-v2"
+ZONING_VERSION = "zoning-v3"
 KEEP_ZONES = ("duty", "requirement")
 DROP_ZONES = ("company", "benefit", "admin")
 
@@ -116,6 +121,9 @@ _HEADERS: dict[str, str] = {
               r"work authori[sz]ation|disclaimer|privacy notice|cara melamar|informasi tambahan)"),
 }
 _HEADER_RE = {zone: re.compile(rf"^{pattern}$", re.IGNORECASE) for zone, pattern in _HEADERS.items()}
+# "label: value" lines: with a value after the label they are no header (zoning-v3)
+_VALUE_LINE = re.compile(r"^(?:job types?|work location|employment type|schedule|pay)\s*:\s*\S",
+                         re.IGNORECASE)
 _EDGE = " \t:;-–—*•·#>|.!\"'"
 MAX_HEADER_WORDS = 8
 
@@ -138,6 +146,9 @@ class ZoningConfig:
     cut_at_trigger: bool = True
     cut_min_prefix: int = 80
     cut_lookback: int = 60             # how far back from the trigger its segment may start
+    # zoning-v3: False = "Job Type: Full-time" labels only itself; True = v2, where it
+    # opened an admin section that dropped every sentence after it
+    value_line_heads_a_section: bool = False
     version: str = ZONING_VERSION
 
 
@@ -152,9 +163,11 @@ def header_zone(text: str) -> str | None:
     return None
 
 
-def weak_labels(posting_ids, sent_indexes, texts) -> list[str | None]:
+def weak_labels(posting_ids, sent_indexes, texts,
+                value_line_heads_a_section: bool = False) -> list[str | None]:
     """For every sentence: 'header' if it is one, else the zone of the last
-    header before it in its posting, else None. Input order does not matter."""
+    header before it in its posting, else None. Input order does not matter.
+    A "label: value" line is 'header' itself and ends the section it stands in."""
     order = sorted(range(len(texts)), key=lambda i: (posting_ids[i], sent_indexes[i]))
     out: list[str | None] = [None] * len(texts)
     current_posting, zone = None, None
@@ -163,7 +176,9 @@ def weak_labels(posting_ids, sent_indexes, texts) -> list[str | None]:
             current_posting, zone = posting_ids[i], None
         z = header_zone(texts[i])
         if z:
-            zone, out[i] = z, "header"
+            value = not value_line_heads_a_section and _VALUE_LINE.match(
+                texts[i].strip(_EDGE))
+            zone, out[i] = (None if value else z), "header"
         else:
             out[i] = zone
     return out
@@ -1180,7 +1195,7 @@ def fit(posting_ids, sent_indexes, texts, cfg: ZoningConfig | None = None) -> di
     unknown = set(cfg.disabled_rules) - set(RULE_NAMES)
     if unknown:
         raise ValueError(f"unknown content rule(s) {sorted(unknown)}; known: {RULE_NAMES}")
-    weak = weak_labels(posting_ids, sent_indexes, texts)
+    weak = weak_labels(posting_ids, sent_indexes, texts, cfg.value_line_heads_a_section)
     y = np.array([1 if w in KEEP_ZONES else 0 if w in DROP_ZONES else -1 for w in weak])
     labelled = np.where(y >= 0)[0]
     report: dict = {"zoning_version": cfg.version, "settings": asdict(cfg),
@@ -1204,11 +1219,14 @@ def fit(posting_ids, sent_indexes, texts, cfg: ZoningConfig | None = None) -> di
         held_ids = {postings[k] for k in held}
         test = np.array([i for i in labelled if posting_ids[i] in held_ids])
         train = np.array([i for i in labelled if posting_ids[i] not in held_ids])
-        x_all = vec.fit_transform(texts)
         clf = LogisticRegression(max_iter=300, C=1.0, class_weight="balanced")
-        clf.fit(x_all[train], y[train])
-        if len(test):
-            pred = clf.predict(x_all[test])
+        if len(test) and 0 < y[train].mean() < 1:
+            # the words and their weights come from the training postings only, so the
+            # figure says how the filter reads postings it has never seen (up to v2 the
+            # vocabulary had seen the held-out sentences)
+            x_train = vec.fit_transform([texts[i] for i in train])
+            clf.fit(x_train, y[train])
+            pred = clf.predict(vec.transform([texts[i] for i in test]))
             tp = int(((pred == 0) & (y[test] == 0)).sum())      # "drop" is the class that matters
             fp = int(((pred == 0) & (y[test] == 1)).sum())
             fn = int(((pred == 1) & (y[test] == 0)).sum())
@@ -1218,6 +1236,7 @@ def fit(posting_ids, sent_indexes, texts, cfg: ZoningConfig | None = None) -> di
                 "drop_precision": round(tp / (tp + fp), 4) if tp + fp else None,
                 "drop_recall": round(tp / (tp + fn), 4) if tp + fn else None,
                 "note": "agreement with the headers' own labels, not accuracy against people"}
+        x_all = vec.fit_transform(texts)
         clf.fit(x_all[labelled], y[labelled])                    # final model: all weak labels
         p_keep = clf.predict_proba(x_all)[:, 1]
         report["classifier"] = "tf-idf (1-2 words) + logistic regression"

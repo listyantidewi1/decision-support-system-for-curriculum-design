@@ -75,15 +75,25 @@ ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE = ("menambah", "memperdalam", "meninjau_
                                            "mempertahankan", "mengurangi_penekanan")
 DELTA_TYPES = (ADD, DEEPEN, REVIEW_LEVEL, KEEP, REDUCE)
 MONITOR = "pemantauan"
-DELTA_VERSION = "delta-v2"
+DELTA_VERSION = "delta-v3"     # v3 (2026-12-17): a fall of almost nothing proposes no reduction
 _RANK = STATUS_RANK
 # the statuses from which an action on a curriculum may be proposed (Tabel 3.8)
 _MAY_PROPOSE = (STATUS_CANDIDATE, STATUS_READY)
 
 
-def falls_in_every_window(shares: Sequence[float] | None, min_windows: int = 3) -> bool:
-    return bool(shares) and len(shares) >= min_windows and all(
-        b < a for a, b in zip(shares, shares[1:]))
+def falls_in_every_window(shares: Sequence[float] | None, min_windows: int = 3,
+                          min_relative_fall: float | None = None) -> bool:
+    """The share fell from every window to the next, and by enough to be called a fall: the
+    slope per window, divided by the mean share, is below -`min_relative_fall` (default: the
+    cut at which the time analysis says "turun", `TemporalConfig.direction_cut`; 0 is the
+    reading of delta-v2, under which 10.00%, 9.99%, 9.98% was a fall)."""
+    if not shares or len(shares) < min_windows or not all(
+            b < a for a, b in zip(shares, shares[1:])):
+        return False
+    from .temporal import TemporalConfig, _linregress
+    cut = TemporalConfig().direction_cut if min_relative_fall is None else min_relative_fall
+    mean = sum(shares) / len(shares)
+    return mean > 0 and _linregress(list(shares))[0] / mean < -cut
 
 
 def decide(c: dict, reference_name: str, curriculum_kkni_level: int | None = None) -> dict:

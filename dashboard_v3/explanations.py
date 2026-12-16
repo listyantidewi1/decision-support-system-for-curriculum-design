@@ -25,7 +25,7 @@ _RUN = ("Angka ini berasal dari run rekayasa pada lowongan yang terkumpul sejauh
 _WAIT = ("Selama peneliti belum menyatakan korpus valid, kompetensi yang lolos semua syarat "
          "berstatus eksploratif_menunggu_korpus (Eksploratif · memenuhi syarat lain, menunggu "
          "korpus valid); belum ada kompetensi yang berstatus kandidat tinjauan.")
-_ZONE = ("Penyaring kalimat (zoning-v2) yang membuang kalimat profil perusahaan, tunjangan, dan "
+_ZONE = ("Penyaring kalimat (zoning-v2 sampai run v20; zoning-v3 sesudahnya) yang membuang kalimat profil perusahaan, tunjangan, dan "
          "administrasi sebelum apa pun dihitung belum divalidasi; ambang pemotongnya ditetapkan "
          "pengembang dari pembacaan 64 kalimat.")
 _FUTURE = ("Relevansi masa depan adalah prior eksternal global (petunjuk dari laporan "
@@ -92,7 +92,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "depan.",
         "source": "profile.json (profile-v1). Urutan: competency.delta.priority_order (status, "
                   "lalu bobot persistensi, lalu jumlah lowongan); bobot: competency.temporal "
-                  "(temporal-v2); pangsa per kelompok negara: competency.strata (strata-v1, "
+                  "(temporal-v3; run sampai v20: temporal-v2); pangsa per kelompok negara: competency.strata (strata-v1, "
                   "by_stratum.json); KKNI dan okupasi: competency.mapping; cakupan: "
                   "competency.coverage (coverage-v2) dan competency.reference_coverage.",
         "limits": _WAIT + " Pembagian bobot 50/25/25 adalah nilai awal yang belum disepakati, "
@@ -193,7 +193,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "koreksi Benjamini-Hochberg (FDR 0,05). Volatilitas dari koefisien variasi: "
                "0,25 ke atas sedang, 0,50 ke atas tinggi. Kompetensi dengan kurang dari 20 "
                "lowongan bertanggal tidak dianalisis.",
-        "source": "competency/temporal.py (temporal-v2); tanggal tayang dibaca melalui aturan "
+        "source": "competency/temporal.py (temporal-v3; run sampai v20: temporal-v2); tanggal tayang dibaca melalui aturan "
                   "penahanan data yang terdaftar, sehingga lowongan bertanggal 2027-01-01 sampai "
                   "2027-06-30 tidak ikut dibaca; hasil disimpan pada competencies.json dan "
                   "profile.json.",
@@ -353,9 +353,12 @@ EXPLAIN: dict[str, dict[str, str]] = {
     "public.teknologi": {
         "what": "Alat dan teknologi yang paling sering muncul bersama kompetensi ini.",
         "how": "Frasa TOOL_TECHNOLOGY yang berada dalam kalimat yang sama dengan frasa "
-               "SKILL_HARD kompetensi ini, disebut sedikitnya 2 lowongan, paling banyak 8.",
-        "source": "competency/grouping.py (grouping-v2.4), blok evidence.technologies pada "
-                  "competencies.json.",
+               "SKILL_HARD kompetensi ini, disebut sedikitnya 2 lowongan, paling banyak 8. Pada "
+               "run sejak 17 Desember 2026, alat yang pangsanya naik turun tajam antarperiode "
+               "(volatilitas tinggi) disarankan pada tingkat kelompok induknya menurut ESCO, "
+               "dengan alat itu sebagai contoh (proposal 3.3.4).",
+        "source": "competency/grouping.py (grouping-v2.4) dan competency/temporal.py "
+                  "(temporal-v3), blok evidence.technologies pada competencies.json.",
         "limits": "Alat ditampilkan di samping kompetensi, tidak di dalam pernyataannya. "
                   "Pengenalan alat bergantung pada leksikon ekstraktor E0. " + _RUN,
     },
@@ -384,7 +387,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "how": "Untuk setiap jendela enam bulan yang memuat sedikitnya 200 lowongan: lowongan "
                "bertanggal yang meminta kompetensi ini dibagi semua lowongan jendela itu. Arah, "
                "volatilitas, dan uji tren di bawahnya dihitung dari deret yang sama.",
-        "source": "competency/temporal.py (temporal-v2), blok temporal pada competencies.json "
+        "source": "competency/temporal.py (temporal-v3; run sampai v20: temporal-v2), blok temporal pada competencies.json "
                   "dan profile.json.",
         "limits": "Setiap jendela adalah putaran pengumpulan dengan campuran sumber yang "
                   "berbeda; grafik ini eksploratif dan belum dapat dibaca sebagai tren pasar.",
@@ -426,17 +429,19 @@ EXPLAIN: dict[str, dict[str, str]] = {
     "public.kurikulum_grafik": {
         "what": "Jumlah rekomendasi untuk setiap usulan tindakan terhadap dokumen kurikulum "
                 "yang Anda unggah.",
-        "how": "Bagian dokumen dibandingkan dengan setiap rekomendasi dengan metode cakupan "
+        "how": "Bagian dokumen dibandingkan dengan rumusan Indonesia setiap rekomendasi (bila "
+               "belum ada, dengan pernyataan aturan dan frasa lowongannya) dengan metode cakupan "
                "yang sama (ambang 0,65 dan 0,45). Lalu, untuk kompetensi yang sudah berstatus "
                "kandidat tinjauan atau lebih: tidak tercakup = menambah; tercakup sebagian = "
                "memperdalam. Selama statusnya masih eksploratif, termasuk yang menunggu korpus "
                "dinyatakan valid, keduanya menjadi pemantauan saja (Tabel 3.8 proposal). "
                "Selanjutnya: tercakup tetapi pangsanya turun di setiap "
-               "jendela (sedikitnya tiga) = mengurangi penekanan; tercakup tetapi jenjang KKNI "
+               "jendela (sedikitnya tiga) dan turunnya cukup besar untuk disebut \"turun\" oleh "
+               "analisis waktu = mengurangi penekanan; tercakup tetapi jenjang KKNI "
                "yang yakin berbeda dari jenjang dokumen = meninjau ulang jenjang; selain itu "
                "mempertahankan.",
         "source": "competency/coverage.py (coverage-v2, sebagai rujukan tidak resmi) dan "
-                  "competency/delta.py (delta-v2), dijalankan di komputer ini; dokumen tidak "
+                  "competency/delta.py (delta-v3), dijalankan di komputer ini; dokumen tidak "
                   "disimpan.",
         "limits": "Semua tindakan adalah usulan: cakupan belum divalidasi ahli, dan mengurangi "
                   "penekanan tidak pernah melebihi status eksploratif tanpa telaah ahli. "
@@ -445,13 +450,14 @@ EXPLAIN: dict[str, dict[str, str]] = {
     "public.kurikulum_tabel": {
         "what": "Usulan tindakan untuk setiap rekomendasi terhadap dokumen kurikulum Anda, "
                 "dengan statusnya dan dasar usulan.",
-        "how": "Diurutkan menurut status efektif (status sesudah batas usulan mengurangi penekanan), "
+        "how": "Mengikuti urutan daftar yang Anda pilih. Pada urutan Prioritas: menurut status "
+               "efektif (status sesudah batas usulan mengurangi penekanan), "
                "lalu bobot persistensi, lalu jumlah lowongan. "
                "Kolom 'Bila korpus dinyatakan valid' menunjukkan usulan yang akan berlaku "
                "setelah korpus dinyatakan valid; kolom itu pratinjau, bukan usulan. "
                "Kolom dasar usulan menyebut kemiripan terbaik dan alasan aturan dalam bahasa "
                "Inggris, sebagaimana ditulis modulnya.",
-        "source": "competency/delta.py (delta-v2, priority_order) dan competency/coverage.py "
+        "source": "competency/delta.py (delta-v3, priority_order) dan competency/coverage.py "
                   "(coverage-v2).",
         "limits": "Usulan, bukan keputusan kurikulum; teks dokumen yang terbaca buruk (misalnya "
                   "PDF hasil pindaian) memberi cakupan yang keliru.",
@@ -486,7 +492,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                 "pemetaan KKNI dan okupasi, analisis waktu, dan cakupan.",
         "how": "Ditampilkan apa adanya dari bagian-bagian report.json, tanpa diolah.",
         "source": "report.json, ditulis oleh competency.pipeline (bagian contract dari "
-                  "competency.contract, temporal dari temporal-v2, coverage dari coverage-v2).",
+                  "competency.contract, temporal dari competency.temporal, coverage dari coverage-v2).",
         "limits": _RUN,
     },
     "admin.run.gambar": {
@@ -816,7 +822,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "what": "Setiap elemen Capaian Pembelajaran (CP) dalam cakupan, dengan jumlah kompetensi "
                 "yang menjangkaunya dan lowongan di belakangnya.",
         "how": "Sebuah kompetensi menjangkau elemen bila kemiripannya dengan bagian elemen itu "
-               "mencapai ambang cakupan sebagian; dengan aturan capability-part-v1, hanya "
+               "mencapai ambang cakupan sebagian; dengan aturan capability-part, hanya "
                "bagian yang menyatakan kemampuan (kata kerja beserta objeknya) yang dihitung. "
                "Satu lowongan dihitung "
                "sekali per elemen. Pangsa Indonesia dihitung terhadap lowongan Indonesia saja. "
@@ -865,7 +871,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "templat. Jendela waktu berukuran enam bulan; jendela dengan kurang dari 200 "
                "lowongan tidak dipakai untuk analisis tren.",
         "source": "competency/framework.py (framework-summary-v1) dari bagian denominators "
-                  "report.json dan jendela competency/temporal.py (temporal-v2).",
+                  "report.json dan jendela competency/temporal.py (temporal-v3; run sampai v20: temporal-v2).",
         "limits": "Korpus penelitian masih dikumpulkan setiap bulan; ini lowongan yang "
                   "terkumpul sejauh ini, dan lowongan bertanggal 2027-01-01 sampai 2027-06-30 "
                   "ditahan dari setiap pembacaan pengembangan.",
@@ -922,7 +928,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "koreksi Benjamini-Hochberg (FDR 0,05); kurang dari tiga jendela berarti "
                "eksploratif. Bobot persistensi = 0,50 × peringkat pangsa terkini + 0,25 × "
                "peringkat tren + 0,25 × bagian prior yang sama untuk semua.",
-        "source": "competency/temporal.py (temporal-v2) dan competency/smoothing.py "
+        "source": "competency/temporal.py (temporal-v3; run sampai v20: temporal-v2) dan competency/smoothing.py "
                   "(smoothing-v1); bagian temporal pada report.json.",
         "limits": "Dengan sedikit jendela, \"tidak terdeteksi\" berarti belum dapat dikatakan. "
                   "Bobotnya nilai awal dan hanya mengurutkan di dalam satu status.",

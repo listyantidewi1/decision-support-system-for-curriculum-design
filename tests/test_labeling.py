@@ -94,9 +94,53 @@ def test_ambiguous_text_is_rejected_not_guessed():
 def test_hallucinated_text_is_unsupported():
     """'keberadaan span pada teks sumber'."""
     out = _vo("m", S_TEST, [_span(S_TEST, "Kubernetes", "TT")])
-    assert not out.spans and out.status == VALID
     r = out.rejections[0]
     assert (r.code, r.category) == ("UNSUPPORTED_TEXT_NOT_FOUND", UNSUPPORTED)
+    # the only span was made up: the answer is no valid answer (labeling 0.2.0)
+    assert not out.spans and out.status == UNSUPPORTED
+    old = _vo("m", S_TEST, [_span(S_TEST, "Kubernetes", "TT")],
+              VerifyPolicy(reject_empty_after_rejection=False))
+    assert old.status == VALID
+
+
+def test_an_answer_that_lost_every_span_is_not_counted_as_valid():
+    ghost = {"text": "Kubernetes", "label": "TT"}
+    r = _decide(S_TEST, {"model-a": [ghost], "model-b": [ghost], "model-c": []})
+    assert r.sentence_status == "ABSTAIN_INSUFFICIENT_VALID_OUTPUTS" and r.n_valid_outputs == 1
+    # one good span keeps the answer valid, and an empty answer is a clean "nothing here"
+    assert _vo("m", S_TEST, [ghost, _span(S_TEST, "Jest", "TT")]).status == VALID
+    assert _vo("m", S_TEST, []).status == VALID
+    rep = summarise_verification([_vo("m", S_TEST, [ghost]), _vo("m", S_TEST, [])])["m"]
+    assert rep["n_responses_all_rejected"] == 1 and rep["json_valid"]["k"] == 2
+
+
+def test_a_span_may_not_cut_a_word():
+    s = "We use JavaScript, C++ and Google Cloud, not Go."
+    assert _codes(_vo("m", s, [_span(s, "Java", "TT")])) == ["INVALID_PARTIAL_WORD"]
+    assert _codes(_vo("m", s, [_span(s, "C", "TT")])) == ["INVALID_PARTIAL_WORD"]
+    i = s.index("JavaScript")
+    cut = {"text": "Java", "label": "TT", "start": i, "end": i + 4}
+    assert _codes(_vo("m", s, [cut])) == ["INVALID_PARTIAL_WORD"]
+    # "Go" stands once as a word, although "Google" holds it too
+    go = _vo("m", s, [_span(s, "Go", "TT")]).spans[0]
+    assert go.start == s.index("Go.") and go.anchor == "text_unique"
+    assert _vo("m", s, [_span(s, "C++", "TT")]).spans[0].text == "C++"
+    assert _vo("m", s, [_span(s, "Google Cloud,", "TT")]).spans[0].text == "Google Cloud"
+    assert _vo("m", s, [cut], VerifyPolicy(whole_words=False)).spans[0].text == "Java"
+
+
+def test_spans_with_the_same_tag_are_aligned_first():
+    """One model's TT beside another model's SH over the same words (guideline 6.9) must not
+    be taken for a disagreement when a third answer holds the same TT."""
+    s = "Configure the Kubernetes clusters daily."
+    sh = _span(s, "Kubernetes clusters daily", "SH")
+    tt = _span(s, "Kubernetes clusters", "TT")
+    tt2 = _span(s, "Configure the Kubernetes clusters", "TT")
+    outs = {"model-a": [sh], "model-b": [tt], "model-c": [tt2]}
+    new = _decide(s, outs)
+    assert any(len(c.variants) == 2 and c.label == "TT" for c in new.candidates)
+    old = _decide(s, outs, ConsensusConfig(models=M, same_label_first=False))
+    assert not any(len(c.variants) == 2 and c.label == "TT" for c in old.candidates)
 
 
 def test_case_is_not_forgiven():
@@ -253,12 +297,12 @@ def test_verifier_never_raises_and_every_kept_span_is_in_the_source():
                                                     reanchor_on_offset_mismatch=True,
                                                     strip_code_fence=True)):
             out = verify_output("m", "s1", S_TEST, raw, policy)
-            assert out.status in (VALID, INVALID)
+            assert out.status in (VALID, INVALID, UNSUPPORTED)
             for s in out.spans:
                 assert 0 <= s.start < s.end <= len(S_TEST)
                 assert S_TEST[s.start:s.end] == s.text
                 assert s.label in ("SH", "SS", "KN", "TT", "WB")
-            if out.status == INVALID:
+            if out.status != VALID:
                 assert not out.spans
 
 
@@ -419,8 +463,9 @@ def test_same_label_but_one_boundary_differs_is_majority_not_unanimous():
     """Unanimity needs the SAME boundaries, not merely aligned ones."""
     wide = _span(S_TEST, "automated testing", "SH")
     i = S_TEST.index("automated testing")
-    narrow = {"label": "SH", "start": i, "end": i + 15}          # "automated testi"
-    r = _decide(S_TEST, {"model-a": [wide], "model-b": [wide], "model-c": [narrow]})
+    narrow = {"label": "SH", "start": i + 10, "end": i + 17}     # "testing"
+    cfg = ConsensusConfig(models=M, iou_threshold=0.4)
+    r = _decide(S_TEST, {"model-a": [wide], "model-b": [wide], "model-c": [narrow]}, cfg)
     assert len(r.candidates) == 1
     c = r.candidates[0]
     assert c.status == MAJORITY and c.boundary == "exact_majority"
@@ -432,7 +477,7 @@ def test_label_agreed_but_boundaries_not_is_boundary_disagreement():
     """'boundary disagreement ... tidak akan dipaksakan untuk memperoleh label'."""
     i = S_TEST.index("automated testing")
     a = {"label": "SH", "start": i, "end": i + 17}
-    b = {"label": "SH", "start": i, "end": i + 13}               # IoU 13/17 = .76
+    b = {"label": "SH", "start": i - 3, "end": i + 17}           # "in ...": IoU 17/20
     r = _decide(S_TEST, {"model-a": [a], "model-b": [b], "model-c": []},
                 ConsensusConfig(models=M, accept_majority=True))
     c = r.candidates[0]

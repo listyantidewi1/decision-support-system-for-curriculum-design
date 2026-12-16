@@ -78,6 +78,17 @@ def _corpus(n=60):
     return pids, idx, texts
 
 
+def test_a_label_with_its_value_heads_no_section():
+    """(zoning-v3) "Job Type: Full-time" is dropped itself; the duties after it are not."""
+    texts = ["Requirements", "Build REST APIs", "Job Type: Full-time", "Design databases",
+             "Benefits", "Free lunch"]
+    ids, idx = ["p"] * 6, list(range(6))
+    assert Z.weak_labels(ids, idx, texts) == ["header", "requirement", "header", None,
+                                              "header", "benefit"]
+    assert Z.weak_labels(ids, idx, texts, value_line_heads_a_section=True) == [
+        "header", "requirement", "header", "admin", "header", "benefit"]
+
+
 def test_headers_decide_below_them_and_the_classifier_decides_where_there_is_none():
     pids, idx, texts = _corpus()
     res = Z.fit(pids, idx, texts, Z.ZoningConfig(min_df=1, drop_below=0.5))
@@ -124,7 +135,7 @@ def test_the_module_says_what_it_cannot_claim_and_stays_out_of_the_gold_standard
     src = (PROJECT_ROOT / "governance" / "zoning.py").read_text(encoding="utf-8")
     assert "not validated against people" in src.lower() or "It is not validated" in src
     assert "to_parquet" not in src and "write_text" not in src   # it decides; it writes nothing
-    assert Z.ZoningConfig().drop_below == 0.5 and Z.ZONING_VERSION == "zoning-v2"
+    assert Z.ZoningConfig().drop_below == 0.5 and Z.ZONING_VERSION == "zoning-v3"
     assert Z.ZoningConfig().content_rules is True and Z.ZoningConfig().disabled_rules == ()
     cfg = Z.ZoningConfig()
     assert cfg.cut_at_trigger is True and cfg.cut_min_prefix == 80 and cfg.cut_lookback == 60

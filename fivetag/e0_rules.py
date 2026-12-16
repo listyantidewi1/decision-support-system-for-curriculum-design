@@ -2262,6 +2262,10 @@ class E0Rules:
         return dedupe(make_pred(sentence, c.start, c.end, c.label, score=c.score,
                                 source=self.name, rule=c.rule) for c in final)
 
+    # the scores are fixed per rule, not probabilities: the router's "uncertain
+    # confidence" trigger must not read them (router-v2)
+    scores_are_confidences = False
+
     def manifest(self) -> dict:
         return {"extractor": self.name, "rules_version": RULES_VERSION,
                 "rules_switches": self.config.as_dict(),

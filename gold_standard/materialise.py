@@ -62,6 +62,10 @@ def build_rows(part: pd.DataFrame, part_name: str, gold: pd.DataFrame,
     for r in gold.itertuples(index=False):
         by_sid.setdefault(str(r.sentence_id), []).append(r)
     rows = []
+    # the posting group travels with the row: E5's example search must not show a sentence
+    # an example from the same group of near-identical postings
+    group_of = (dict(zip(part["sentence_id"].astype(str), part["group_id"].astype(str)))
+                if "group_id" in part.columns else {})
     for sid in part["sentence_id"].astype(str):
         if sid not in text_by_sid:
             raise MaterialiseError(f"no sentence text for {sid}")
@@ -78,7 +82,8 @@ def build_rows(part: pd.DataFrame, part_name: str, gold: pd.DataFrame,
         spans = sorted({(s["start"], s["end"], s["label"]) for s in spans})
         rows.append({"sentence_id": sid, "text": text, "split": part_name,
                      "spans": [{"start": a, "end": b, "label": t} for a, b, t in spans],
-                     "n_challenge_spans": challenge})
+                     "n_challenge_spans": challenge,
+                     **({"group_id": group_of[sid]} if group_of else {})})
     return rows
 
 

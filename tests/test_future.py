@@ -814,9 +814,9 @@ ITEMS = {"a": _item([0.40, 0.42, 0.44, 0.46]), "b": _item([0.30, 0.20, 0.12, 0.0
 
 def test_a_run_that_passes_no_prior_keeps_the_numbers_of_temporal_v1():
     cfg = T.TemporalConfig()
-    assert cfg.version == "temporal-v2" and cfg.direction_cut == 0.05
+    assert cfg.version == "temporal-v3" and cfg.direction_cut == 0.05
     r = T.analyse(ITEMS, _months())
-    assert r["config"]["version"] == "temporal-v2" and r["prior"].startswith("none passed")
+    assert r["config"]["version"] == "temporal-v3" and r["prior"].startswith("none passed")
     current = T._percentile_rank([x["current_share"] for x in r["items"]])
     slope = T._percentile_rank([x["relative_slope"] for x in r["items"]])
     for x, a, b in zip(r["items"], current, slope):
@@ -858,11 +858,15 @@ def test_the_direction_cut_is_a_setting_and_the_prior_file_keeps_its_source():
     assert {x["item"]: x["direction"] for x in wide["items"]}["a"] == "naik"
     # load_prior reads the versioned reference: the source is kept, only the sources that may
     # order are read, and no declining row gives an entry
-    prior = T.load_prior()
+    # (temporal-v3) a row no person has compared with its report gives nothing
+    assert set(T.load_prior()) <= set(T.load_prior(checked_only=False))
+    if not any(r.checked for r in F.load_prior_rows().values()):
+        assert T.load_prior() == {}
+    prior = T.load_prior(checked_only=False)
     assert prior["machine learning"] == (0.75, "AI, automation and data application", WEF)
     assert all(src == WEF and 0.0 < value <= 1.0 for value, _skill, src in prior.values())
     assert "data entry" not in prior and "sql" not in prior and "legacy php" not in prior
-    assert "sql" in T.load_prior(sources=("ONET_BrightOutlook_2024",))
+    assert "sql" in T.load_prior(sources=("ONET_BrightOutlook_2024",), checked_only=False)
     # the pre-approval layout can still be read, with its source and without negative priors
     old = T.load_prior(T.FUTURE_DOMAINS)
     assert old["sql"][2] == "ONET_BrightOutlook_2024" and "data entry" not in old
@@ -911,7 +915,7 @@ def test_the_three_part_persistence_weight_of_a_competency_is_reported_and_order
     assert recs["d"]["persistence"] is None                     # no time row, no weight
     block = out["persistence_with_the_prior"]
     assert block["n_with_a_time_row"] == 3 and block["n_with_a_prior"] == 2
-    assert block["n_whose_run_weight_is_reproduced"] == 3 and block["version"] == "temporal-v2"
+    assert block["n_whose_run_weight_is_reproduced"] == 3 and block["version"] == "temporal-v3"
     assert "orders nothing" in block["role"]
     # NO ORDER READS IT: putting any number there changes neither order
     listed = [dict(c, future=recs[c["competency_id"]]) for c in comps]

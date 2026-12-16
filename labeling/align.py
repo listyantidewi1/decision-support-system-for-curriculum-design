@@ -11,9 +11,13 @@ Two tiers, in that order:
   1. EXACT   spans with identical boundaries form one candidate.
   2. RELAXED candidates are merged when their boundaries overlap enough.
 
-Alignment is label-blind on purpose: it only decides which spans are "about the
-same stretch of text". Whether the models then agree on the tag is the vote in
-`consensus.py`.
+Tier 2 is label-blind in what it MAY merge: it decides which spans are "about the
+same stretch of text", and a real disagreement about the tag of that stretch must
+reach the vote in `consensus.py`. It is not label-blind in the ORDER of merging
+(since labeling 0.2.0, `same_label_first`): pairs of candidates that share a tag
+are merged before pairs that do not. The guideline lets a TT span sit inside an SH
+span, so one model's TT could otherwise be taken up by another model's SH beside
+it, and two models that agree would be reported as a conflict.
 
 Two design decisions the proposal leaves open, made here and reported in every
 output so they can be revisited on the development set:
@@ -90,7 +94,8 @@ class Candidate:
 
 
 def align(outputs: Sequence[VerifiedOutput], sentence: str,
-          iou_threshold: float = 0.5, unit: str = "char") -> list[Candidate]:
+          iou_threshold: float = 0.5, unit: str = "char",
+          same_label_first: bool = True) -> list[Candidate]:
     """Group the verified spans of all models into candidates.
 
     Deterministic: the result does not depend on the order of `outputs` or of
@@ -135,9 +140,12 @@ def align(outputs: Sequence[VerifiedOutput], sentence: str,
                 score = linkage(clusters[i], clusters[j])
                 if score is None:
                     continue
-                # highest IoU first; ties broken by position, so the outcome is
-                # a function of the spans alone
-                rank = (-score, clusters[i]._key(), clusters[j]._key())
+                # a shared tag first, then the highest IoU; ties broken by position,
+                # so the outcome is a function of the spans alone
+                shared = ({s.label for s in clusters[i].members.values()}
+                          & {s.label for s in clusters[j].members.values()})
+                rank = (0 if shared or not same_label_first else 1, -score,
+                        clusters[i]._key(), clusters[j]._key())
                 if best is None or rank < best[0]:
                     best = (rank, i, j)
         if best is None:

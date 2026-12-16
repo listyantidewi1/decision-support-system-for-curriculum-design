@@ -36,7 +36,7 @@ def _comp(cid, n, *, status=AWAIT, groups=None, grounding=1.0, cohesion=0.5, kkn
             "n_posting_groups": groups if groups is not None else n,
             "share_of_postings": n / 1000,
             "statement": {"text": f"Develop thing {cid}", "grounding": grounding},
-            "evidence": {"cohesion": cohesion,
+            "evidence": {"cohesion_own": cohesion,
                          "technologies": [{"text": t, "n_postings": 1} for t in tools]},
             "contract": {"status": status, "blockers": []},
             "kkni": {"level": kkni, "confident": True},
@@ -104,7 +104,7 @@ def test_tools_and_the_statement_words_never_change_a_score():
 
 def test_a_missing_component_is_left_out_of_that_score_and_flagged_never_the_worst():
     comps = _five()
-    comps[0]["evidence"]["cohesion"] = None
+    comps[0]["evidence"]["cohesion_own"] = None
     items = P.items_from(comps, _classes(comps), None, None, P.ClassPriorityConfig())
     scores, _ = P.score_cells(items, P.ClassPriorityConfig())
     assert scores["a"]["missing"] == ["coherence"]
@@ -112,7 +112,7 @@ def test_a_missing_component_is_left_out_of_that_score_and_flagged_never_the_wor
     assert scores["b"]["missing"] == []
     # counted as the worst value instead, "a" would score lower than it does
     worst = copy.deepcopy(comps)
-    worst[0]["evidence"]["cohesion"] = -1.0
+    worst[0]["evidence"]["cohesion_own"] = -1.0
     wi = P.items_from(worst, _classes(worst), None, None, P.ClassPriorityConfig())
     assert P.score_cells(wi, P.ClassPriorityConfig())[0]["a"]["score"] < scores["a"]["score"]
 
@@ -191,6 +191,9 @@ def test_the_demand_product_form_is_demand_times_the_mixed_mean():
     cfg = P.ClassPriorityConfig()
     assert cfg.form == "demand_product" and "demand_led" not in P.FORMS
     p = {"prevalence": 0.8, "source_support": 0.5, "coherence": 1.0}
+    only = P.ClassPriorityConfig(weights=tuple(
+        (c, 1.0 if c == "prevalence" else 0.0) for c in P.COMPONENTS))
+    assert P._score(p, only, "demand_product") == 0.8          # no other weight: demand alone
     assert abs(P._score(p, cfg, "demand_product") - 0.8 * 0.75) < 1e-12
     half = replace(cfg, adjust_share=0.5)
     assert abs(P._score(p, half, "demand_product") - 0.8 * (0.5 + 0.5 * 0.75)) < 1e-12
@@ -260,7 +263,7 @@ def test_a_competency_with_no_component_is_unscored_and_never_a_silent_zero():
              _comp("c", 20, groups=10, cohesion=0.5), _comp("empty", 99)]
     e = comps[3]
     e["share_of_postings"], e["n_posting_groups"] = None, None
-    e["statement"]["grounding"], e["evidence"]["cohesion"] = None, None
+    e["statement"]["grounding"], e["evidence"]["cohesion_own"] = None, None
     cfg = P.ClassPriorityConfig()
     items = P.items_from(comps, _classes(comps), None, None, cfg)
     scores, _ = P.score_cells(items, cfg)
@@ -278,7 +281,7 @@ def test_ties_go_to_postings_then_to_the_id():
     # every component the same (or absent) for the three: the scores tie
     comps = [_comp("z", 10, groups=0), _comp("y", 10, groups=0), _comp("x", 20, groups=0)]
     for c in comps:
-        c["evidence"]["cohesion"] = 0.5
+        c["evidence"]["cohesion_own"] = 0.5
         c["share_of_postings"] = 0.01
     items = P.items_from(comps, _classes(comps), None, None, P.ClassPriorityConfig())
     scores, _ = P.score_cells(items, P.ClassPriorityConfig())

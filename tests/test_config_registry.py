@@ -102,7 +102,7 @@ def test_the_second_official_reference_is_registered_with_its_hashes_and_switche
     # the repairs after the review of 2026-12-03: named, switchable, not yet decided by her
     cap = by["coverage against Spektrum/CP: 'tercakup jelas' and placement only on a part "
              "that states a capability"]
-    assert '"capability_rule": true' in cap["value"] and "capability-part-v1" in cap["value"]
+    assert '"capability_rule": true' in cap["value"] and "capability-part-v2" in cap["value"]
     assert cap["status"] == R.STARTING
     upd = by["coverage against Spektrum/CP: uncovered competencies proposed as 'masukan "
              "pembaruan'"]

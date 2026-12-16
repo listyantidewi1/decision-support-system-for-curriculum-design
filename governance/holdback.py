@@ -268,6 +268,37 @@ def opening(cfg: HoldbackConfig = DEFAULT) -> dict | None:
     return None
 
 
+def release(cfg: HoldbackConfig = DEFAULT) -> dict | None:
+    """The logged act that lets development read the window after its opening, or None."""
+    for e in read_open_log(cfg):
+        if e.get("event") == "release" and e.get("window") == [cfg.window_start, cfg.window_end]:
+            return e
+    return None
+
+
+def release_to_development(reason: str, released_by: str, cfg: HoldbackConfig = DEFAULT) -> dict:
+    """Let ordinary development reads see the held-back postings. Possible only after the
+    one opening, with a written reason and the name of the person who decided. Until then
+    an opening lets only the validation run read the window (`window="held_back"`), so that
+    later tuning cannot see it without anybody noticing (amendment of 2026-12-17)."""
+    if not is_opened(cfg):
+        raise HoldbackRefusal("refusing: the window has not been opened, so it cannot be "
+                              "released to development")
+    if not str(reason or "").strip() or not str(released_by or "").strip():
+        raise HoldbackRefusal("refusing: a release needs a written reason and the name of the "
+                              "person who decided it")
+    if release(cfg):
+        raise HoldbackRefusal("refusing: the window was already released")
+    entry = {"event": "release", "version": cfg.version, "registration": cfg.registration,
+             "window": [cfg.window_start, cfg.window_end],
+             "released_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+             "released_by": released_by, "reason": reason,
+             "opening_id": opening(cfg)["opening_id"]}
+    with Path(cfg.open_log).open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return entry
+
+
 def is_opened(cfg: HoldbackConfig = DEFAULT) -> bool:
     return opening(cfg) is not None
 
@@ -375,9 +406,10 @@ def guard(df, *, cfg: HoldbackConfig = DEFAULT, where: str = "", id_col: str = "
           collected_lookup: bool = True, window: str | None = None):
     """Drop and count the postings development may not read. Returns (kept, report).
 
-    window=None: a development read. Unless the window has been opened, held-back
-    postings (and, by default, postings dated after the window) are dropped and
-    counted. window="held_back": only the held-back postings, and only after the
+    window=None: a development read. Held-back postings (and, by default, postings
+    dated after the window) are dropped and counted, also after the opening, until a
+    person releases the window to development (`release_to_development`); from then on
+    the report carries a warning. window="held_back": only the held-back postings, and only after the
     opening. window="comparison": only the development postings of the comparison
     window (2026-07-01 to 2026-12-31)."""
     import pandas as pd
@@ -390,7 +422,7 @@ def guard(df, *, cfg: HoldbackConfig = DEFAULT, where: str = "", id_col: str = "
         raise HoldbackRefusal(f"refusing: {where or 'this read'} has no {id_col!r} column")
     if window not in (None, HELD_BACK, "comparison"):
         raise HoldbackRefusal(f"unknown window {window!r}")
-    opened = opening(cfg)
+    opened, released = opening(cfg), release(cfg)
     work = df
     ccol = collected_col
     status, undated, readings = _status_series(work, date_col, ccol, cfg)
@@ -421,7 +453,7 @@ def guard(df, *, cfg: HoldbackConfig = DEFAULT, where: str = "", id_col: str = "
         cs, ce = date.fromisoformat(cfg.comparison_start), date.fromisoformat(cfg.comparison_end)
         in_cmp = [bool(r) and all(cs <= d <= ce for d in r) for r in readings]
         keep = (status == DEVELOPMENT) & pd.Series(in_cmp, index=work.index)
-    elif not cfg.guard_enabled or opened:
+    elif not cfg.guard_enabled or released:
         keep = pd.Series(True, index=work.index)
     else:
         drop = {HELD_BACK, GAP} | ({AFTER_WINDOW} if cfg.drop_after_window else set())
@@ -434,6 +466,7 @@ def guard(df, *, cfg: HoldbackConfig = DEFAULT, where: str = "", id_col: str = "
         "read": window or "development",
         "guard_enabled": cfg.guard_enabled, "opened": bool(opened),
         "opening_id": opened.get("opening_id") if opened else None,
+        "released_to_development": bool(released),
         "n_postings_read": int(len(per_posting)),
         "n_postings_kept": int(len(kept_ids)),
         "n_postings_withheld": int(len(withheld)),
@@ -446,6 +479,10 @@ def guard(df, *, cfg: HoldbackConfig = DEFAULT, where: str = "", id_col: str = "
     if not cfg.guard_enabled and window is None:
         report["warning"] = ("the hold-back guard is OFF: postings of the held-back window "
                              "may have been read")
+    elif released and window is None and counts.get(HELD_BACK):
+        report["warning"] = (f"{counts[HELD_BACK]} postings of the held-back window were read: it "
+                             f"was released to development on {released['released_utc']} by "
+                             f"{released['released_by']}; nothing tuned on them is validated by it")
     return kept, report
 
 
@@ -511,10 +548,16 @@ def main(argv=None) -> int:
     o.add_argument("--receipt", required=True)
     o.add_argument("--force-reason", default="")
     o.add_argument("--opened-by", default="")
+    r = sub.add_parser("release", help="after the opening: let development read the window")
+    r.add_argument("--reason", required=True)
+    r.add_argument("--by", required=True)
     args = ap.parse_args(argv)
     try:
         if args.cmd == "status":
             print(json.dumps(status(), indent=2, ensure_ascii=False))
+        elif args.cmd == "release":
+            print(json.dumps(release_to_development(args.reason, args.by), indent=2,
+                             ensure_ascii=False))
         else:
             e = open_once(args.receipt, force_reason=args.force_reason,
                           opened_by=args.opened_by)

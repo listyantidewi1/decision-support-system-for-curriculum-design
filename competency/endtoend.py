@@ -44,7 +44,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Mapping
 
-from . import CHAIN_LEXICON, VALID
+from . import CHAIN_LEXICON, VALID, WORKING_STATUSES
 from .contract import ContractConfig
 from .evidence import build_evidence
 from .pipeline import GS_DIR, RUNS_DIR, run
@@ -113,16 +113,19 @@ class LlmExtraction:
         self.spent, self.n_calls = 0.0, 0
         self._verified: dict[str, list] = {}
         self._raw: dict[str, list] = {}
+        self._cost: dict[str, float] = {}         # what each sentence's answer cost
+        self._latency: dict[str, float] = {}
         self._retriever = None
 
     def ensure(self, sentence_ids) -> None:
         from fivetag.llm import Retriever, parse_unverified, run_llm
-        from labeling.run import DEFAULT_MODELS
+        from labeling.run import DEFAULT_MODELS, RunConfig, _call_cost
         need = {s: self.sentences[s]["text"] for s in sentence_ids if s not in self._verified}
         if not need:
             return
         if self._retriever is None:
-            self._retriever = Retriever(standin_retrieval_pool())
+            self._retriever = Retriever(
+                standin_retrieval_pool(), stand_in="reviewed development sentences")
         out = run_llm(need, condition="E5", model=self.model, prices=DEFAULT_MODELS[self.model],
                       max_usd=max(1e-9, self.max_usd - self.spent), out_dir=self.out_dir,
                       retriever=self._retriever, k=self.k, max_tokens=300,
@@ -132,13 +135,24 @@ class LlmExtraction:
         self.n_calls += out["info"]["n_calls_made"]
         self._verified.update(out["preds"])
         raw = {}
+        price_list = RunConfig(models=(self.model,), max_usd=self.max_usd,
+                               prices={self.model: DEFAULT_MODELS[self.model]})
         for line in (self.out_dir / "raw.jsonl").read_text(encoding="utf-8").splitlines():
             if line.strip():
                 r = json.loads(line)
                 if r.get("ok"):
                     raw[r["sentence_id"]] = r.get("raw")
+                self._cost[r["sentence_id"]] = _call_cost(r, self.model, price_list)
+                self._latency[r["sentence_id"]] = float(r.get("latency_s") or 0.0)
         for sid, text in need.items():
             self._raw[sid] = parse_unverified(raw.get(sid), text)[0]
+
+    def standalone(self, sentence_ids) -> tuple[float, float]:
+        """(cost, seconds of model time) of the answers for these sentences, whichever
+        pipeline paid for them."""
+        ids = list(sentence_ids)
+        return (sum(self._cost.get(s, 0.0) for s in ids),
+                sum(self._latency.get(s, 0.0) for s in ids))
 
     def preds(self, sid: str, verified: bool = True) -> list:
         return list((self._verified if verified else self._raw).get(sid, []))
@@ -157,6 +171,7 @@ def extract(spec: PipelineSpec, sentences: Mapping[str, dict], llm: LlmExtractio
     if spec.extraction == "llm":
         llm.ensure(list(sentences))
         info["n_sentences_sent_to_llm"] = len(sentences)
+        info["_asked"] = list(sentences)
         return {s: llm.preds(s, spec.verifier) for s in sentences}, info
     from fivetag.router import Router, summarise
     router = Router(e0, None)
@@ -166,7 +181,7 @@ def extract(spec: PipelineSpec, sentences: Mapping[str, dict], llm: LlmExtractio
     preds = {s: (llm.preds(s, spec.verifier) if s in set(escalated) else first[s].preds)
              for s in sentences}
     summary = summarise(list(first.values()))
-    info.update(n_sentences_sent_to_llm=len(escalated),
+    info.update(n_sentences_sent_to_llm=len(escalated), _asked=escalated,
                 escalation_rate=summary["escalation_rate"], by_trigger=summary["by_trigger"])
     return preds, info
 
@@ -174,7 +189,9 @@ def extract(spec: PipelineSpec, sentences: Mapping[str, dict], llm: LlmExtractio
 def resolve_conflicts(evidence: list, spec: PipelineSpec, adjudicate=None) -> tuple[list, dict]:
     """D1/D2 conflicts. Without an LLM (P1) a conflict stays unresolved and its
     span is left out. With one (P3) the adjudicator's label is used; "NONE"
-    removes the span. P2 is the pure LLM path and does not use D1/D2."""
+    removes the span. An answer that cannot be used sends the conflict to a person
+    (`d3-routing-v2`): nobody has decided it, so its span is left out, as in P1, and
+    counted (`n_waiting_for_a_person`). P2 is the pure LLM path and does not use D1/D2."""
     from dataclasses import replace
     from fivetag import conflict_routing as CR
     if spec.extraction == "llm":
@@ -187,11 +204,13 @@ def resolve_conflicts(evidence: list, spec: PipelineSpec, adjudicate=None) -> tu
         info["resolution"] = "left out (no LLM in this pipeline)"
         return [e for e in evidence if e.evidence_id not in by_id], info
     CR.adjudicate_with_llm(conflicts, adjudicate)
-    out, changed, removed = [], 0, 0
+    out, changed, removed, waiting = [], 0, 0, 0
     for e in evidence:
         c = by_id.get(e.evidence_id)
-        if c is None or c.llm_status != "ok":
+        if c is None:
             out.append(e)
+        elif c.llm_status != "ok":
+            waiting += 1
         elif c.llm_label == CR.NONE:
             removed += 1
         elif c.llm_label != e.tag:
@@ -201,7 +220,8 @@ def resolve_conflicts(evidence: list, spec: PipelineSpec, adjudicate=None) -> tu
         else:
             out.append(e)
     info.update(resolution="LLM adjudicator", n_tag_changed=changed, n_removed=removed,
-                n_unusable=sum(c.llm_status == "unusable" for c in conflicts))
+                n_unusable=sum(c.llm_status == "unusable" for c in conflicts),
+                n_waiting_for_a_person=waiting, _conflicts=conflicts)
     seen, unique = set(), []
     for e in out:
         if e.evidence_id not in seen:
@@ -252,6 +272,8 @@ def run_all(sentences: Mapping[str, dict], out_root: Path, specs=None, *, max_us
                                    client_factory=client_factory,
                                    log_path=out_root / "_llm_adjudicator.jsonl")
         cache: dict[str, str | None] = {}
+        written_for: dict[str, tuple[float, float]] = {}     # prompt -> (cost, seconds)
+        used_prompts: set[str] = set()                       # by the pipeline now running
         raw_write = capped_caller(STATEMENT_MODEL, DEFAULT_MODELS[STATEMENT_MODEL],
                                   max_usd * 0.20, max_tokens=200, reasoning={"effort": "none"},
                                   client_factory=client_factory,
@@ -260,7 +282,10 @@ def run_all(sentences: Mapping[str, dict], out_root: Path, specs=None, *, max_us
         def write(messages):
             key = json.dumps(messages, sort_keys=True, ensure_ascii=False)
             if key not in cache:
+                was, t1 = raw_write.spent(), time.perf_counter()
                 cache[key] = raw_write(messages)
+                written_for[key] = (raw_write.spent() - was, time.perf_counter() - t1)
+            used_prompts.add(key)
             return cache[key]
     months = posting_month
     if posting_month == "auto":
@@ -273,6 +298,8 @@ def run_all(sentences: Mapping[str, dict], out_root: Path, specs=None, *, max_us
     rows, lists = [], {}
     for spec in specs:
         t0 = time.perf_counter()
+        if needs_llm:
+            used_prompts.clear()
         before = (llm.spent if llm else 0.0, adjudicate.spent() if adjudicate else 0.0,
                   raw_write.spent() if needs_llm else 0.0)
         preds, ext = extract(spec, sentences, llm)
@@ -290,9 +317,28 @@ def run_all(sentences: Mapping[str, dict], out_root: Path, specs=None, *, max_us
             (adjudicate.spent() - before[1]) if adjudicate else 0.0) + (
             (raw_write.spent() - before[2]) if needs_llm else 0.0)
         seconds = time.perf_counter() - t0
+        # what the pipeline costs on its own: every answer it used, whoever paid for it. The
+        # adjudicator is asked by one pipeline at a time and caches nothing.
+        alone, model_seconds = llm.standalone(ext.pop("_asked", [])) if llm else (0.0, 0.0)
+        alone += (adjudicate.spent() - before[1]) if adjudicate else 0.0
+        if needs_llm:
+            alone += sum(written_for.get(k, (0.0, 0.0))[0] for k in used_prompts)
+            model_seconds += sum(written_for.get(k, (0.0, 0.0))[1] for k in used_prompts)
+        ext.pop("_asked", None)
+        asked = conf.pop("_conflicts", None)
+        if asked:
+            # the registered risk rule needs finished competencies: which conflicts of THIS
+            # pipeline a person would have to judge, whatever the LLM said
+            from fivetag import conflict_routing as CR
+            status = CR.highest_status_of(comps)
+            CR.assign_risk(asked, {c.evidence_id: status.get(
+                c.evidence_id, status.get(f"{c.evidence_id.rsplit(':', 1)[0]}:{c.llm_label}",
+                                          ("", ""))) for c in asked})
+            conf["n_high_risk_for_a_person"] = sum(c.risk == CR.HIGH for c in asked)
         row = {"pipeline": spec.name, "spec": asdict(spec), "extraction": ext, "conflicts": conf,
                **metrics(report, comps, cfg.min_grounding),
-               "new_cost_usd": cost, "seconds": seconds,
+               "new_cost_usd": cost, "standalone_cost_usd": alone,
+               "model_seconds_standalone": model_seconds, "seconds": seconds,
                "seconds_per_1000_sentences": 1000 * seconds / n_sent if n_sent else None}
         rows.append(row)
         log(f"{spec.name}: {row['n_evidence']} evidence, {row['n_competencies']} competencies, "
@@ -310,7 +356,9 @@ def run_all(sentences: Mapping[str, dict], out_root: Path, specs=None, *, max_us
               if needs_llm else 0.0,
               "note_on_cost": ("new_cost_usd is what a pipeline ADDED: answers already paid for "
                                "by an earlier pipeline in this run are reused at no cost, so the "
-                               "order of the pipelines matters for this column"),
+                               "order of the pipelines matters for this column. Compare the "
+                               "pipelines on standalone_cost_usd (every answer a pipeline used, "
+                               "whoever paid for it) and on model_seconds_standalone"),
               "rows": rows, "top20_overlap": overlap,
               "not_measured": ["expert appropriateness", "temporal stability of the ranking",
                                "stability between repeated runs"]}
@@ -324,17 +372,18 @@ def to_text(result: dict) -> str:
     lines = [result["notice"], "",
              f"{result['n_postings']} postings, {result['n_sentences']} sentences; charged "
              f"${result['total_charged_usd']:.4f} of a cap of ${result['max_usd']:.2f}", ""]
-    head = (f"{'pipeline':<22}{'evid.':>7}{'groups':>8}{'comp.':>7}{'kand.':>7}{'ground.':>9}"
-            f"{'<thr':>6}{'rej.':>6}{'to LLM':>8}{'$ new':>9}{'s/1000':>8}")
+    head = (f"{'pipeline':<22}{'evid.':>7}{'groups':>8}{'comp.':>7}{'work.':>7}{'ground.':>9}"
+            f"{'<thr':>6}{'rej.':>6}{'to LLM':>8}{'$ new':>9}{'$ alone':>9}{'s/1000':>8}")
     lines += [head, "-" * len(head)]
     for r in result["rows"]:
         g = f"{r['mean_grounding']:.2f}" if r["mean_grounding"] is not None else "-"
         lines.append(
             f"{r['pipeline']:<22}{r['n_evidence']:>7}{r['n_groups']:>8}{r['n_competencies']:>7}"
-            f"{r['by_status'].get('kandidat_tinjauan', 0):>7}{g:>9}"
+            f"{sum(r['by_status'].get(s, 0) for s in WORKING_STATUSES):>7}{g:>9}"
             f"{r['n_statements_below_grounding']:>6}"
             f"{r['n_llm_statements_rejected'] + r['n_statements_that_would_have_been_rejected']:>6}"
             f"{r['extraction'].get('n_sentences_sent_to_llm', 0):>8}{r['new_cost_usd']:>9.4f}"
+            f"{r['standalone_cost_usd']:>9.4f}"
             f"{r['seconds_per_1000_sentences']:>8.1f}")
     lines += ["", "top-20 overlap between pipelines: " + ", ".join(
         f"{k} {v:.2f}" if v is not None else f"{k} -" for k, v in result["top20_overlap"].items())]

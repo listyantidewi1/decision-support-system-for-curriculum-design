@@ -26,7 +26,7 @@ CONFIG_DIR = Path(__file__).resolve().parent / "configs"
 
 # v1.1 (2026-12-16, EXP-080). v1.0 stays on disk, unchanged: `tabel_3_9_v1.json` gives back
 # every count made before that date.
-DEFAULT_RULES = "tabel_3_9_v1_1.json"
+DEFAULT_RULES = "tabel_3_9_v1_2.json"
 
 
 def load_rules(name: str = DEFAULT_RULES) -> dict:
@@ -134,7 +134,14 @@ def apply_rules(df: pd.DataFrame, rules: dict) -> pd.DataFrame:
     flags["domain_ok"] = status.str.startswith("include")
 
     # --- Content (Tabel 3.9 Konten) ---
-    flags["content_ok"] = ~_any_match(title, rules["content"]["non_job_title_patterns"]) | t_inc
+    con = rules["content"]
+    rescued = t_inc
+    if con.get("training_offer_title_patterns"):
+        # (tabel-3.9-v1.2) "Free Software Developer Bootcamp": the software word names what is
+        # taught, not a job, so the description decides
+        offer = _any_match(title, con["training_offer_title_patterns"])
+        rescued = t_inc & (~offer | (d_sig >= con["min_desc_signals_training_offer"]))
+    flags["content_ok"] = ~_any_match(title, con["non_job_title_patterns"]) | rescued
 
     # --- Conditional platforms (K5) ---
     site = df.get("site", pd.Series("", index=df.index)).fillna("").astype(str).str.lower()

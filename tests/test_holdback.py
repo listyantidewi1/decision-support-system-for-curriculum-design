@@ -256,8 +256,27 @@ def test_after_the_opening_the_window_can_be_read_and_before_it_cannot():
         cfg = _opened_cfg(Path(td))
         held, rep = HB.guard(df, cfg=cfg, window=HB.HELD_BACK)
         assert list(held["posting_id"]) == [NEW] and rep["opened"]
+        # the opening is for the validation run only: development still does not read it
         dev, rep = HB.guard(df, cfg=cfg)
-        assert len(dev) == 3 and rep["n_postings_withheld"] == 0
+        assert NEW not in list(dev["posting_id"]) and rep["n_postings_withheld"] == 1
+        assert rep["opened"] and not rep["released_to_development"]
+
+
+def test_development_reads_the_window_only_after_a_release_with_a_reason_and_a_name():
+    df = pd.DataFrame({"posting_id": [OLD, NEW], "date_posted": ["2026-08-01", "2027-03-01"]})
+    with tempfile.TemporaryDirectory() as td:
+        shut = HB.HoldbackConfig(open_log=str(Path(td) / "none.jsonl"))
+        assert "not been opened" in _raises(HB.HoldbackRefusal, HB.release_to_development,
+                                            "final corpus", "R", shut)
+        cfg = _opened_cfg(Path(td))
+        assert "written reason" in _raises(HB.HoldbackRefusal, HB.release_to_development,
+                                           " ", "R", cfg)
+        HB.release_to_development("the validation is reported", "R", cfg)
+        dev, rep = HB.guard(df, cfg=cfg)
+        assert len(dev) == 2 and "released to development" in rep["warning"]
+        assert "already released" in _raises(HB.HoldbackRefusal, HB.release_to_development,
+                                             "again", "R", cfg)
+        assert HB.opening(cfg)["event"] == "open"             # the opening stays the opening
 
 
 def test_the_window_comparison_reports_per_group_with_the_mix_and_no_pass_mark():

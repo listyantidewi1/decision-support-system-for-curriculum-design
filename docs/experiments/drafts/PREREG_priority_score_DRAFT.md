@@ -202,7 +202,7 @@ the class changes no status; a synthetic reference file is refused beside a run.
 - `priority.source_basis`: `posting_groups`
 - `priority.quality_basis`: `employer_diversity`
 - `priority.grounding_basis`: `statement.grounding`
-- `priority.coherence_basis`: `evidence.cohesion`
+- `priority.coherence_basis`: `evidence.cohesion_own`
 - `priority.future_basis`: `future_relevance.lift`
 - `priority.future_zero_sources`: `'', expert_consensus, model_suggestion`
 - `priority.expert_basis`: `c1_accept_share`
@@ -248,7 +248,7 @@ Every row is **[TO DECIDE]**; the third column is the developer's recommendation
 | `priority.source_basis` | employer/template groups or postings | **Groups**, so that it is not the same number as prevalence. On v17 it still follows the number of postings closely (Spearman 0.97) |
 | `priority.quality_basis` | employer diversity (groups / postings), later with extractor confidence | **Employer diversity** until the extractor is measured; under E0 the unit score is a rule constant. It slightly favours small competencies (Spearman -0.27 with postings on v17) |
 | `priority.grounding_basis` | the statement's grounding score | **`statement.grounding`** of the run (the only one built). On v17 it is 1.0 for every competency, so it is inert |
-| `priority.coherence_basis` | the cluster's cohesion | **`evidence.cohesion`** of the run (the only one built) |
+| `priority.coherence_basis` | how alike the competency's own phrases are | **`evidence.cohesion_own`** (since 2026-12-17; the older `evidence.cohesion` is the family's first-stage figure, measured before rare phrases joined and before the cut by level, so it said nothing of one competency) |
 | `priority.future_basis`, `priority.future_zero_sources` | the lift of `future_relevance.json`; which sources count 0 | **The lift; 0 and labelled `saran_model` when the deciding row has no source, is the "Expert_consensus" row of the draft external prior (`competency/future/external_prior_v1.tsv`, copied from the old `future_domains.csv`), or is a model's suggestion**, following §3.6.5 ("dicatat sebagai saran model dan bukan sebuah bukti"): only a published report may raise a score. A competency no report lists counts 0, labelled "tidak tercantum". On v17 no row gives a lift, so it is inert |
 | `priority.expert_basis` | the share of C-1 reviewers deciding "Diterima tanpa perubahan" or "Diterima dengan revisi redaksi"; or the mean of K1-K9 (1-5) | **The share of accepting decisions** (question 10): it is what "penerimaan ahli" says; the K-scores judge the wording, which the decision already weighs. Only in `with_experts`; no C-1 loader is built |
 | `priority.missing_demand`, `priority.neutral_demand` | `unscored_last`, or `neutral` with a demand percentile of 0.5 | **unscored_last** (question 9): a competency whose demand is unknown is not ranked on its other qualities; it is shown after the scored ones of its status and flagged. On v17 no competency lacks a demand figure |

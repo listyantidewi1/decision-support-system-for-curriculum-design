@@ -470,6 +470,13 @@ with tab_list:
                 st.markdown("**Alat dan teknologi yang paling banyak dipakai**")
                 st.write(", ".join(f"{t['text']} ({t['n_postings']} lowongan)"
                                    for t in pick["evidence"]["technologies"]))
+                raised = [t for t in pick["evidence"]["technologies"]
+                          if (t.get("recommend_at") or {}).get("level") == "parent"]
+                if raised:
+                    st.caption("Permintaan alat berikut naik turun tajam antarperiode, sehingga "
+                               "sebaiknya dipelajari pada tingkat kelompoknya: "
+                               + "; ".join(f"{t['text']} (contoh dari kelompok "
+                                           f"{t['recommend_at']['node']})" for t in raised) + ".")
                 EX.explain(st, "public.teknologi")
             for key, title in (("knowledge", "Pengetahuan lain yang diminta bersama"),
                                ("soft_skills",
@@ -520,6 +527,13 @@ with tab_summary:
             EX.explain(st, "public.ringkasan_cakupan_cp" if ref["name"] == C.CP_REFERENCE
                        else "public.ringkasan_cakupan_skkni", suffix=ref["name"])
 
+@st.cache_resource(show_spinner=False)
+def curriculum_embedder():
+    """The embedding model of the comparison, loaded once for the page."""
+    from competency import coverage as CV
+    return CV._embedder(CV.CoverageConfig().embedder_model)
+
+
 with tab_curriculum:
     st.write("Silakan unggah dokumen kurikulum Anda (berkas teks atau PDF) untuk melihat "
              "kompetensi mana yang sudah tercakup dan usulan tindakan terhadap dokumen tersebut. "
@@ -539,7 +553,13 @@ with tab_curriculum:
         else:
             work = [dict(r, competency_id=r["competency_id"]) for r in recs]
             with st.spinner("Sedang membandingkan rekomendasi dengan dokumen Anda…"):
-                CV.audit(work, units, "kurikulum", official=False)
+                # the accepted Indonesian statement is compared where there is one: the
+                # documents are Indonesian, and it is the statement this page shows
+                CV.audit(work, units, "kurikulum",
+                         CV.CoverageConfig(text_source=CV.TEXT_FORMULATED_FIRST),
+                         embedder=curriculum_embedder(), official=False,
+                         formulated={r["competency_id"]: (r.get("formulated") or {}).get("pernyataan")
+                                     or "" for r in work})
                 summary = DL.apply(work, "kurikulum", level)
             st.success(f"Sebanyak {len(units)} bagian dokumen sudah dibandingkan dengan "
                        f"{len(work)} rekomendasi kompetensi.")
@@ -547,12 +567,13 @@ with tab_curriculum:
                          horizontal=True, color=C.BLUE)
             EX.explain(st, "public.kurikulum_grafik")
             st.dataframe([{"Usulan": C.DELTA_LABEL[r["delta"]["type"]],
-                           "Pernyataan kompetensi": r["statement"]["text"],
+                           "Pernyataan kompetensi": C.statement_text(r),
                            "Status": C.STATUS_LABEL[r["delta"]["effective_status"]],
                            "Bila korpus dinyatakan valid":
                                C.DELTA_LABEL.get(r["delta"].get("when_corpus_valid"), "–"),
                            "Dasar usulan": " ".join(r["delta"]["basis"])}
-                          for r in DL.priority_order(work)], hide_index=True,
+                          for r in (DL.priority_order(work) if order == "prioritas"
+                                    else C.sort_recommendations(work, order))], hide_index=True,
                          width="stretch")
             EX.explain(st, "public.kurikulum_tabel")
             st.caption("Semua hasil ini adalah usulan. Cakupan belum divalidasi ahli, dan usulan "

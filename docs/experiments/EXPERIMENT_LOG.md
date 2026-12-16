@@ -7004,6 +7004,52 @@ Asked one by one with real examples; her answers:
   says nothing about the editions alone.
 - **Tests:** `test_future` 39/39, `test_dashboard_v3` 23/23, `test_config_registry` 6/6.
 
+## EXP-083 — The audit findings that were still open, repaired and measured
+
+- **Date / status:** 2026-12-17 · DEVELOPMENT (free; no model call). The researcher's word the same
+  day: "fix all the open findings". What each finding was and what stands now:
+  `docs/AUDIT_TRAIL.md`, section 3.3. The manuscript session was closed, so the number is claimed
+  here.
+- **Question:** what do the repairs change on the data already collected?
+- **Versions after it:** labelling 0.2.0, `retriever-v2`, `router-v2`, `typing-v2`, governance
+  1.2.0 with `tabel-3.9-v1.2`, `zoning-v3`, `temporal-v3`, `delta-v3`, `capability-part-v2`. Each
+  rule has a switch that gives the old reading back. **No finished run, draft or stored figure was
+  changed**; run v19 and draft 14 keep the old rules.
+
+| Part | Data | Result |
+|---|---|---|
+| Span verifier, alignment | 14 stored ensemble runs, 2,493 answers, 4,945 spans kept | 0 half-word spans had been returned; 32 answers had lost every span; conflicts 105 to 96, accepted 1,080 to 1,083 |
+| E6 router | 3,000 sentences sampled from the pool | sent to the model 67.6% to 40.5%. By trigger: (a) 654 to 0, (c) 953 to 915, (d) 1,364 to 449; (b) 22 and (e) 68 after the change |
+| E5 example search | 209 development sentences | best example: median similarity 0.41; fourth: 0.27; 7% have a fourth under 0.15; 2 near copies (0.90 or more) |
+| Training offers in titles | 234,327 distinct records | 80 have such a word, 8 had been kept by the title alone |
+| Corpus ladder | all records collected | 311,412 records. Unique 177,506 to 172,040; domain 91,905 to 92,548; eligible 89,619 to 90,259 (without the conditional platforms 88,343 to 89,632); Indonesia 6,376 to 6,395, ASEAN 16,164 to 16,268, OECD 67,079 to 67,596 |
+| Sentence filter | 662,248 sentences of the pool | kept 429,890 to 436,884: 11,549 more sentences in 6,605 postings, 4,555 fewer |
+| The filter's agreement with the headers (held-out postings) | 48,576 / 48,295 sentences | 0.8303 as reported for v20 (words had seen the held-out part); 0.8205 without that leak; 0.8290 for `zoning-v3`, drop precision 0.317, recall 0.765 |
+| Volatility, sample deviation | run v20, 349 competencies in 4 windows | tinggi 187 to 216, sedang 90 to 90, rendah 72 to 43 |
+| Minimum decline for "mengurangi" | run v20 | 22 competencies fall in every window, before and after |
+| Advice at a broader level | run v20, 169 tools analysed | 26 volatile; 4 have a parent group and are recommended there (ABAP, Groovy, Drupal, Solidity) |
+| Cohesion of the competency's own phrases | run v20, 846 competencies with two or more phrases | median 0.81, the family's figure 0.88; Spearman 0.39; 20 seconds |
+| Indonesian passives in the coverage match | 446 SKKNI parts, 19 parts of the national CP | no part changes |
+
+- **Files:** `results/corpus_audits/governance_ladder_20261216T190601Z.json` against
+  `..._20261216T171618Z.json`. Both ladders are local. Two changes act together in the second one:
+  the title rule of v1.2 and the order of the duplicate step. The unique count falls because
+  copies are now searched among all 183,633 texts; the eligible count rises because an eligible
+  copy is no longer lost with an ineligible one. The corpus profile and the pool still rest on the
+  earlier ladder and are rebuilt after the December round.
+- **Self-check:** with the old sentence rule the filter gave the decisions stored in run v20
+  exactly (429,890 kept, the same seven counts).
+- **Found while repairing:** `zone_filter` never called the rule that keeps the evidence before a
+  merged employer tail (`cut_at_trigger`, described since EXP-040; 869 lines in the pool of run
+  v20). Connected now. A small end-to-end run (6,000 sentences, deleted afterwards) also found a
+  missing import that no unit test reached; a test now covers that path.
+- **Tests:** 1,328 of 1,328 in 65 suites (`test_repair_sprint` has no runner that reports).
+- **Limits:** these figures say that the rules act as described, not that they are right: nothing
+  here was compared with people's judgement. The two lists of 25 filter changes the developer
+  read are mixed on both sides: duties came back, and so did some employer text. The drop
+  precision against the headers stays low. The new thresholds are the developer's starting values.
+- **Next:** the pool rebuilt after the December round and the next full run use these rules.
+
 ## Spending on paid model calls
 
 | Entries | Charged |

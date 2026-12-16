@@ -234,7 +234,7 @@
  {
   "area": "LLM labelling",
   "name": "labelling version",
-  "value": "0.1.0",
+  "value": "0.2.0",
   "status": "by design",
   "where": "labeling/__init__.py",
   "note": ""
@@ -314,10 +314,18 @@
  {
   "area": "LLM labelling",
   "name": "verifier policy",
-  "value": "{\"overlap\": \"allow_cross_label\", \"reanchor_on_offset_mismatch\": false, \"strip_code_fence\": false}",
+  "value": "{\"overlap\": \"allow_cross_label\", \"reanchor_on_offset_mismatch\": false, \"reject_empty_after_rejection\": true, \"strip_code_fence\": false, \"whole_words\": true}",
   "status": "decided",
   "where": "labeling/verify.py",
-  "note": "cross-label overlap allowed per guideline 6.9"
+  "note": "cross-label overlap allowed per guideline 6.9. Since labelling 0.2.0 (2026-12-17, EXP-083) a span must be whole words, and an answer that lost every span is not counted as a valid empty answer"
+ },
+ {
+  "area": "LLM labelling",
+  "name": "span alignment: same label first",
+  "value": "true",
+  "status": "by design",
+  "where": "labeling/align.py",
+  "note": "overlapping spans of one tag are paired before spans of different tags (2026-12-17, EXP-083; False = 0.1)"
  },
  {
   "area": "Extraction and typing",
@@ -450,7 +458,7 @@
  {
   "area": "Extraction and typing",
   "name": "typing version",
-  "value": "typing-v1",
+  "value": "typing-v2",
   "status": "by design",
   "where": "fivetag/typing_d.py",
   "note": ""
@@ -465,6 +473,30 @@
  },
  {
   "area": "Extraction and typing",
+  "name": "D1/D2: shortest acronym built from the initials of a dictionary term",
+  "value": "3",
+  "status": "starting value",
+  "where": "fivetag/typing_d.py",
+  "note": "typing-v2 (2026-12-17, EXP-083): agreements of D1 and D2 that rest on the same dictionary entry are counted apart; they are not independent evidence"
+ },
+ {
+  "area": "Extraction and typing",
+  "name": "E5 example search",
+  "value": "{\"min_similarity\": 0.15, \"near_copy\": 0.9, \"stand_in\": null, \"version\": \"retriever-v2\"}",
+  "status": "starting value",
+  "where": "fivetag/llm.py",
+  "note": "examples come from rows marked 'train' only, unless a stand-in pool is named; a least similarity, no near copy of the sentence, none of its own posting group (2026-12-17, EXP-083). The two similarity values are the developer's"
+ },
+ {
+  "area": "Extraction and typing",
+  "name": "E6 router readings (one switch each; all False = router-v1)",
+  "value": "{\"compounds_are_one_mention\": true, \"fixed_scores_are_no_confidence\": true, \"names_need_context\": true, \"verify_llm_answer\": true}",
+  "status": "starting value",
+  "where": "fivetag/router.py",
+  "note": "2026-12-17, EXP-083"
+ },
+ {
+  "area": "Extraction and typing",
   "name": "E6 router thresholds",
   "value": "{\"complex_min_conjunctions\": 2, \"disagreement_iou\": 0.5, \"merge\": \"llm_replaces\", \"uncertain_high\": 0.75, \"uncertain_low\": 0.4}",
   "status": "starting value",
@@ -474,7 +506,7 @@
  {
   "area": "Extraction and typing",
   "name": "E6 router version",
-  "value": "router-v1",
+  "value": "router-v2",
   "status": "by design",
   "where": "fivetag/router.py",
   "note": ""
@@ -722,15 +754,15 @@
  {
   "area": "Competency layers",
   "name": "sentence filter: duty and requirement sentences only",
-  "value": "{\"content_rules\": true, \"cut_at_trigger\": true, \"cut_lookback\": 60, \"cut_min_prefix\": 80, \"disabled_rules\": [], \"drop_below\": 0.5, \"max_features\": 200000, \"min_df\": 5, \"seed\": 20261120, \"test_share\": 0.2}",
+  "value": "{\"content_rules\": true, \"cut_at_trigger\": true, \"cut_lookback\": 60, \"cut_min_prefix\": 80, \"disabled_rules\": [], \"drop_below\": 0.5, \"max_features\": 200000, \"min_df\": 5, \"seed\": 20261120, \"test_share\": 0.2, \"value_line_heads_a_section\": false}",
   "status": "starting value",
   "where": "governance/zoning.py",
-  "note": "weak labels from section headers plus a classifier; not validated against people; the cut-off 0.5 was set from the developer's reading of 64 sentences (EXP-030)"
+  "note": "weak labels from section headers plus a classifier; not validated against people; the cut-off 0.5 was set from the developer's reading of 64 sentences (EXP-030); zoning-v3 (2026-12-17, EXP-083): a 'label: value' line heads no section (value_line_heads_a_section; --zoning-v2 reproduces the runs up to v20)"
  },
  {
   "area": "Competency layers",
   "name": "sentence filter version",
-  "value": "zoning-v2",
+  "value": "zoning-v3",
   "status": "by design",
   "where": "governance/zoning.py",
   "note": ""
@@ -1090,10 +1122,10 @@
  {
   "area": "Competency layers",
   "name": "coverage against Spektrum/CP: 'tercakup jelas' and placement only on a part that states a capability",
-  "value": "{\"capability_rule\": true, \"rule\": \"capability-part-v1\", \"verb_table\": \"verbs-v2.3-sourced-unreviewed\"}",
+  "value": "{\"capability_rule\": true, \"rule\": \"capability-part-v2\", \"verb_table\": \"verbs-v2.3-sourced-unreviewed\"}",
   "status": "starting value",
   "where": "competency/coverage.py",
-  "note": "capability-part-v1: a part states a capability when it holds a verb of the verb table with its object; only a part of the outcome can. A title or a verbless part gives at most 'tercakup sebagian' and places nothing, and the reference view counts the competencies near an element only through such a part apart. The developer's repair after the review of 2026-12-03; the researcher has not decided it"
+  "note": "capability-part-v2: a part states a capability when it holds a verb of the verb table with its object; only a part of the outcome can. A title or a verbless part gives at most 'tercakup sebagian' and places nothing, and the reference view counts the competencies near an element only through such a part apart. The developer's repair after the review of 2026-12-03; the researcher has not decided it"
  },
  {
   "area": "Competency layers",
@@ -1122,15 +1154,15 @@
  {
   "area": "Competency layers",
   "name": "time analysis settings",
-  "value": "{\"direction_cut\": 0.05, \"fdr_alpha\": 0.05, \"min_item_postings\": 20, \"min_postings_per_window\": 200, \"min_windows_for_trend\": 3, \"step_months\": 6, \"top_n\": 50, \"volatility_cv_high\": 0.5, \"volatility_cv_medium\": 0.25, \"weight_prevalence\": 0.5, \"weight_prior\": 0.25, \"weight_trend\": 0.25, \"window_months\": 6}",
+  "value": "{\"direction_cut\": 0.05, \"fdr_alpha\": 0.05, \"min_item_postings\": 20, \"min_postings_per_window\": 200, \"min_windows_for_trend\": 3, \"min_windows_for_volatility\": 2, \"step_months\": 6, \"top_n\": 50, \"volatility_cv_high\": 0.5, \"volatility_cv_medium\": 0.25, \"volatility_sd\": \"sample\", \"weight_prevalence\": 0.5, \"weight_prior\": 0.25, \"weight_trend\": 0.25, \"window_months\": 6}",
   "status": "starting value",
   "where": "competency/temporal.py",
-  "note": "the proposal requires expert validation of these"
+  "note": "the proposal requires expert validation of these. temporal-v3 (2026-12-17, EXP-083): sample standard deviation, no volatility from one window, only checked rows as prior"
  },
  {
   "area": "Competency layers",
   "name": "time analysis version",
-  "value": "temporal-v2",
+  "value": "temporal-v3",
   "status": "by design",
   "where": "competency/temporal.py",
   "note": ""
@@ -1306,7 +1338,7 @@
  {
   "area": "Competency layers",
   "name": "priority per class: grounding / coherence / future / expert acceptance bases",
-  "value": "{\"coherence\": \"evidence.cohesion\", \"expert\": \"c1_accept_share\", \"future\": \"future_relevance.lift\", \"future_zero_sources\": [\"\", \"expert_consensus\", \"model_suggestion\"], \"grounding\": \"statement.grounding\"}",
+  "value": "{\"coherence\": \"evidence.cohesion_own\", \"expert\": \"c1_accept_share\", \"future\": \"future_relevance.lift\", \"future_zero_sources\": [\"\", \"expert_consensus\", \"model_suggestion\"], \"grounding\": \"statement.grounding\"}",
   "status": "starting value",
   "where": "competency/priority.py",
   "note": "a future lift from no source, the hand-set Expert_consensus row or a model's suggestion counts 0, labelled saran_model (proposal 3.6.5); expert acceptance only in with_experts, no C-1 loader built"
@@ -1354,7 +1386,7 @@
  {
   "area": "Competency layers",
   "name": "delta rule version",
-  "value": "delta-v2",
+  "value": "delta-v3",
   "status": "by design",
   "where": "competency/delta.py",
   "note": "'mengurangi penekanan' capped at eksploratif by the proposal"
@@ -1762,17 +1794,25 @@
  {
   "area": "Eligibility rules (Tabel 3.9)",
   "name": "eligibility rules version",
-  "value": "tabel-3.9-v1.1",
+  "value": "tabel-3.9-v1.2",
   "status": "decided",
-  "where": "governance/configs/tabel_3_9_v1_1.json",
-  "note": "v1.1 (2026-12-16, the researcher; EXP-080): a weak title ('Business Developer', 'Quality Assurance' of another trade) is decided by its description, and letters of every script count when descriptions are compared. Used from the next rebuild of the ladder and the pool; the pilot sample is not drawn again"
+  "where": "governance/configs/tabel_3_9_v1_2.json",
+  "note": "v1.1 (2026-12-16, the researcher; EXP-080): a weak title ('Business Developer', 'Quality Assurance' of another trade) is decided by its description, and letters of every script count when descriptions are compared. Used from the next rebuild of the ladder and the pool; the pilot sample is not drawn again. v1.2 (2026-12-17, EXP-083, 'fix all the open findings'): a title that offers training is decided by its description, and duplicates are searched among all unique records"
+ },
+ {
+  "area": "Eligibility rules (Tabel 3.9)",
+  "name": "duplicates (Tabel 3.9)",
+  "value": "{\"exact_key\": \"source_record_id\", \"letters_of_every_script\": true, \"near_dup\": {\"max_chars\": 2500, \"method\": \"MinHash LSH (datasketch)\", \"num_perm\": 128, \"scope\": \"all_unique_records\", \"shingle_words\": 5, \"threshold\": 0.85, \"verify_exact_jaccard\": true}, \"near_exact\": \"sha1 of normalized description (lowercase, alphanumeric-only, collapsed whitespace)\", \"representative\": \"eligible_first\"}",
+  "status": "starting value",
+  "where": "governance/configs/tabel_3_9_v1_2.json",
+  "note": "a pair found by MinHash is confirmed by its exact Jaccard similarity; of a set of copies the one that passes the other rules is kept"
  },
  {
   "area": "Eligibility rules (Tabel 3.9)",
   "name": "a title that is weak on its own",
   "value": "[\"\\\\b(business|sales|property|real estate|land|market|partner(ship)?s?|channel|new business|franchise|account|community|curriculum|course|training|talent|people|leadership|organi[sz]ation(al)?|product|content|information|instructional|project|brand|network|club|fundraising|programme?) developer\\\\b\", \"\\\\bdeveloper (marketing|relations|advocate|evangelist|sales|success|support)\", \"quality assurance|penjamin(an)? mutu\"]",
   "status": "starting value",
-  "where": "governance/configs/tabel_3_9_v1_1.json",
+  "where": "governance/configs/tabel_3_9_v1_2.json",
   "note": ""
  },
  {
@@ -1786,7 +1826,7 @@
  {
   "area": "Source exclusions",
   "name": "governance (ladder) version",
-  "value": "1.1.0",
+  "value": "1.2.0",
   "status": "by design",
   "where": "governance/__init__.py",
   "note": ""

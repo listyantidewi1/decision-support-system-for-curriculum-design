@@ -98,7 +98,9 @@ class VerifiedOutput:
     """One model's verified answer for one sentence."""
     model: str
     sentence_id: str
-    status: str                                  # VALID | INVALID (whole output)
+    # VALID | INVALID (malformed, or no proposed span survived) | UNSUPPORTED (no proposed
+    # span survived and at least one had no support in the sentence)
+    status: str
     spans: list[VerifiedSpan] = field(default_factory=list)
     rejections: list[Rejection] = field(default_factory=list)
     repairs: list[str] = field(default_factory=list)

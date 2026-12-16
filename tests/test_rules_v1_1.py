@@ -46,9 +46,48 @@ def test_a_title_that_names_software_work_is_not_weak():
 
 
 def test_the_old_rules_are_unchanged_and_the_new_ones_are_the_default():
-    assert R.DEFAULT_RULES == "tabel_3_9_v1_1.json"
+    assert R.DEFAULT_RULES == "tabel_3_9_v1_2.json"
     assert OLD["config_version"] == "tabel-3.9-v1.0" and "weak_title_patterns" not in OLD["domain"]
     assert NEW["period"] == OLD["period"] and NEW["coverage_gate"] == OLD["coverage_gate"]
+
+
+def test_a_training_offer_is_not_rescued_by_a_software_word():
+    v2 = R.load_rules("tabel_3_9_v1_2.json")
+
+    def ok(title, text, rules):
+        row = pd.DataFrame([{"title": title, "description": text, "source_record_id": "1",
+                             "site": "x", "country_iso": "ID", "date_posted": "2026-11-01",
+                             "acquisition_timestamp": "2026-11-02T00:00:00Z"}])
+        return bool(R.apply_rules(row, rules).iloc[0]["content_ok"])
+    for title in ("Free Software Developer Bootcamp", "Kursus Web Developer Gratis"):
+        assert ok(title, OTHER, NEW) and not ok(title, OTHER, v2), title
+    # a job whose description is software work, and jobs that only contain the words
+    assert ok("Bootcamp Software Engineer", SOFTWARE, v2)
+    for title in ("Software Engineer, Anti Scam Products", "Software Engineer, Workshop Studio"):
+        assert ok(title, OTHER, v2), title
+    assert {k: v for k, v in v2["domain"].items()} == NEW["domain"]
+
+
+def test_an_ineligible_copy_cannot_remove_an_eligible_one():
+    from governance import ladder as L
+    eligible = pd.Series([False, True, True], index=[7, 8, 9])
+    conditional = pd.Series([False, True, False], index=[7, 8, 9])
+    seen = pd.Series(["2026-01-01", "2026-01-02", "2026-01-03"], index=[7, 8, 9])
+    order = L.copy_order(eligible, conditional, seen)
+    assert list(order) == [9, 8, 7]
+    dup = pd.Series(["h", "h", "h"], index=[7, 8, 9]).loc[order].duplicated()
+    assert not dup[9] and dup[7] and dup[8]
+    cfg = dict(R.load_rules()["duplication"]["near_dup"])
+    words = [f"w{i}" for i in range(200)]
+    near = words[:198] + ["x", "y"]
+    half = words[:100] + [f"z{i}" for i in range(100)]
+    texts = pd.Series([" ".join(words), " ".join(near), " ".join(half)], index=[9, 8, 7])
+    assert list(L.minhash_near_dups(texts, cfg)) == [False, True, False]
+    # the exact check: four changed words give a Jaccard similarity of 0.81, under 0.85,
+    # whatever the approximate search says
+    changed = [("q" if i in (20, 70, 120, 170) else w) for i, w in enumerate(words)]
+    pair = pd.Series([" ".join(words), " ".join(changed)], index=[1, 2])
+    assert list(L.minhash_near_dups(pair, cfg)) == [False, False]
 
 
 def test_texts_in_another_script_are_not_one_posting():

@@ -20,7 +20,11 @@ The seven components, each with its basis (every basis is a setting, `ClassPrior
                       employer or template). Extractor confidence joins it once the extractor
                       is measured; under E0 the unit score is a rule constant
   grounding           the statement's grounding score (`statement.grounding` of the run)
-  coherence           the cluster's cohesion (`evidence.cohesion` of the run)
+  coherence           how alike the competency's own hard-skill phrases are
+                      (`evidence.cohesion_own`, runs since 2026-12-17). The older figure
+                      `evidence.cohesion` is that of the family's first-stage cluster, before
+                      rare phrases joined and before the cut by level: it says nothing of one
+                      competency. A run without the own figure has no coherence component.
   future              the lift of `future_relevance.json`. A competency no report lists counts
                       0 ("tidak tercantum"); a lift whose deciding row has a source of
                       `future_zero_sources` (no source, the hand-set "Expert_consensus" rows of
@@ -98,7 +102,7 @@ TIE_KEYS = ("n_postings", "competency_id")
 # the bases that are built; a configuration naming another one is refused (see check())
 BUILT_BASES = {"quality_basis": ("employer_diversity",),
                "grounding_basis": ("statement.grounding",),
-               "coherence_basis": ("evidence.cohesion",),
+               "coherence_basis": ("evidence.cohesion_own", "evidence.cohesion"),
                "future_basis": ("future_relevance.lift",),
                "expert_basis": ("c1_accept_share",)}
 MODEL_SUGGESTION = "saran_model"
@@ -123,7 +127,7 @@ class ClassPriorityConfig:
     source_basis: str = "posting_groups"           # posting_groups | postings
     quality_basis: str = "employer_diversity"
     grounding_basis: str = "statement.grounding"
-    coherence_basis: str = "evidence.cohesion"
+    coherence_basis: str = "evidence.cohesion_own"
     future_basis: str = "future_relevance.lift"
     # a lift whose deciding row has one of these sources (lower case) counts 0 and is
     # labelled saran_model: no source, the hand-set "Expert_consensus" rows, a model's suggestion
@@ -226,7 +230,9 @@ def items_from(comps: Sequence[Mapping], classes: Mapping | None, by_stratum: Ma
         raw["evidence_quality"] = (groups / n) if groups and n else None
         labels["evidence_quality"] = cfg.quality_basis
         raw["grounding"] = (c.get("statement") or {}).get("grounding")
-        raw["coherence"] = (c.get("evidence") or {}).get("cohesion")
+        raw["coherence"] = (c.get("evidence") or {}).get(cfg.coherence_basis.split(".", 1)[1])
+        labels["coherence"] = ("" if raw["coherence"] is not None
+                               else "not measured for this competency")
         if fut is None:
             raw["future"], labels["future"] = None, "no future relevance file"
         else:
@@ -277,7 +283,9 @@ def _cell_parts(members: Sequence[dict], cfg: ClassPriorityConfig, remove: Seque
 def _score(p: Mapping[str, float], cfg: ClassPriorityConfig, form: str) -> float | None:
     """The score of one set of percentiles. Without prevalence in `p` the demand_product form
     takes the weighted mean of the rest: `score_cells` lets that happen only when prevalence is
-    missing for the whole cell, never for one competency alone."""
+    missing for the whole cell, never for one competency alone. In the demand_product form
+    demand is the anchor, not one of the weighted parts: its own weight is not read there, and
+    when every other component has weight 0 the score is demand alone."""
     if not p:
         return None
     if form == "weighted_sum":
@@ -294,7 +302,9 @@ def _score(p: Mapping[str, float], cfg: ClassPriorityConfig, form: str) -> float
         return d
     w = {k: cfg.weight(k) for k in others}
     tot = sum(w.values())
-    m = (sum(w[k] * others[k] for k in others) / tot) if tot > 0 else sum(others.values()) / len(others)
+    if tot <= 0:
+        return d
+    m = sum(w[k] * others[k] for k in others) / tot
     a = cfg.adjust_share
     return d * ((1.0 - a) + a * m)
 

@@ -2238,8 +2238,10 @@ def run_split(regime: str, config_name: str = "CONFIG_A", *,
 
 
 def _train_720_subsample(df: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
-    """Deterministic size-matched train subsample, whole groups removed (weight-1
-    first) so the subsample is still group-atomic."""
+    """Deterministic size-matched train subsample. Whole groups are removed, so it is
+    still group-atomic, and they are drawn at random whatever their size (2026-12-17: up to
+    then every single-sentence group went first, so the subsample held a larger share of
+    employers with two sentences than the train part it stands for)."""
     train = df[df["part"] == "train"].copy()
     if len(train) <= n:
         return _part_frame(train.assign(part="train"), "train", PART_COLUMNS)
@@ -2247,8 +2249,8 @@ def _train_720_subsample(df: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     gids = sorted(sizes.index.astype(str))
     keys = dict(zip(gids, rng.permutation(len(gids)).tolist()))
-    # remove weight-1 groups first, then weight-2, until the target is reached
-    order = sorted(gids, key=lambda g: (sizes[g], keys[g], g))
+    # a group that would take the total under the target is passed over
+    order = sorted(gids, key=lambda g: (keys[g], g))
     drop, total = set(), len(train)
     for gid in order:
         if total <= n:

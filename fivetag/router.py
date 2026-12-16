@@ -21,23 +21,52 @@ The thresholds in `RouterConfig` are STARTING VALUES. They have not been tuned,
 because there is no development set yet. They must be fixed on the development
 split and written into the configuration registry before the test split is
 opened; changing them afterwards is a new router version.
+
+router-v2 (2026-12-17, after the independent audit) keeps the five triggers and
+repairs what made nearly every sentence fire. Each repair is a field of
+`RouterConfig`; all four off gives router-v1 back:
+
+  fixed_scores_are_no_confidence   (a) is asked only of an extractor whose scores
+        are confidences. The rules of E0 give a fixed number per rule (0.6, 0.7),
+        which says nothing about the sentence.
+  compounds_are_one_mention        (c) a slash or "&" inside one short name
+        ("CI/CD", "UI/UX", "R&D") joins nothing.
+  names_need_context               (d) a word that is only capitalised (a place, an
+        employer, a title) counts as a possible new term only where the sentence
+        speaks of using or knowing something, or beside a known technology. A word
+        with a digit, a dot, "+", "#" or a capital inside counts anywhere, except
+        degrees ("S1", "D3"), abbreviations with dots and web addresses.
+  verify_llm_answer                the LLM's spans pass `labeling.verify` (whole
+        words, one tag for one stretch, no two overlapping spans of one tag), not
+        only a check that their text is at their offsets.
 """
 from __future__ import annotations
 
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Sequence
 
 from .base import Extractor, Pred, dedupe
 from .lexicon import DEFAULT_VERSION, Lexicon, load
 from .typing_d import CONFLICT, D3Consensus
 
-ROUTER_VERSION = "router-v1"
+ROUTER_VERSION = "router-v2"
 TRIGGERS = ("a_uncertain_confidence", "b_label_disagreement", "c_coordination_or_complex",
             "d_long_tail_term", "e_relation_unclear")
 _CONJ = re.compile(r"(?<![A-Za-z])(?:and|or|dan|atau|serta)(?![A-Za-z])|[/&]", re.I)
 _TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9+#.\-]*")
+# one short name with a slash or "&" in it: CI/CD, UI/UX, TCP/IP, R&D, Q&A
+_COMPOUND = re.compile(r"(?<![A-Za-z0-9])[A-Z][A-Za-z]{0,3}(?:[/&][A-Z][A-Za-z]{0,3})+(?![A-Za-z0-9])")
+# what says that a name after it is something to use or to know
+_NAME_CUE = re.compile(
+    r"(?<![A-Za-z])(?:using|use|with|via|like|such as|including|include|e\.g\.?|know|knowledge of|"
+    r"understanding of|proficien(?:t|cy) in|experience in|expertise in|skilled in|familiar(?:ity)? with|"
+    r"tools?|framework|librar(?:y|ies)|platforms?|"
+    r"menggunakan|dengan|seperti|misalnya|termasuk|menguasai|memahami|pengalaman(?: di| dalam)?|"
+    r"berbasis|perangkat)\s*:?\s*\(?$", re.I)
+_NOT_A_TERM = re.compile(
+    r"(?:[SDM][1-4]|(?:[A-Za-z]\.)+[A-Za-z]?|(?:www\..*|.*\.(?:com|org|id|gov|edu)))", re.I)
 
 
 @dataclass(frozen=True)
@@ -48,6 +77,10 @@ class RouterConfig:
     complex_min_conjunctions: int = 2     # (c)
     triggers: tuple[str, ...] = TRIGGERS  # switch one off to ablate it
     merge: str = "llm_replaces"           # or "union_dictionary": keep dictionary hits too
+    fixed_scores_are_no_confidence: bool = True      # router-v2, see the module text
+    compounds_are_one_mention: bool = True
+    names_need_context: bool = True
+    verify_llm_answer: bool = True
     version: str = ROUTER_VERSION
 
 
@@ -93,9 +126,16 @@ class Router:
             for e in entries:
                 self._vocab.update(w.lower() for w in _TOKEN.findall(e.text))
 
+    @staticmethod
+    def _confidences(extractor) -> bool:
+        """False for an extractor that says its scores are fixed numbers."""
+        return bool(getattr(extractor, "scores_are_confidences", True))
+
     # ------------------------------------------------------------- triggers
     def _a(self, preds: Sequence[Pred]) -> list:
         c = self.config
+        if c.fixed_scores_are_no_confidence and not self._confidences(self.primary):
+            return []
         return [(p.text, p.label, round(p.score, 3)) for p in preds
                 if c.uncertain_low <= p.score < c.uncertain_high]
 
@@ -116,11 +156,17 @@ class Router:
 
     def _c(self, sentence: str, preds: Sequence[Pred]) -> list:
         out = []
-        n = len(_CONJ.findall(sentence))
+        if self.config.compounds_are_one_mention:
+            # blanked, not removed: offsets and neighbours stay
+            def joins(t: str) -> list:
+                return _CONJ.findall(_COMPOUND.sub(lambda m: "x" * len(m.group()), t))
+        else:
+            joins = _CONJ.findall
+        n = len(joins(sentence))
         if n >= self.config.complex_min_conjunctions:
             out.append(("conjunctions", n))
         out += [("coordinated mention", p.text) for p in preds
-                if p.label != "TT" and _CONJ.search(p.text)]
+                if p.label != "TT" and joins(p.text)]
         return out
 
     def _d(self, sentence: str, preds: Sequence[Pred]) -> list:
@@ -135,8 +181,32 @@ class Router:
                 continue
             if any(p.start <= m.start() and m.start() + len(tok) <= p.end for p in preds):
                 continue
+            if self.config.names_need_context:
+                if _NOT_A_TERM.fullmatch(tok):
+                    continue
+                marked = (any(c.isdigit() for c in tok) or any(c in ".+#" for c in tok[1:])
+                          or (any(c.isupper() for c in tok[1:]) and not tok.isupper()))
+                if not marked and not self._in_context(sentence, m.start(), m.start() + len(tok),
+                                                       preds):
+                    continue
             out.append(tok)
         return out
+
+    @staticmethod
+    def _in_context(sentence: str, start: int, end: int, preds: Sequence[Pred]) -> bool:
+        """The name follows a cue, or stands in a list with a known technology: only
+        commas, slashes and "and"/"or" (and other names) lie between them."""
+        if _NAME_CUE.search(sentence[:start]):
+            return True
+        listed = re.compile(r"(?:\s|,|;|/|&|\(|\)|(?<![a-z])(?:and|or|dan|atau|serta)(?![a-z])"
+                            r"|[A-Z][A-Za-z0-9+#.\-]*)*")
+        for p in preds:
+            if p.label == "TT":
+                between = sentence[p.end:start] if p.end <= start else sentence[end:p.start]
+                if re.search(r"[,/&]|(?<![a-z])(?:and|or|dan|atau|serta)(?![a-z])", between) \
+                        and listed.fullmatch(between):
+                    return True
+        return False
 
     def _e(self, sentence: str, preds: Sequence[Pred]) -> list:
         if not any(p.label == "TT" for p in preds):
@@ -173,13 +243,27 @@ class Router:
                 llm_preds = None
         if llm_preds is None:
             return Route(sentence, nlp, "nlp-fallback", names, fired, nlp)
-        # the verifier's guarantee, re-checked here: every span is in the sentence
-        llm_preds = [p for p in llm_preds if sentence[p.start:p.end] == p.text]
+        if self.config.verify_llm_answer:
+            llm_preds = self._verified(sentence, llm_preds)
+        else:            # router-v1: only that every span is in the sentence
+            llm_preds = [p for p in llm_preds if sentence[p.start:p.end] == p.text]
         final = list(llm_preds)
         if self.config.merge == "union_dictionary":
             final += [p for p in nlp if p.rule.startswith("dict:")
                       and not any(q.label == p.label and _iou(p, q) > 0 for q in llm_preds)]
         return Route(sentence, dedupe(final), "llm", names, fired, nlp, llm_preds)
+
+    @staticmethod
+    def _verified(sentence: str, preds: Sequence[Pred]) -> list[Pred]:
+        from labeling.verify import verify_output
+        vo = verify_output("router", "", sentence, {"spans": [
+            {"text": p.text, "start": p.start, "end": p.end, "label": p.label} for p in preds]})
+        by = {(p.start, p.end, p.label): p for p in preds}
+        # a trimmed span has no twin among the answers: it takes the answer it lies in
+        return [by.get((s.start, s.end, s.label)) or replace(
+                    next(p for p in preds if p.label == s.label and p.start <= s.start
+                         and s.end <= p.end), start=s.start, end=s.end, text=s.text)
+                for s in vo.spans]
 
     def extract(self, sentence: str) -> list[Pred]:
         return self.route(sentence).preds
@@ -193,6 +277,11 @@ class Router:
                                "complex_min_conjunctions": c.complex_min_conjunctions},
                 "thresholds_status": "starting values, not yet tuned on a development set",
                 "triggers": list(c.triggers), "merge": c.merge,
+                "switches": {k: getattr(c, k) for k in (
+                    "fixed_scores_are_no_confidence", "compounds_are_one_mention",
+                    "names_need_context", "verify_llm_answer")},
+                "trigger_a_is_asked": (not c.fixed_scores_are_no_confidence
+                                       or self._confidences(self.primary)),
                 "primary": self.primary.manifest(),
                 "secondary": self.secondary.manifest() if self.secondary else None,
                 "llm": self.llm.manifest() if self.llm else None,

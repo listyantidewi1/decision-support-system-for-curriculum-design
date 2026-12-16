@@ -402,6 +402,35 @@ def _default_embed(texts: list[str], cfg: GroupingConfig):
         batch_size=256, show_progress_bar=False)
 
 
+def own_cohesion(competencies: Sequence[dict], embed, max_phrases: int = 50) -> dict:
+    """The mean pairwise cosine of each competency's OWN hard-skill phrases (its
+    `max_phrases` most frequent ones), written as `evidence.cohesion_own`; None for a
+    competency with one phrase. `evidence.cohesion` is the figure of the family's
+    first-stage cluster and is not measured again after rare phrases join or a family is cut
+    by level. Descriptive: no status, gate or order reads it (the draft score of
+    `competency.priority` does, beside an order). `embed(texts)` gives unit vectors."""
+    import numpy as np
+    phrases = [[m["text"] for m in c["evidence"]["members"][:max_phrases]] for c in competencies]
+    texts = sorted({t for p in phrases for t in p})
+    at = {t: i for i, t in enumerate(texts)}
+    vecs = np.asarray(embed(texts), dtype=np.float32) if texts else None
+    n = 0
+    for c, p in zip(competencies, phrases):
+        own = sorted(set(p))
+        value = None
+        if len(own) > 1:
+            v = vecs[[at[t] for t in own]]
+            s = v.sum(axis=0)
+            value = round(float((s @ s - (v * v).sum()) / (len(own) * (len(own) - 1))), 4)
+            n += 1
+        c["evidence"]["cohesion_own"] = value
+    return {"basis": "mean pairwise cosine of the competency's own phrases",
+            "max_phrases": max_phrases, "n_phrases_embedded": len(texts),
+            "n_competencies_measured": n, "n_with_one_phrase": len(competencies) - n,
+            "note": "evidence.cohesion is the family's first-stage figure, not the "
+                    "competency's own"}
+
+
 def attach_tail(clusters, tail_items, cfg: GroupingConfig, embed=None) -> dict:
     """Stage 2: add each rare phrase to the nearest cluster of its own stream
     when the cosine to that cluster's centre reaches `attach_threshold`.

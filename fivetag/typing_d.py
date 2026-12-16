@@ -34,7 +34,8 @@ from typing import Iterable, Sequence
 from . import TAG_CODES
 from .lexicon import DEFAULT_VERSION, Lexicon, load
 
-TYPING_VERSION = "typing-v1"
+TYPING_VERSION = "typing-v2"   # v2 (2026-12-17): initials count from 3 letters; a fixed order of words
+ACRONYM_MIN_LENGTH = 3        # "HR", "PM", "VS" are initials of too many things
 
 EXPERIENCE = "EXPERIENCE"
 CREDENTIAL = "CREDENTIAL"
@@ -245,15 +246,18 @@ class D2TaxonomyAnchoredContext(_Shared):
     def __init__(self, lexicon: Lexicon | None = None, version: str = DEFAULT_VERSION):
         super().__init__(lexicon, version)
         self._anchors: list[tuple[str, dict[str, str]]] = []
+        self._exact: dict[str, frozenset[str]] = {}
         for kind, words in (("TECHNOLOGY", self.tech), ("KNOWLEDGE_TERM", self.kn_terms),
                             ("KNOWLEDGE_GROUP", self.kn_groups), ("ACTIVITY", self.activity),
                             ("WORK_BEHAVIOR", self.behavior), ("SOFT_SKILL", self.soft)):
-            self._anchors.append((kind, {normalise(w): w for w in words}))
+            # sorted: two words with one normal form must give the same entry in every run
+            self._anchors.append((kind, {normalise(w): w for w in sorted(words)}))
+            self._exact[kind] = frozenset(words)
         self._acronyms: dict[str, str] = {}
         for kind, words in (("TECHNOLOGY", self.tech), ("KNOWLEDGE_TERM", self.kn_terms)):
             for w in sorted(words):
                 parts = re.split(r"[\s\-]+", w)
-                if len(parts) >= 2:
+                if len(parts) >= max(2, ACRONYM_MIN_LENGTH):
                     self._acronyms.setdefault("".join(p[0] for p in parts if p), kind)
 
     # ---- step 1: anchor
@@ -266,14 +270,14 @@ class D2TaxonomyAnchoredContext(_Shared):
         if self.is_tech(text):
             return "TECHNOLOGY", "exact"
         for kind, table in self._anchors:
-            if kind != "TECHNOLOGY" and low in table.values():
+            if kind != "TECHNOLOGY" and low in self._exact[kind]:
                 return kind, "exact"
         for kind, table in self._anchors:
             if norm in table:
                 if kind == "TECHNOLOGY" and any(e.lower() == table[norm] for e in self.tech_cs):
                     continue                       # case-sensitive names need the exact form
                 return kind, "normalised"
-        if t.isupper() and 2 <= len(t) <= 6 and t.lower() in self._acronyms:
+        if t.isupper() and ACRONYM_MIN_LENGTH <= len(t) <= 6 and t.lower() in self._acronyms:
             return self._acronyms[t.lower()], "acronym"
         if len(norm) >= FUZZY_MIN_LENGTH:
             best = (0.0, "", "")
@@ -342,12 +346,18 @@ class D2TaxonomyAnchoredContext(_Shared):
     def manifest(self) -> dict:
         return {"model": self.name, "typing_version": TYPING_VERSION,
                 "fuzzy_threshold": FUZZY_THRESHOLD, "fuzzy_min_length": FUZZY_MIN_LENGTH,
+                "acronym_min_length": ACRONYM_MIN_LENGTH,
                 "cue_window": CUE_WINDOW, "decision_table": [list(r) for r in self.TABLE],
                 **self.lexicon.manifest()}
 
 
 class D3Consensus:
     """D3: accept only what D1 and D2 both say.
+
+    D1 and D2 read the SAME dictionary (by the proposal's design: two ways to use one
+    source). Where both rest on a dictionary entry, their agreement says that the entry
+    was found twice, not that two independent sources agree. `same_dictionary_entry`
+    marks those, and `evaluate_typing` counts them apart.
 
     A difference is a CONFLICT and is passed on. One model abstaining while the
     other decides is also a difference — recorded with `conflict_kind`, so the
@@ -377,7 +387,18 @@ class D3Consensus:
 
     def manifest(self) -> dict:
         return {"model": self.name, "typing_version": TYPING_VERSION,
+                "shared_source": "D1 and D2 read the same dictionary version; their "
+                                 "agreement is not independent evidence",
                 "d1": self.d1.manifest(), "d2": self.d2.manifest()}
+
+
+def same_dictionary_entry(d: Decision) -> bool:
+    """True for a D3 agreement that both classifiers took from the dictionary's list of
+    whole terms (D1 a "whole:" rule, D2 an anchor)."""
+    if len(d.parts) != 2 or not d.decided:
+        return False
+    a, b = d.parts
+    return a.rule.startswith("whole:") and b.anchor not in ("", "NONE")
 
 
 # ------------------------------------------------------------------ evaluation
@@ -439,6 +460,10 @@ def evaluate_typing(model, items: Sequence[TypingItem], classes: Iterable[str] =
         "conflict_rate": n_conflict / n if n else float("nan"),
         "conflict_kinds": {k: sum(1 for d in decisions if d.conflict_kind == k)
                            for k in ("disagree", "one_abstained")},
+        # D3 only: how many of its agreements both classifiers read from the same dictionary
+        "agreements": sum(1 for d in decisions if d.parts and d.decided),
+        "agreements_from_the_same_dictionary_entry": sum(
+            1 for d in decisions if same_dictionary_entry(d)),
         "by_class": by_class, "confusion": confusion,
         "seconds": dt, "spans_per_second": n / dt if dt > 0 else float("inf"),
         "decisions": decisions,

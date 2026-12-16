@@ -111,7 +111,7 @@ def _comp(cid, n, groups, cohesion, status=AWAIT, okupasi=("Backend Developer",)
     return {"competency_id": cid, "n_postings": n, "n_posting_groups": groups,
             "share_of_postings": n / 1000,
             "statement": {"text": f"Develop thing {cid}", "grounding": 1.0},
-            "evidence": {"cohesion": cohesion}, "contract": {"status": status, "blockers": []},
+            "evidence": {"cohesion_own": cohesion}, "contract": {"status": status, "blockers": []},
             "kkni": {"level": 4}, "temporal": {"persistence_weight": None},
             "okupasi": [{"occupation_en": o, "is_official": o == "Programmer"}
                         for o in okupasi]}

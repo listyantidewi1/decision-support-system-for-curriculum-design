@@ -976,12 +976,37 @@ def test_e5_keeps_only_verified_spans():
 
 def test_retriever_is_deterministic_never_returns_the_query_and_refuses_test_rows():
     pool = synthetic.generate(80, seed=21)
-    r = L.Retriever(pool)
-    q = pool[5]
+    try:
+        L.Retriever(pool)                       # not marked as the training split
+    except ValueError as e:
+        assert "stand_in" in str(e)
+    else:
+        raise AssertionError("an unmarked pool was accepted without being named")
+    r = L.Retriever(pool, stand_in="synthetic", min_similarity=0.0)
+    assert r.manifest()["pool"] == "synthetic"
+    q = next(p for p in pool if len(p["text"].split()) >= 6)
     top = r.top_k(q["text"], 4, exclude_id=q["sentence_id"])
     assert len(top) == 4 and top == r.top_k(q["text"], 4, exclude_id=q["sentence_id"])
     assert all(t["text"] != q["text"] for t in top)
     assert len(r.manifest()["pool_sha256"]) == 64
+    train = [{"sentence_id": f"g{i}", "split": "train", "spans": [], "group_id": g, "text": t}
+             for i, (g, t) in enumerate([("A", "Build REST APIs with Python and Django."),
+                                         ("B", "Build REST APIs with Python and Flask."),
+                                         ("C", "Zzz qqq www.")])]
+    own = L.Retriever(train, near_copy=0.99)
+    query = "Build REST APIs with Python and FastAPI."
+    assert own.manifest()["pool"] == "gold training split"
+    # nothing unrelated fills the places, and nothing from the sentence's own group
+    assert {t["sentence_id"] for t in own.top_k(query, 3)} == {"g0", "g1"}
+    assert [t["sentence_id"] for t in own.top_k(query, 3, exclude_group="A")] == ["g1"]
+    assert L.Retriever(train, near_copy=0.5).top_k(query, 3) == []      # near copies left out
+    assert own.top_k("Mmm nnn.", 3) == []
+    try:
+        L.Retriever(train + [dict(train[0], split="dev")])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a development row was accepted into the retrieval pool")
     try:
         L.Retriever(pool + [{"sentence_id": "t", "text": "x", "spans": [], "split": "test"}])
     except ValueError:
@@ -1062,7 +1087,8 @@ def test_run_llm_e5_needs_a_retriever_and_sends_examples():
             pass
         else:
             raise AssertionError("E5 ran without a retriever")
-        out = L.run_llm(SENTS, condition="E5", retriever=L.Retriever(pool), k=3, **kw)
+        out = L.run_llm(SENTS, condition="E5", retriever=L.Retriever(pool, stand_in="synthetic",
+                                              min_similarity=0.0), k=3, **kw)
         assert len(calls[0]["messages"]) == 1 + 2 * 3 + 1
         assert out["info"]["retrieval"]["k"] == 3
         assert [(p.text, p.rule) for p in out["preds"]["s1"]] == [("Docker", "verified")]
@@ -1086,6 +1112,7 @@ def test_from_stored_run_reads_only_the_current_request():
 
 
 # -------------------------------------------------------------------------- E6
+from fivetag import typing_d as TD                                             # noqa: E402
 from fivetag.router import Route, Router, RouterConfig, TRIGGERS, summarise   # noqa: E402
 
 
@@ -1105,6 +1132,17 @@ class _Fixed:
         return {"extractor": self.name}
 
 
+def test_typing_v2_short_initials_are_no_anchor_and_shared_entries_are_counted():
+    d2 = TD.D2TaxonomyAnchoredContext()
+    assert min(map(len, d2._acronyms)) >= TD.ACRONYM_MIN_LENGTH == 3
+    for t in ("HR", "PM", "VS"):
+        assert d2.anchor(t)[1] != "acronym"
+    items = [TD.TypingItem("Experience with Docker.", 16, 22, "TT")]
+    out = TD.evaluate_typing(TD.D3Consensus(), items)
+    assert out["agreements"] == 1 == out["agreements_from_the_same_dictionary_entry"]
+    assert "not independent" in TD.D3Consensus().manifest()["shared_source"]
+
+
 def test_router_keeps_a_clean_dictionary_sentence_on_the_nlp_path():
     llm = _Fixed({})
     r = Router(E0, llm).route("Experience with Docker.")
@@ -1115,7 +1153,6 @@ def test_router_keeps_a_clean_dictionary_sentence_on_the_nlp_path():
 def test_router_escalates_on_each_trigger():
     router = Router(E0, None)
     cases = {
-        "a_uncertain_confidence": "Build web applications.",
         "c_coordination_or_complex": "Docker and Jenkins or Kubernetes.",
         "d_long_tail_term": "Experience with Zentrix.",
         "e_relation_unclear": "Docker deploy.",
@@ -1124,6 +1161,21 @@ def test_router_escalates_on_each_trigger():
         r = router.route(sentence)
         assert trigger in r.triggers, (trigger, sentence, r.triggers)
         assert r.path == "nlp-fallback"            # no LLM given: recorded, not hidden
+
+    # (a) needs an extractor whose scores are confidences: E0's are fixed per rule
+    assert "a_uncertain_confidence" not in router.route("Build web applications.").triggers
+    assert router.manifest()["trigger_a_is_asked"] is False
+
+    class Trained:
+        name = "trained"
+
+        def extract(self, s):
+            return [make_pred(s, 0, len(s) - 1, "SH", score=0.6)]
+
+        def manifest(self):
+            return {}
+    r = Router(Trained(), None).route("Build web applications.")
+    assert r.triggers == ("a_uncertain_confidence",)
 
     class Other:
         name = "other"
@@ -1147,6 +1199,29 @@ def test_router_uses_the_llm_answer_when_escalated_and_can_ablate_a_trigger():
     assert Router(E0, llm, config=off).route(s).path == "nlp"
 
 
+def test_router_v2_names_need_context_and_compounds_join_nothing():
+    v2, v1 = Router(E0, None), Router(E0, None, config=RouterConfig(
+        fixed_scores_are_no_confidence=False, compounds_are_one_mention=False,
+        names_need_context=False, verify_llm_answer=False))
+    d, c = "d_long_tail_term", "c_coordination_or_complex"
+    for s in ("Our office is in Jakarta.", "Equal Opportunity Employer.", "Degree S1 required."):
+        assert d in v1.route(s).triggers and d not in v2.route(s).triggers, s
+    for s in ("Experience with Zentrix.", "Menggunakan Zentrix.", "Docker, Zentrix and others.",
+              "Our office runs ZenTrix daily."):
+        assert d in v2.route(s).triggers, (s, v2.route(s).triggers)
+    s = "Work on CI/CD, UI/UX daily."
+    assert c in v1.route(s).triggers and c not in v2.route(s).triggers
+    assert c in v2.route("Docker and Jenkins or Kubernetes.").triggers
+
+
+def test_router_v2_passes_the_llm_answer_through_the_verifier():
+    s = "Experience with Zentrix and JavaScript."
+    llm = _Fixed({s: [("Java", "TT"), ("Zentrix", "TT")]})
+    assert [p.text for p in Router(E0, llm).route(s).preds] == ["Zentrix"]
+    off = RouterConfig(verify_llm_answer=False)
+    assert {p.text for p in Router(E0, llm, config=off).route(s).preds} == {"Java", "Zentrix"}
+
+
 def test_router_merge_policy_union_keeps_dictionary_hits():
     s = "Experience with Docker and Zentrix."
     llm = _Fixed({s: [("Zentrix", "TT")]})
@@ -1160,7 +1235,7 @@ def test_router_summary_and_manifest():
     routes = [router.route(s) for s in ("Experience with Docker.", "Experience with Zentrix.",
                                         "Build web applications.")]
     s = summarise(routes)
-    assert s["n_sentences"] == 3 and s["n_escalated"] == 2 and s["llm_unavailable"] == 2
+    assert s["n_sentences"] == 3 and s["n_escalated"] == 1 and s["llm_unavailable"] == 1
     assert s["by_trigger"]["d_long_tail_term"] == 1
     m = router.manifest()
     assert "not yet tuned" in m["thresholds_status"] and m["primary"]["extractor"] == "E0"

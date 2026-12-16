@@ -19,8 +19,11 @@ Spending: `run_llm` has the same hard cap as `labeling.run`. It refuses to start
 when the worst case exceeds `max_usd`. Nothing in this module makes a paid call
 on import or as a side effect of scoring.
 
-Leakage: the retrieval pool must be the training split. `Retriever` refuses a
-pool row marked `"split": "test"`, and never returns the query sentence itself.
+Leakage: the retrieval pool must be the training split. `Retriever` (v2, 2026-12-17)
+accepts only rows marked `"split": "train"`; any other pool must be named in `stand_in`,
+which the manifest then reports. It never returns the query sentence, a near copy of it,
+or a row of the query's own posting group, and returns fewer than k examples rather than
+an unrelated one.
 """
 from __future__ import annotations
 
@@ -32,11 +35,12 @@ from typing import Callable, Mapping, Sequence
 
 from labeling.prompts import DEFAULT_PROMPT_VERSION, build_messages
 from labeling.schema import normalise_label
-from labeling.verify import verify_output
+from labeling.verify import VerifyPolicy, verify_output
 
 from .base import Pred, dedupe, make_pred
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+RETRIEVER_VERSION = "retriever-v2"
 RUNS_DIR = REPO_ROOT / "DATA" / "fivetag" / "runs"
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I)
 
@@ -49,11 +53,16 @@ def parse_unverified(raw: str | None, sentence: str, source: str = "E4") -> tupl
     validity, schema conformance, missing fields, unsupported spans.
     """
     st = {"json_valid": False, "schema_ok": False, "n_returned": 0, "n_located": 0,
-          "n_unsupported": 0, "n_bad_label": 0, "n_missing_field": 0}
+          "n_unsupported": 0, "n_bad_label": 0, "n_missing_field": 0,
+          "fenced": False, "n_offsets_ignored": 0}
     if not raw or not raw.strip():
         return [], st
+    # E4 and E5 read a fenced answer the same way; how often it happens is reported
+    # (`strict_json_validity`), so neither condition gains from the other's strictness
+    bare = _FENCE.sub("", raw.strip())
+    st["fenced"] = bare != raw.strip()
     try:
-        obj = json.loads(_FENCE.sub("", raw.strip()))
+        obj = json.loads(bare)
     except (ValueError, TypeError):
         return [], st
     st["json_valid"] = True
@@ -75,6 +84,7 @@ def parse_unverified(raw: str | None, sentence: str, source: str = "E4") -> tupl
         if isinstance(a, int) and isinstance(b, int) and sentence[a:b] == text:
             start = a
         else:
+            st["n_offsets_ignored"] += isinstance(a, int) or isinstance(b, int)
             n = sentence.count(text)
             if n == 0:
                 st["n_unsupported"] += 1
@@ -90,16 +100,21 @@ def parse_unverified(raw: str | None, sentence: str, source: str = "E4") -> tupl
     return dedupe(preds), st
 
 
+# one code fence around the answer is taken off, as in E4 (`parse_unverified`)
+E5_POLICY = VerifyPolicy(strip_code_fence=True)
+
+
 def parse_verified(raw: str | None, sentence: str, sentence_id: str = "", model: str = "",
                    source: str = "E5") -> tuple[list[Pred], dict]:
     """Spans that passed the deterministic verifier, and its verdict."""
-    vo = verify_output(model, sentence_id, sentence, raw or "")
+    vo = verify_output(model, sentence_id, sentence, raw or "", E5_POLICY)
     preds = [make_pred(sentence, s.start, s.end, s.label, source=source, rule="verified")
              for s in vo.spans]
     cats: dict[str, int] = {}
     for r in vo.rejections:
         cats[r.category] = cats.get(r.category, 0) + 1
-    return dedupe(preds), {"status": vo.status, "n_verified": len(vo.spans), "rejections": cats}
+    return dedupe(preds), {"status": vo.status, "n_verified": len(vo.spans), "rejections": cats,
+                           "fenced": "stripped_code_fence" in vo.repairs}
 
 
 def summarise_structure(stats: Sequence[dict]) -> dict:
@@ -109,6 +124,9 @@ def summarise_structure(stats: Sequence[dict]) -> dict:
     rate = lambda k, d: (k / d) if d else float("nan")     # noqa: E731
     return {"n_outputs": n,
             "json_validity": rate(sum(s["json_valid"] for s in stats), n),
+            "strict_json_validity": rate(sum(s["json_valid"] and not s.get("fenced")
+                                             for s in stats), n),
+            "offsets_ignored": sum(s.get("n_offsets_ignored", 0) for s in stats),
             "schema_conformance": rate(sum(s["schema_ok"] for s in stats), n),
             "n_spans_returned": ret,
             "unsupported_span_rate": rate(sum(s["n_unsupported"] for s in stats), ret),
@@ -154,13 +172,27 @@ def from_stored_run(run_dir: Path, model: str, sentences: Mapping[str, str],
 # ---------------------------------------------------------------- E5: retrieval
 class Retriever:
     """Nearest annotated sentences by character n-gram TF-IDF. Deterministic:
-    no model download, no randomness, ties broken by pool order."""
+    no model download, no randomness, ties broken by pool order.
 
-    def __init__(self, pool: Sequence[dict], ngram: tuple[int, int] = (2, 4)):
+    `min_similarity` and `near_copy` are STARTING VALUES, to be fixed on the development
+    split before the test is opened. A row below the first is not an example of anything
+    like the query; a row above the second is a copy of it with a word changed."""
+
+    def __init__(self, pool: Sequence[dict], ngram: tuple[int, int] = (2, 4), *,
+                 stand_in: str | None = None, min_similarity: float = 0.15,
+                 near_copy: float = 0.90):
         from sklearn.feature_extraction.text import TfidfVectorizer
         bad = [r.get("sentence_id") for r in pool if r.get("split") == "test"]
         if bad:
             raise ValueError(f"retrieval pool contains sealed test rows: {bad[:3]}")
+        other = [r.get("sentence_id") for r in pool if r.get("split") != "train"]
+        if other and not stand_in:
+            raise ValueError(f"{len(other)} rows of the retrieval pool are not marked as the "
+                             f"training split (e.g. {other[:3]}); a pool that is not the gold "
+                             "training split must be named in `stand_in`")
+        if not 0.0 <= min_similarity < near_copy <= 1.0:
+            raise ValueError("need 0 <= min_similarity < near_copy <= 1")
+        self.stand_in, self.min_similarity, self.near_copy = stand_in, min_similarity, near_copy
         if not pool:
             raise ValueError("empty retrieval pool")
         self.pool = list(pool)
@@ -168,14 +200,20 @@ class Retriever:
         self._vec = TfidfVectorizer(analyzer="char_wb", ngram_range=ngram, lowercase=True)
         self._matrix = self._vec.fit_transform([r["text"] for r in self.pool])
 
-    def top_k(self, sentence: str, k: int = 4, exclude_id: str | None = None) -> list[dict]:
+    def top_k(self, sentence: str, k: int = 4, exclude_id: str | None = None,
+              exclude_group: str | None = None) -> list[dict]:
+        """At most k examples; fewer, or none, when the pool holds nothing similar."""
         import numpy as np
         sims = (self._matrix @ self._vec.transform([sentence]).T).toarray().ravel()
         order = np.argsort(-sims, kind="stable")
         out = []
         for i in order:
-            r = self.pool[int(i)]
-            if r.get("sentence_id") == exclude_id or r["text"] == sentence:
+            r, sim = self.pool[int(i)], float(sims[int(i)])
+            if sim <= 0.0 or sim < self.min_similarity:
+                break                                     # sorted: nothing closer follows
+            if (r.get("sentence_id") == exclude_id or r["text"] == sentence
+                    or sim >= self.near_copy
+                    or (exclude_group is not None and r.get("group_id") == exclude_group)):
                 continue
             out.append(r)
             if len(out) >= k:
@@ -187,7 +225,9 @@ class Retriever:
         for r in self.pool:
             h.update(json.dumps([r.get("sentence_id"), r["text"], r.get("spans")],
                                 sort_keys=True, ensure_ascii=False).encode("utf-8"))
-        return {"retriever": "tfidf-char_wb", "ngram": list(self.ngram),
+        return {"retriever": "tfidf-char_wb", "retriever_version": RETRIEVER_VERSION,
+                "ngram": list(self.ngram), "min_similarity": self.min_similarity,
+                "near_copy": self.near_copy, "pool": self.stand_in or "gold training split",
                 "pool_size": len(self.pool), "pool_sha256": h.hexdigest()}
 
 
@@ -220,7 +260,8 @@ def build_e5_messages(sentence: str, demos: Sequence[dict],
 # ------------------------------------------------------------------- live runs
 def run_llm(sentences: Mapping[str, str], *, condition: str, model: str, prices: dict,
             max_usd: float, out_dir: Path, prompt_version: str = DEFAULT_PROMPT_VERSION,
-            retriever: Retriever | None = None, k: int = 4, max_tokens: int = 600,
+            retriever: Retriever | None = None, k: int = 4,
+            groups: Mapping[str, str] | None = None, max_tokens: int = 600,
             reasoning: dict | None = None, retries: int = 1,
             client_factory: Callable | None = None, log=print, batch: bool = False,
             batch_options: dict | None = None) -> dict:
@@ -253,11 +294,12 @@ def run_llm(sentences: Mapping[str, str], *, condition: str, model: str, prices:
                 r = json.loads(line)
                 cache[(r["sentence_id"], r["request_sha256"])] = r
 
-    plan = []
+    plan, n_demos = [], []
     for sid, text in sentences.items():
         if condition == "E5":
-            messages = build_e5_messages(text, retriever.top_k(text, k, exclude_id=sid),
-                                         prompt_version)
+            demos = retriever.top_k(text, k, exclude_id=sid, exclude_group=(groups or {}).get(sid))
+            n_demos.append(len(demos))
+            messages = build_e5_messages(text, demos, prompt_version)
         else:
             messages = build_messages(text, "", "", prompt_version)
         sha = hashlib.sha256(json.dumps(
@@ -330,11 +372,16 @@ def run_llm(sentences: Mapping[str, str], *, condition: str, model: str, prices:
     info = {"condition": condition, "model": model, "prompt_version": prompt_version,
             "n_sentences": len(plan), "n_calls_made": n_todo, "n_failed": failed,
             "charged_usd": spent, "max_usd": max_usd, "batch": in_batch,
-            "retrieval": retriever.manifest() | {"k": k} if condition == "E5" else None}
+            "retrieval": (retriever.manifest() | {
+                "k": k, "n_examples_shown": sum(n_demos),
+                "n_sentences_without_example": sum(d == 0 for d in n_demos),
+                "n_sentences_with_fewer_than_k": sum(d < k for d in n_demos),
+                "groups_given": bool(groups)} if condition == "E5" else None)}
     if condition == "E4":
         info["structure"] = summarise_structure(stats)
     else:
-        info["verifier"] = {"n_invalid_outputs": sum(s["status"] != "VALID" for s in stats),
+        info["verifier"] = {"n_fenced_outputs": sum(bool(s.get("fenced")) for s in stats),
+                            "n_invalid_outputs": sum(s["status"] != "VALID" for s in stats),
                             "n_verified_spans": sum(s["n_verified"] for s in stats)}
     (out_dir / f"summary_{condition}.json").write_text(
         json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")

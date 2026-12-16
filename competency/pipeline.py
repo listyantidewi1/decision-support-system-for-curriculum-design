@@ -39,7 +39,7 @@ from typing import Callable, Mapping, Sequence
 
 from . import CHAIN_LEXICON, COMPETENCY_VERSION, VALID, WORKING_STATUSES
 from .contract import ContractConfig, StudyFacts, decide
-from .evidence import Evidence, by_tag, denominators, from_ensemble_run, from_extractor, profile
+from .evidence import Evidence, by_tag, canonical_key, denominators, from_ensemble_run, from_extractor, profile
 from .grouping import GroupingConfig, group_evidence
 from .statement import (GROUNDING_VERSION, RULE_METHOD, VERB_TABLE_VERSION, VERBS,
                         deterministic_statement, is_fragment, llm_statement,
@@ -324,6 +324,13 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
                  for c in competencies}
         t = T.analyse(items, months, temporal_cfg)
         rows = {r["item"]: r for r in t["items"]}
+        # (temporal-v3) the abstraction ladder, on the tools listed beside each competency
+        tool_postings: dict[str, set] = {}
+        for e in evidence:
+            if e.tag == "TT":
+                tool_postings.setdefault(canonical_key(e.text, "TT"), set()).add(e.posting_id)
+        ladder = T.ladder_technologies(competencies, tool_postings, months,
+                                       lambda s: canonical_key(s, "TT"), cfg=temporal_cfg)
         for c in competencies:
             r = rows.get(c["competency_id"])
             # (temporal-v2) the three parts of the weight are stored beside it. No prior is
@@ -342,7 +349,18 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
             "rank_stability": T.rank_stability([r["shares"] for r in t["items"]]),
             "rank_stability_of_families": T.rank_stability(
                 [r["shares"] for r in T.analyse(family_postings, months, temporal_cfg)["items"]]),
+            "abstraction_ladder_of_technologies": ladder,
             "persistence_module_used_for_order": use_persistence}
+
+    # ---- how alike each competency's own phrases are (its family's figure is of stage 1)
+    cohesion_report: dict = {"run": False}
+    if mapping and competencies:
+        from .grouping import own_cohesion
+        from .mapping import shared_embedder
+        _emb = embedder or shared_embedder()
+        cohesion_report = {"run": True, **own_cohesion(
+            competencies, lambda t: _emb.encode(t, normalize_embeddings=True,
+                                                convert_to_numpy=True, show_progress_bar=False))}
 
     # ---- coverage against the official references, and against a curriculum
     coverage_report: dict = {"run": False}
@@ -421,7 +439,8 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
                              (c["n_postings"] for c in competencies
                               if c["contract"]["blockers"] == ["statement_too_general"]),
                              default=0)}},
-        "mapping": mapping_report, "temporal": temporal_report, "coverage": coverage_report,
+        "mapping": mapping_report, "cohesion_of_competencies": cohesion_report,
+        "temporal": temporal_report, "coverage": coverage_report,
         "pipeline": pipeline_name, "statements_checked": check_statements,
         "n_llm_statements_rejected": sum(
             1 for c in competencies
@@ -519,13 +538,16 @@ def run(evidence: Sequence[Evidence], sentences: Mapping[str, Mapping], out_dir:
     return report
 
 
-def zone_filter(evidence: Sequence[Evidence], gs_dir: Path = GS_DIR, log=print
-                ) -> tuple[list[Evidence], dict]:
+def zone_filter(evidence: Sequence[Evidence], gs_dir: Path = GS_DIR, log=print,
+                as_v2: bool = False) -> tuple[list[Evidence], dict]:
     """Drops evidence from sentences that are not a duty or a requirement
     (company description, benefits, legal and application text). The filter is
     fitted on the whole sentence pool every time, so a sample run and a full run
     judge a sentence alike. See `governance.zoning` for what it can and cannot
-    claim."""
+    claim. `as_v2` gives the filter of the runs up to v20 back: a "Job Type: Full-time"
+    line opens a section, and a list merged with an employer tail is dropped whole (the
+    rule that keeps the evidence before the tail was written for zoning-v2 and was not
+    called here until 2026-12-17)."""
     from collections import Counter as _Counter
     from governance import holdback as HB
     from governance import zoning as Z
@@ -534,11 +556,12 @@ def zone_filter(evidence: Sequence[Evidence], gs_dir: Path = GS_DIR, log=print
     pool = HB.read_pool(["sentence_id", "posting_id", "sent_index", "sentence_text"],
                         gs_dir=gs_dir, where="competency.pipeline.zone_filter", report=hb)
     res = Z.fit(pool["posting_id"].tolist(), pool["sent_index"].tolist(),
-                pool["sentence_text"].tolist())
-    keep = dict(zip(pool["sentence_id"], res["keep"]))
-    kept = [e for e in evidence if keep.get(e.sentence_id, True)]
+                pool["sentence_text"].tolist(),
+                Z.ZoningConfig(value_line_heads_a_section=True, cut_at_trigger=False,
+                               version="zoning-v2") if as_v2 else None)
+    kept, by_rule = Z.filter_evidence(res, pool["sentence_id"].tolist(), evidence)
     before, after = _Counter(e.tag for e in evidence), _Counter(e.tag for e in kept)
-    report = {**res["report"], "evidence_before": dict(before), "evidence_after": dict(after),
+    report = {**res["report"], **by_rule, "evidence_before": dict(before), "evidence_after": dict(after),
               "evidence_dropped_share": {t: round(1 - after[t] / before[t], 4) for t in before},
               "holdback": hb}
     log(f"zone filter: {len(evidence) - len(kept)} of {len(evidence)} evidence units dropped "
@@ -627,6 +650,8 @@ def main(argv: list[str] | None = None) -> None:
                          "postings, attach the rest (default 1 for a sample, 3 with --all)")
     e0.add_argument("--attach-threshold", type=float, default=GroupingConfig.attach_threshold)
     e0.add_argument("--indonesian-only", action="store_true")
+    e0.add_argument("--zoning-v2", action="store_true",
+                    help="the sentence filter of the runs up to v20 (reproduces them)")
     e0.add_argument("--no-zone-filter", action="store_true",
                     help="keep evidence from company, benefit and legal sentences (ablation)")
     e0.add_argument("--merge-threshold", type=float, default=None,
@@ -691,7 +716,7 @@ def main(argv: list[str] | None = None) -> None:
         evidence = from_extractor(extractor, sentences)
         prefilter = None
         if not args.no_zone_filter:
-            evidence, prefilter = zone_filter(evidence)
+            evidence, prefilter = zone_filter(evidence, as_v2=args.zoning_v2)
         core = args.core_min_postings or (3 if args.all else 1)
         merge = None if args.no_merge else (args.merge_threshold or (0.90 if args.all else None))
         grouping_cfg = GroupingConfig(core_min_postings=core,

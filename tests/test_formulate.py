@@ -2034,6 +2034,20 @@ def test_a_quality_counts_only_when_it_is_said_of_the_competency_s_own_object():
     assert eff["quality_posting_pairs_left_out_as_of_another_object"] == 3
 
 
+def test_every_reading_of_too_general_follows_the_same_switches():
+    """Before the statement is written, after it, and when it is carried over: until
+    2026-12-17 the last two passed one switch of the six."""
+    import inspect
+    switches = F.general_switches(F.FormulateConfig())
+    known = {k for k, p in inspect.signature(F.too_general).parameters.items()
+             if isinstance(p.default, bool)}
+    assert set(switches) == known and all(switches.values())
+    off = F.general_switches(F.FormulateConfig(placeholder_noun_is_always_general=False))
+    assert off["placeholder"] is False and off["domain"] is True
+    src = Path(F.__file__).read_text(encoding="utf-8")
+    assert src.count("bare=cfg.") == 0 and src.count("**general_switches(cfg)") == 3
+
+
 def _run_standalone() -> int:
     tests = sorted((n, f) for n, f in globals().items() if n.startswith("test_") and callable(f))
     failed = []

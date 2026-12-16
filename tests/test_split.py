@@ -812,6 +812,20 @@ def test_only_seal_and_tests_reference_test_labels():
     assert not offenders, f"modules referencing the sealed labels: {offenders}"
 
 
+def test_the_size_matched_train_part_does_not_prefer_large_groups():
+    """Until 2026-12-17 every single-sentence group was removed first."""
+    rows = [(f"one{i}", 1) for i in range(600)] + [(f"two{i}", 2) for i in range(200)]
+    df = pd.DataFrame([{"sentence_id": f"{g}-{k}", "group_id": g, "part": "train"}
+                       for g, n in rows for k in range(n)])
+    sub = split_mod._train_720_subsample(df, 720, 7)
+    sizes = sub["group_id"].value_counts()
+    full = df["group_id"].value_counts()
+    assert len(sub) == 720 and (sizes == full[sizes.index]).all()        # whole groups only
+    # 40% of the sentences stand in groups of two; the old rule gave 400 of 720 (56%)
+    assert 0.33 < (sizes == 2).sum() * 2 / 720 < 0.47
+    assert sub.equals(split_mod._train_720_subsample(df, 720, 7))
+
+
 def _run_standalone() -> int:
     """Plain-python runner (the repo has no pytest). Pytest-compatible too."""
     fns = {n: f for n, f in sorted(globals().items())

@@ -179,6 +179,18 @@ posting dated inside it is collected.
   section 2 other than the dates are the draft's recommendations, registered with
   it.
 
+2026-12-17 — how it is enforced after the opening (amendment of section 8; no value of
+section 2 changes; no posting dated inside the window had been collected):
+
+- As built, every ordinary development read saw the held-back postings once the single
+  opening had been logged, with no warning. An independent audit of 2026-12-16 found it. The
+  researcher asked on 2026-12-17 that the open findings be fixed.
+- Since then the opening lets only the validation run read the window
+  (`window="held_back"`, `--holdback-window held_back`). Development reads go on withholding
+  it until a person releases it (`python -m governance.holdback release --reason ... --by ...`),
+  which is possible only after the opening, is logged, and puts a warning with the number of
+  held-back postings into every later run report.
+
 ## Approval
 
 | | |

@@ -80,8 +80,21 @@ class TemporalConfig:
     # the relative slope above which a direction is "naik", below minus which "turun"
     # (it was a number inside analyse() until temporal-v2)
     direction_cut: float = 0.05
+    # (temporal-v3, 2026-12-17) the windows are a few observations of a longer series, so the
+    # standard deviation divides by n - 1; "population" is the reading up to v2, which made
+    # the coefficient 13% smaller with four windows and 29% smaller with two
+    volatility_sd: str = "sample"
+    # one window says nothing about change: "tidak_cukup_data", not "rendah" (v2)
+    min_windows_for_volatility: int = 2
     thresholds_status: str = "starting values, not yet validated by experts"
-    version: str = "temporal-v2"
+    version: str = "temporal-v3"
+
+    def __post_init__(self):
+        if self.volatility_sd not in ("sample", "population"):
+            raise ValueError("volatility_sd is 'sample' or 'population'")
+
+
+NOT_ENOUGH = "tidak_cukup_data"
 
 
 def month_index(date_text) -> int | None:
@@ -172,13 +185,15 @@ def _percentile_rank(values: Sequence[float]) -> list[float]:
     return ranks
 
 
-def load_prior(path: Path | None = None, *, sources: Sequence[str] | None = None
-               ) -> dict[str, tuple[float, str, str]]:
+def load_prior(path: Path | None = None, *, sources: Sequence[str] | None = None,
+               checked_only: bool | None = None) -> dict[str, tuple[float, str, str]]:
     """term (lower case) -> (prior 0..1, report skill or domain, source).
 
     Without a path (temporal-v2) the versioned reference files of `competency.future` are
     read: the terms of the rows marked rising whose source is in `sources` (default: the
-    sources that may order, `FutureConfig.sources_in_order`). With a path, a file in the
+    sources that may order, `FutureConfig.sources_in_order`). `checked_only` (default: as
+    `FutureConfig.checked_rows_only`, on) leaves out every row that no person has compared
+    with its report, as `competency.future` does; up to temporal-v2 they were read. With a path, a file in the
     layout of the pre-approval `future_domains.csv` is read, the prior being the row's trend
     score divided by the largest score in the file. Either way the source is kept, and a
     row that is not rising gives no entry: a listing never lowers."""
@@ -187,10 +202,12 @@ def load_prior(path: Path | None = None, *, sources: Sequence[str] | None = None
         from . import future as F
         reference = F.load_reference()
         wanted = set(F.FutureConfig().sources_in_order if sources is None else sources)
+        if checked_only is None:
+            checked_only = F.FutureConfig().checked_rows_only
         for link in reference.links:
             row = reference.rows[link.row_id]
             if (link.kind == F.LINK_TERM and row.direction == F.RISING and not row.is_suggestion
-                    and row.source in wanted
+                    and row.source in wanted and (row.checked or not checked_only)
                     and (link.term not in out or row.score > out[link.term][0])):
                 out[link.term] = (row.score, row.report_skill, row.source)
         return out
@@ -266,7 +283,8 @@ def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
         shares = [len(dated & w["_postings"]) / w["n_postings"] for w in used]
         slope, p, dw = _linregress(shares) if len(used) >= 2 else (0.0, None, None)
         mean = sum(shares) / len(shares) if shares else 0.0
-        sd = math.sqrt(sum((s - mean) ** 2 for s in shares) / len(shares)) if shares else 0.0
+        dof = len(shares) - (1 if cfg.volatility_sd == "sample" else 0)
+        sd = math.sqrt(sum((s - mean) ** 2 for s in shares) / dof) if dof > 0 else 0.0
         rows.append({"item": item, "label": labels.get(item, item), "n_postings": len(dated),
                      "shares": [round(s, 5) for s in shares],
                      "current_share": shares[-1] if shares else 0.0,
@@ -292,7 +310,8 @@ def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
     for r in rows:
         member = [r["item"] in t for t in tops]
         r["top_n_changes"] = sum(1 for a, b in zip(member, member[1:]) if a != b)
-        r["volatility"] = ("tinggi" if r["cv"] >= cfg.volatility_cv_high else
+        r["volatility"] = (NOT_ENOUGH if len(used) < cfg.min_windows_for_volatility else
+                           "tinggi" if r["cv"] >= cfg.volatility_cv_high else
                            "sedang" if r["cv"] >= cfg.volatility_cv_medium else "rendah")
     prev_rank = _percentile_rank([r["current_share"] for r in rows])
     trend_rank = _percentile_rank([r["relative_slope"] for r in rows])
@@ -352,6 +371,39 @@ def analyse(items: Mapping[str, set], posting_month: Mapping[str, int],
         "n_recommended_at_parent": sum(r["recommend_at"]["level"] == "parent" for r in rows),
         "top_n_turnover": turnover, "items": rows,
     }
+
+
+def ladder_technologies(competencies: Sequence[dict], postings_of: Mapping[str, set],
+                        posting_month: Mapping[str, int], key_of, *,
+                        cfg: TemporalConfig | None = None,
+                        parent: Mapping[str, tuple[str, str]] | None = None) -> dict:
+    """The abstraction ladder of proposal §3.3.4 on the tools listed beside each competency:
+    a tool whose share swings strongly between the windows is recommended at the level of its
+    parent group, with the tool as the example; any other keeps its own name.
+
+    `postings_of[key]` are the postings of one technology in the run, `key_of(text)` its key.
+    Written into each `evidence.technologies` entry (`volatility`, `recommend_at`), in place;
+    a tool too rare to be analysed gets neither. It changes no statement, status or order."""
+    names: dict[str, str] = {}
+    for c in competencies:
+        for t in (c.get("evidence") or {}).get("technologies") or ():
+            names.setdefault(key_of(t["text"]), t["text"])
+    items = {k: postings_of[k] for k in names if postings_of.get(k)}
+    r = analyse(items, posting_month, cfg, labels=names,
+                parent=esco_parents() if parent is None else parent)
+    by = {x["item"]: x for x in r["items"]}
+    n_parent = n_volatile = 0
+    for c in competencies:
+        for t in (c.get("evidence") or {}).get("technologies") or ():
+            x = by.get(key_of(t["text"]))
+            if x is not None:
+                t["volatility"], t["recommend_at"] = x["volatility"], x["recommend_at"]
+                n_volatile += x["volatility"] == "tinggi"
+                n_parent += x["recommend_at"]["level"] == "parent"
+    return {"n_technologies": len(names), "n_analysed": len(by),
+            "volatility_counts": r["volatility_counts"],
+            "n_technologies_recommended_at_parent": r["n_recommended_at_parent"],
+            "n_mentions_volatile": n_volatile, "n_mentions_recommended_at_parent": n_parent}
 
 
 def _count(rows, key) -> dict:
