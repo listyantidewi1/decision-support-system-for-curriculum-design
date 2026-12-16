@@ -3,7 +3,8 @@
 Written for whoever picks this work up next: a person, or an AI assistant with
 no memory of the earlier sessions. Read this, then `CLAUDE.md` (the rules and
 traps of the repository), then `TODO.md` if it is present (the researcher's own
-task list; it is local and not in git).
+task list; it is local and not in git). For auditors: `docs/AUDIT_TRAIL.md` (what was done, who
+decided it, and which findings of the independent audit are still open).
 
 Last updated: **2026-12-17**. Update the date and the "state" tables whenever a
 piece of work lands.

@@ -6917,6 +6917,15 @@ Asked one by one with real examples; her answers:
 - **Open:** the amendment of the routing rule and `test-opening-v1` have not been shown to the
   promotors. A comparison of two models on the same test sentences is not built into the sealed
   module.
+- **Addition of 2026-12-17: this entry was incomplete.** It listed what was changed and not every
+  finding that was confirmed and left as it was. Checked again in the code, these stay OPEN: the
+  span verifier accepts part of a word and calls an answer with only rejected spans valid; the E5
+  example search refuses test rows only; the E6 router's triggers; the order of duplicate removal
+  and eligibility in the ladder; the hold-back guard after its one opening; strong titles over the
+  non-job filter; volatility and `recommend_at` in the time analysis; cohesion after attaching and
+  splitting; the sentence filter after a "Job Type" line; and smaller ones. The full table, with the step
+  before which each must be settled, is in `docs/AUDIT_TRAIL.md`, section 3.3. Nothing was changed
+  in the code by this addition.
 
 ## EXP-081 — The first answer behind every written statement, and the forms for the rating study
 
