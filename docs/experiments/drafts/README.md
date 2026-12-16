@@ -13,6 +13,24 @@ researcher's answers:** `../PREREG_gold_enlargement_order.md`
 unchanged as the record of what was proposed and weighed; the registrations
 govern. Drafts (a), (d) and (e) are still drafts.
 
+**Registered on 2026-12-13 from an eighth draft** (`DRAFT_PREREG_minimum_stability.md`,
+written that day at the researcher's request and approved by her as drafted):
+`../PREREG_minimum_stability.md` (`minimum-stability-v1`). The draft stays here unchanged.
+
+**An idea, not a registration draft** (`DRAFT_IDEA_llm_cost_production_labelling.md`,
+2026-12-13, written by the manuscript session at her word "draft this as an idea"): how to
+keep the LLM cost down without shrinking the corpus (production labelling by the
+configuration the E0–E6 comparison selects, the full ensemble on a stratified sample only).
+It would need a dated deviation note for proposal §3.4.3. NOT decided; nothing in the code,
+the run plan or the configuration follows it.
+
+**A draft for a conference paper** (`DRAFT_PREREG_statement_rating.md`, `statement-rating-v1`,
+2026-12-16, written by the manuscript session after her "go for it" and "yes" of that day): the
+blind expert rating of written competency statements in three conditions (rule, writer's first
+answer, full method) on the engineering run `e0_pool_all_v19`. It is about the writing method,
+not about labour-market results. Must be registered before the first rating form is opened.
+NOT registered.
+
 Written by the developer on 2026-12-03, after the check of the build against
 the approved proposal (experiment log, EXP-051) found six places where the
 proposal says a rule or a value is "ditetapkan dahulu" or "a priori" and none

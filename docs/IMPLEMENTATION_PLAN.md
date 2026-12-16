@@ -119,6 +119,8 @@ Admin dashboard (FastAPI base): run pipeline, audit views, H1–H6 review queues
 4. **LLM budget**: ensemble = 3 × N_candidate calls; estimate after A5 (cheap models ≈ tens of USD per 100k sentences; verify before full run).
 5. **GPU for E1/E2**: Kaggle workflow (existing) or small paid GPU; decide at D kickoff.
 6. **Annotator recruitment** (3 experts, long commitment: 1,300 sentences each) — start recruiting during A.
+7. **Changes from the proposal, 2026-12-16** (the researcher's decisions after an outside audit; EXP-080; the promotors have not seen them yet). (a) A missing okupasi match no longer keeps a competency out of the working list, only out of "siap ditelaah formal" (`contract-v4`): the okupasi reference is incomplete, so its gaps would have hidden market demand. (b) Additions to a curriculum are advised only for a "kandidat tinjauan" (`delta-v2`). (c) A weak job title is decided by its description (`tabel-3.9-v1.1`). (d) D1/D2 conflicts in the working list count as high risk (`d3-routing-v2`). (e) The sealed test is opened once, for the selected configuration and the comparators declared beforehand (`test-opening-v1`).
+8. **Changes of 2026-12-17.** (a) The future weight rests on the Future of Jobs Report 2027 in place of 2025 (EXP-082; the promotors agreed verbally, by the researcher's report of 2026-12-13). (b) Model comparisons also report an interval that resamples whole posting groups, as a sensitivity check (section 3a of `PREREG_gold_standard_size.md`; the promotors agreed, by the researcher's report of 2026-12-17).
 
 ## 10. Immediate next actions (this week)
 

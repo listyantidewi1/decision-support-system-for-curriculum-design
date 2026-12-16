@@ -57,6 +57,14 @@
  },
  {
   "area": "Gold standard",
+  "name": "test opening rule",
+  "value": "test-opening-v1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_test_opening.md",
+  "note": "registered 2026-12-16 with the researcher's approval, before any main annotation: the sealed test is opened once, for the selected configuration and the comparators declared beforehand; anything else is reported as not confirmatory"
+ },
+ {
+  "area": "Gold standard",
   "name": "test scoring rule",
   "value": "strict span-F1, sealed denominator",
   "status": "registered",
@@ -230,6 +238,14 @@
   "status": "by design",
   "where": "labeling/__init__.py",
   "note": ""
+ },
+ {
+  "area": "LLM labelling",
+  "name": "batch service version (a switch, off by default)",
+  "value": "batch-v1",
+  "status": "decided",
+  "where": "labeling/batch.py",
+  "note": "OpenRouter's batch service at about half the price, wanted by the researcher on 2026-12-16; not for the statement writer, whose calls depend on each other"
  },
  {
   "area": "LLM labelling",
@@ -466,7 +482,7 @@
  {
   "area": "Extraction and typing",
   "name": "D1/D2 conflict routing version",
-  "value": "d3-routing-v1",
+  "value": "d3-routing-v2",
   "status": "registered",
   "where": "docs/experiments/PREREG_d3_conflict_routing.md",
   "note": ""
@@ -474,7 +490,7 @@
  {
   "area": "Extraction and typing",
   "name": "conflict routing: high-risk statuses",
-  "value": "[\"kandidat_tinjauan\", \"siap_ditelaah_formal\"]",
+  "value": "[\"eksploratif_menunggu_korpus\", \"kandidat_tinjauan\", \"siap_ditelaah_formal\"]",
   "status": "registered",
   "where": "docs/experiments/PREREG_d3_conflict_routing.md",
   "note": ""
@@ -593,6 +609,38 @@
  },
  {
   "area": "Competency layers",
+  "name": "grouping version with the steady first stage (a switch, off by default)",
+  "value": "grouping-v2.5",
+  "status": "by design",
+  "where": "competency/grouping.py",
+  "note": "v2.4 with `steady_first_stage` on: no family is cut by a count; each frequent phrase the density clustering leaves over starts as a family of its own (EXP-073, after the stability check EXP-072). Built at the researcher's word of 2026-12-12; whether a run uses it is her decision, because it changes the demand figures"
+ },
+ {
+  "area": "Competency layers",
+  "name": "grouping version with the steady first stage and both work rules",
+  "value": "grouping-v2.6",
+  "status": "by design",
+  "where": "competency/grouping.py",
+  "note": "v2.5 with `attach_rare_by_work` (a hard-skill phrase in no family joins the family whose main work it names) and `verbs_of_one_process_are_one_word` (verbs of one cognitive process count as one word in the same-work merge) on; each is a switch of its own and a partial combination is named by its switches (EXP-075). Built at the researcher's word of 2026-12-13"
+ },
+ {
+  "area": "Competency layers",
+  "name": "line join version (a switch, off by default)",
+  "value": "line-join-v1",
+  "status": "by design",
+  "where": "competency/structure.py",
+  "note": "`rare_phrase_joins_its_line` (EXP-077), the stricter form of `attach_rare_by_work`: a hard-skill phrase in no family joins the line whose verb and object it writes, counts on that line only, and a join that would change a statement is undone. Its pass mark was written before the trial run; whether a run uses it is her decision"
+ },
+ {
+  "area": "Competency layers",
+  "name": "grouping: switches added after v2.4 (defaults)",
+  "value": "{\"attach_rare_by_work\": false, \"rare_phrase_joins_its_line\": false, \"steady_first_stage\": false, \"verbs_of_one_process_are_one_word\": false}",
+  "status": "by design",
+  "where": "competency/grouping.py",
+  "note": "a run records the ones it used in report.json (grouping.later_switches); a stability rerun reads them from there"
+ },
+ {
+  "area": "Competency layers",
   "name": "grouping v2: word lists of the work reader (SHA-256)",
   "value": "eb4906ce547c9b34",
   "status": "starting value",
@@ -634,7 +682,7 @@
  {
   "area": "Competency layers",
   "name": "grouping settings",
-  "value": "{\"attach_threshold\": 0.75, \"catch_all_audit\": true, \"catch_all_general_min_share\": 0.5, \"catch_all_max_share\": 0.5, \"catch_all_min_postings\": 20, \"cohesion_threshold\": 0.55, \"competency_tags\": [\"SH\"], \"context_area_min_compound_postings\": 5, \"context_area_min_posting_tools\": 2, \"core_min_postings\": 1, \"embedder_model\": \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\", \"general_work_takes_tool_area\": true, \"max_profile_items\": 8, \"max_samples\": 5, \"max_technologies\": 8, \"merge_general_objects\": true, \"merge_min_level_share\": 0.2, \"merge_min_share\": 0.5, \"merge_same_work\": true, \"merge_threshold\": null, \"merge_top_phrases\": 12, \"merge_word_min_share\": 0.25, \"min_postings_per_phrase\": 1, \"min_profile_postings\": 2, \"min_technology_postings\": 2, \"one_work_min_share\": 0.5, \"one_work_overrides_size\": true, \"split_catch_alls\": true, \"split_min_part_posting_groups\": 3, \"split_min_part_postings\": 10, \"tool_area_context\": \"sentence\", \"tool_area_min_postings\": 5, \"tool_area_min_share\": 0.2, \"tool_area_source\": \"corpus\", \"tool_min_postings\": 2, \"version\": \"grouping-v2.4\"}",
+  "value": "{\"attach_rare_by_work\": false, \"attach_threshold\": 0.75, \"catch_all_audit\": true, \"catch_all_general_min_share\": 0.5, \"catch_all_max_share\": 0.5, \"catch_all_min_postings\": 20, \"cohesion_threshold\": 0.55, \"competency_tags\": [\"SH\"], \"context_area_min_compound_postings\": 5, \"context_area_min_posting_tools\": 2, \"core_min_postings\": 1, \"embedder_model\": \"sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2\", \"general_work_takes_tool_area\": true, \"max_profile_items\": 8, \"max_samples\": 5, \"max_technologies\": 8, \"merge_general_objects\": true, \"merge_min_level_share\": 0.2, \"merge_min_share\": 0.5, \"merge_same_work\": true, \"merge_threshold\": null, \"merge_top_phrases\": 12, \"merge_word_min_share\": 0.25, \"min_postings_per_phrase\": 1, \"min_profile_postings\": 2, \"min_technology_postings\": 2, \"one_work_min_share\": 0.5, \"one_work_overrides_size\": true, \"rare_phrase_joins_its_line\": false, \"split_catch_alls\": true, \"split_min_part_posting_groups\": 3, \"split_min_part_postings\": 10, \"steady_first_stage\": false, \"tool_area_context\": \"sentence\", \"tool_area_min_postings\": 5, \"tool_area_min_share\": 0.2, \"tool_area_source\": \"corpus\", \"tool_min_postings\": 2, \"verbs_of_one_process_are_one_word\": false, \"version\": \"grouping-v2.4\"}",
   "status": "starting value",
   "where": "competency/grouping.py",
   "note": "cohesion floor carried over from the pre-approval clusterer"
@@ -890,10 +938,18 @@
  {
   "area": "Competency layers",
   "name": "contract version",
-  "value": "contract-v3",
+  "value": "contract-v4",
   "status": "by design",
   "where": "competency/contract.py",
-  "note": "v2: a general duty is held back from the review candidates; v3: 'kandidat tinjauan' needs a valid corpus"
+  "note": "v2: a general duty is held back from the review candidates; v3: 'kandidat tinjauan' needs a valid corpus; v4 (2026-12-16, the researcher; EXP-080): no matching okupasi no longer holds a competency back from the working list, it blocks the formal step only (Tabel 3.8)"
+ },
+ {
+  "area": "Competency layers",
+  "name": "an okupasi match is needed for the working list",
+  "value": "false",
+  "status": "decided",
+  "where": "competency/contract.py",
+  "note": "True gives contract-v3 back"
  },
  {
   "area": "Competency layers",
@@ -1090,7 +1146,7 @@
  {
   "area": "Competency layers",
   "name": "future relevance version",
-  "value": "future-v1.1",
+  "value": "future-v2",
   "status": "starting value",
   "where": "competency/future.py",
   "note": "member skills rebuilt from a run's evidence, matched to a versioned reference file, aggregated to the competency; a side file, no status depends on it"
@@ -1098,18 +1154,26 @@
  {
   "area": "Competency layers",
   "name": "future relevance: external prior file (SHA-256)",
-  "value": "5261f74723630e308ced82cc6747ccedfd94436a9b538c5b3f8dc63f3a93d127",
+  "value": "a69ac7e1f40a5a4d58d0243caa7a06a6d9b3c85b8b4f4cd429fe49bc308ff548",
   "status": "starting value",
-  "where": "competency/future/external_prior_v1.tsv",
-  "note": "DRAFT: the rows of the pre-approval future_domains.csv, none checked against the report, no published figure; see competency/future/SOURCES.md"
+  "where": "competency/future/external_prior_v2.tsv",
+  "note": "the Future of Jobs Report 2027, Figure 3.6, net increase as printed (2026-12-17, EXP-082); no row checked by the researcher yet; see competency/future/SOURCES.md"
  },
  {
   "area": "Competency layers",
   "name": "future relevance: concordance file (SHA-256)",
-  "value": "e054c184f3d2106011f800a52f08dfdfeb8dd0346cff5c10580aa44669de0722",
+  "value": "f9758fa914ddf407e9c155735cfa6617372a25d36d532f6fa58bb3a47295aa16",
   "status": "starting value",
-  "where": "competency/future/concordance_v1.tsv",
+  "where": "competency/future/concordance_v2.tsv",
   "note": "DRAFT: every link unreviewed; a link is a judgement the report did not make"
+ },
+ {
+  "area": "Competency layers",
+  "name": "future relevance: match to the 2025 edition (SHA-256)",
+  "value": "58b79e7cc6e33815b17913b714471dd15c1e51074e9a191d66ff68bd6bc0792e",
+  "status": "starting value",
+  "where": "competency/future/edition_match_v1.tsv",
+  "note": "the developer's reading of old and new names, unchecked; a label and a sensitivity check (editions_must_agree, off), never a lift of its own"
  },
  {
   "area": "Competency layers",
@@ -1130,7 +1194,7 @@
  {
   "area": "Competency layers",
   "name": "future relevance: sources that may order",
-  "value": "[\"WEF_FutureOfJobs_2025\"]",
+  "value": "[\"WEF_FutureOfJobs_2027\"]",
   "status": "starting value",
   "where": "competency/future.py",
   "note": "other reports are shown with their name and order nothing; a row without a published source is a suggestion and never orders"
@@ -1138,7 +1202,7 @@
  {
   "area": "Competency layers",
   "name": "future relevance: raise-only, matching and draft switches",
-  "value": "{\"allow_lowering\": false, \"checked_rows_only\": true, \"lexicon_version\": \"v5\", \"match_compound_terms_inside\": true, \"use_category_links\": true, \"use_embedding\": false}",
+  "value": "{\"allow_lowering\": false, \"checked_rows_only\": true, \"editions_must_agree\": false, \"lexicon_version\": \"v5\", \"match_compound_terms_inside\": true, \"use_category_links\": true, \"use_embedding\": false}",
   "status": "starting value",
   "where": "competency/future.py",
   "note": "a declining row is a label; not listed = no value, never 0.5; embedding matching is not built; a term of two or more runs of letters or digits ('ci/cd') is found inside a key like a phrase of two words, a term of one run only as an exact key; checked_rows_only is ON: a row nobody compared with its report gives no lift, so the draft file lifts nothing, and an exercise on unchecked rows is written under another file name that no profile reads"
@@ -1290,7 +1354,7 @@
  {
   "area": "Competency layers",
   "name": "delta rule version",
-  "value": "delta-v1",
+  "value": "delta-v2",
   "status": "by design",
   "where": "competency/delta.py",
   "note": "'mengurangi penekanan' capped at eksploratif by the proposal"
@@ -1313,11 +1377,91 @@
  },
  {
   "area": "Competency layers",
+  "name": "stability check version",
+  "value": "stability-v1",
+  "status": "by design",
+  "where": "competency/stability.py",
+  "note": "leave a small random part of the evidence out, rerun the chain, compare the grouping and the list with the base run; a leave-out of nothing must give the base run back (EXP-072). Sets no pass mark and no study fact"
+ },
+ {
+  "area": "Competency layers",
+  "name": "stability check: what is left out (kind, share, seed)",
+  "value": "{\"kind\": \"units\", \"seed\": 1, \"share\": 0.002}",
+  "status": "starting value",
+  "where": "competency/stability.py",
+  "note": "0.002 is the size of the change between runs v19 and v20 (EXP-070); the minimum stability is the researcher's to register in advance (proposal, Tabel 3.14)"
+ },
+ {
+  "area": "Competency layers",
+  "name": "stability check: top-K sizes",
+  "value": "[10, 25, 50, 100]",
+  "status": "starting value",
+  "where": "competency/stability.py",
+  "note": ""
+ },
+ {
+  "area": "Competency layers",
+  "name": "minimum stability: rule",
+  "value": "minimum-stability-v1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_minimum_stability.md",
+  "note": "registered 2026-12-13 with the researcher's approval, before any confirmatory run; the gate reports MET / NOT MET / NOT READY and never sets the study fact `stability_validated` (that stays a person's act)"
+ },
+ {
+  "area": "Competency layers",
+  "name": "minimum stability: what is left out (kind, share, draws)",
+  "value": "{\"kind\": \"postings\", \"seeds\": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], \"share\": 0.01}",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_minimum_stability.md",
+  "note": ""
+ },
+ {
+  "area": "Competency layers",
+  "name": "minimum stability: list sizes judged (top K)",
+  "value": "[25, 50, 100]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_minimum_stability.md",
+  "note": "the top 10 is reported and not judged"
+ },
+ {
+  "area": "Competency layers",
+  "name": "minimum stability: lines (mean Jaccard at each K, lowest single draw)",
+  "value": "[0.75, 0.6]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_minimum_stability.md",
+  "note": "from Hennig (2007) as given in the documentation of fpc::clusterboot; never lowered after a run"
+ },
+ {
+  "area": "Competency layers",
+  "name": "outside-the-list report version",
+  "value": "outside-the-list-v1",
+  "status": "by design",
+  "where": "competency/outside.py",
+  "note": "where every hard-skill unit and posting of a finished run ended up and why; side files beside the run that nothing in the chain reads (EXP-076, the researcher's request of 2026-12-13)"
+ },
+ {
+  "area": "Competency layers",
   "name": "end-to-end models (extraction / statements)",
   "value": "[\"qwen/qwen3.8-flash\", \"openai/gpt-5.4-mini\"]",
   "status": "starting value",
   "where": "competency/endtoend.py",
   "note": "rehearsal choices, not registered"
+ },
+ {
+  "area": "Rating of written statements (a draft study)",
+  "name": "rating form version",
+  "value": "statement-rating-v1 (not registered)",
+  "status": "starting value",
+  "where": "competency/statement_rating.py",
+  "note": "docs/experiments/drafts/DRAFT_PREREG_statement_rating.md; without a registration only a rehearsal can be built"
+ },
+ {
+  "area": "Rating of written statements (a draft study)",
+  "name": "rating: proposed design",
+  "value": "{\"content_kinds\": [\"menambah standar\", \"menambah mutu\", \"menyebut alat\", \"menyebut angka\", \"objek diganti (b)\", \"kata kerja di luar tingkat\", \"kata kerja lain dari lowongan\"], \"max_sentences\": 12, \"merge_identical\": true, \"min_sentences\": 3, \"n\": 120, \"n_content\": 80, \"n_training\": 10, \"overlap\": 0.5, \"raters\": [\"P1\", \"P2\", \"P3\"], \"run\": \"e0_pool_all_v19\", \"same_object\": true}",
+  "status": "starting value",
+  "where": "competency/statement_rating.py",
+  "note": "every value is the researcher's to decide"
  },
  {
   "area": "Expert review package",
@@ -1614,6 +1758,22 @@
   "status": "starting value",
   "where": "governance/holdback.py",
   "note": "they are in no development window (§2)"
+ },
+ {
+  "area": "Eligibility rules (Tabel 3.9)",
+  "name": "eligibility rules version",
+  "value": "tabel-3.9-v1.1",
+  "status": "decided",
+  "where": "governance/configs/tabel_3_9_v1_1.json",
+  "note": "v1.1 (2026-12-16, the researcher; EXP-080): a weak title ('Business Developer', 'Quality Assurance' of another trade) is decided by its description, and letters of every script count when descriptions are compared. Used from the next rebuild of the ladder and the pool; the pilot sample is not drawn again"
+ },
+ {
+  "area": "Eligibility rules (Tabel 3.9)",
+  "name": "a title that is weak on its own",
+  "value": "[\"\\\\b(business|sales|property|real estate|land|market|partner(ship)?s?|channel|new business|franchise|account|community|curriculum|course|training|talent|people|leadership|organi[sz]ation(al)?|product|content|information|instructional|project|brand|network|club|fundraising|programme?) developer\\\\b\", \"\\\\bdeveloper (marketing|relations|advocate|evangelist|sales|success|support)\", \"quality assurance|penjamin(an)? mutu\"]",
+  "status": "starting value",
+  "where": "governance/configs/tabel_3_9_v1_1.json",
+  "note": ""
  },
  {
   "area": "Source exclusions",

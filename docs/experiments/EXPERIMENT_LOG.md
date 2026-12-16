@@ -5533,6 +5533,43 @@ Asked one by one with real examples; her answers:
   domain 88,722; **N_eligible 86,417** (85,133 without the conditional platforms);
   Indonesia **6,395** (+115 since `20261209T165817Z`). Glints s3 and s4 rest until
   2026-12-12 19:05; the round's closing entry follows after s4.
+- **Glints s3 (added 2026-12-12):** the researcher asked for it when it came due ("i
+  believe it is time"); started at 19:23 local time with `acquisition.monthly run --go`
+  (state READY since 19:05; roster limits unchanged; nothing else due).
+  `batch-202612-glints-id-s3`: 25 queries, 750 raw rows, 558 unique records, 0 failed
+  queries, 0 queries without rows, 0 detail failures, written 20:00 (2,128 s of
+  querying). No block and no early stop. Ladder `20261212T130013Z`
+  (`results/corpus_audits/governance_ladder_20261212T130013Z.json`): N_raw 301,615;
+  valid metadata 278,010; unique exact 205,572; unique near-exact 177,994; unique
+  172,045; domain 88,825; **N_eligible 86,519** (85,235 without the conditional
+  platforms); Indonesia **6,497** (+102 since `20261211T120600Z`), ASEAN 12,568, OECD
+  67,454 (both unchanged). ENGINEERING; no model call, no cost. Glints s4 (9 queries)
+  rests until 2026-12-13 20:00; Jobstreet is due from 2026-12-13 23:44. The corpus
+  profile and the sentence pool were not rebuilt.
+- **Glints s4, Indeed ASEAN, and Jobstreet refused (added 2026-12-17):** `acquisition.monthly
+  run --go`, started late on 2026-12-16 local time (the researcher: "the december collection
+  needs to continue"), ended 2026-12-17 00:45. `batch-202612-glints-id-s4`: 9 queries, 270
+  rows, 108 unique records, 0 failed. `batch-202612-indeed-asean`: 85 queries, 9,527 rows,
+  5,871 unique records, 0 failed. **`batch-202612-jobstreet-id-s1` was not collected:** the one
+  probe request was answered with HTTP 403, so the session was skipped, as built. Nothing was
+  done to get round the refusal. All three Jobstreet sessions (60 queries) of the round are open.
+- **Ladder `20261216T171618Z`, the first with `tabel-3.9-v1.1`** (EXP-080): N_raw 311,412;
+  valid metadata 287,806; unique exact 211,450; unique near-exact 183,633; unique 177,506;
+  domain 91,905; **N_eligible 89,619** (88,343 without the conditional platforms). Thailand has
+  730 eligible postings, below the floor of 1,000 per country. Two things changed since
+  `20261212T130013Z`, the rules and the postings, so they are separated here (record flags of
+  both ladders compared; repeat sightings counted once):
+
+  | | 12 December | Out, already collected | In, already collected | New postings | 17 December |
+  |---|---|---|---|---|---|
+  | Indonesia | 6,497 | 187 | 42 | 24 | **6,376** |
+  | ASEAN | 12,568 | 83 | 94 | 3,585 | **16,164** |
+  | OECD | 67,454 | 824 | 449 | 0 | **67,079** |
+
+  Of the 1,094 that went out, 1,084 no longer pass the domain rule and 10 are now a duplicate of
+  another posting. So Indonesia fell although the round added to it. New to the corpus: 56 from
+  Glints s4 (24 eligible), 5,822 from Indeed ASEAN (3,585 eligible). The corpus profile and the
+  sentence pool were not rebuilt.
 
 ## EXP-066 — What taking LinkedIn out would cost (for the draft decision K13)
 
@@ -5825,7 +5862,1138 @@ Asked one by one with real examples; her answers:
   taxonomy stages are not in `docs/IMPLEMENTATION_PLAN.md`: building them needs her
   decision. `holdback-v1` is unchanged.
 
+## EXP-070 — Run v20: the chain with dictionary v5, and what a 0.2% change of the evidence does to the list
+
+- **Date / status:** 2026-12-11 23:34 to 2026-12-12 00:13 · ENGINEERING (free; no model
+  call). Written by the code session; EXP-071 below was written earlier the same night by
+  the manuscript session, which is why the numbers are out of time order.
+- **Question:** the researcher decided on 2026-12-11 that the project reads dictionary v5
+  (EXP-068). What does the dictionary alone change in the competency list, on the same
+  postings as run v19?
+- **Data:** the sentence pool as it stood for run v19 (662,248 sentences, 18,667 postings;
+  the postings collected so far; nothing held back yet). Not rebuilt after the December
+  round.
+- **Runs:**
+  - `e0_pool_all_v20`: `python -m competency.pipeline e0 --all --tag e0_pool_all_v20
+    --allow-unverified-reference --classes` (the command of v19; the dictionary is now the
+    default `CHAIN_LEXICON` = v5). 23:34:46 to 23:54:17; the chain itself 685 s.
+  - `e0_pool_all_v20_lexv2` (diagnostic): the same command with `--lexicon v2`, so today's
+    code with the extractor dictionary of v19. 23:56:36 to 00:13:39.
+  - Versions: E0 rules `e0-rules-v3`, `zoning-v2`, `grouping-v2.4`, statement
+    `deterministic-v2.4`, `contract-v3`, `robustness-v2`; dictionary v5
+    (`ce520a68…9760a`) against v2 (`e026212f…6c808`).
+- **Check first: is the difference the dictionary and nothing else?** Yes.
+  `e0_pool_all_v20_lexv2` equals v19 in every competency: 972 of 972 with the same id,
+  statement, level, number of postings and status; the same evidence counts per tag; 610
+  groups. So the chain is deterministic, and nothing changed since v19 except the extractor's
+  dictionary. In particular the chain's own use of the dictionary (the O*NET classes in the
+  grouping and the structure, the tool words) changed nothing: with the extractor on v2 and
+  those tables on v5, the list is v19's.
+- **What the dictionary changed in the evidence** (v19 → v20, evidence units after the
+  sentence filter):
+  | Tag | v19 | v20 | gained | lost |
+  |---|---|---|---|---|
+  | SKILL_HARD | 128,117 | 127,873 | 2 | 246 |
+  | KNOWLEDGE | 31,607 | 41,701 | 10,097 | 3 |
+  | TOOLS_TECH | 166,365 | 167,725 | 1,648 | 288 |
+  | SKILL_SOFT | 55,224 | 55,220 | 0 | 4 |
+  | WORK_BEHAVIOR | 19,279 | 19,279 | 0 | 0 |
+  - KNOWLEDGE gained most: "machine learning" 2,389, "data engineering" 1,424, "data
+    analytics" 747, "agile development" 617, "operating systems" 565, "data models" 506,
+    "data warehouse" 440, "cloud technologies" 413, "deep learning" 388, "computer vision"
+    341 (ESCO v1.2.1 concepts).
+  - SKILL_HARD lost 246 units in 61 distinct phrases, 0.19% of the units: phrases that are
+    now a knowledge term as a whole ("agile development" 85, "computer programming" 39,
+    "iterative development" 31, "web programming" 13; which rule of the extractor
+    hands them over was not traced). Postings with hard-skill evidence: 17,312 → 17,308.
+  - TOOLS_TECH: longer names win ("ms sql server" 117 gained, "sql server" 115 lost) and
+    new names enter ("power platform" 321, "abap" 156, "vb" 92, "ldap" 85).
+- **What that did to the list.** Competencies are built from SKILL_HARD only, so the
+  grouping received 99.8% the same input (3,973 against 3,981 distinct items into the
+  clusterer). The list changed far more than that:
+  | | v19 | v20 |
+  |---|---|---|
+  | groups | 610 (486 sahih) | 593 (468 sahih) |
+  | competencies | 972 | 929 |
+  | working list (`eksploratif_menunggu_korpus`) | 468 | 460 |
+  | summed demand of the working list | 33,802 | 34,425 |
+  | by level, working list | C2 1, C3 166, C4 36, C5 88, C6 177 | C2 2, C3 155, C4 36, C5 88, C6 179 |
+  - By statement and level, 368 of the 465 distinct working-list statements of v19 are on
+    v20's working list too; they carry 93.5% of v19's working-list demand. 97 are not (12
+    of them exist in v20 off the list), and 88 of v20's 456 are new (16 existed in v19 off
+    the list).
+  - The top of the list by postings: same statements in the top 10 / 25 / 50 / 100: 8 /
+    23 / 44 / 92.
+  - `robustness_v19_vs_v20.json` (pairing by the phrases a competency is made of, or a
+    unique statement): 778 paired; 85.5% of v19's working-list items found, 81.8% found
+    on the working list; top 25 / 50 / 100 overlap 0.92 / 0.88 / 0.93; Spearman of shares
+    over 383 candidate pairs 0.967. Pairing by evidence sentences: 81.2% found. For
+    comparison, v17 → v19 (identical evidence, one statement rule changed): 99.8% found,
+    top overlaps 1.0, Spearman 0.9997 (EXP-062).
+  - Direct effects, as expected: "Perform agile development" (131 postings) and "Perform
+    computer programming" (36) left, because their phrases are knowledge now.
+  - Regrouping, not caused by any dictionary entry: "Define requirements" (769) and "Build
+    APIs" (583) are new and enter the top 10; "Develop models" 1,071 → 437, "Deploy models"
+    611 → 323, "Deploy applications" 224 → 9, "Build systems" 304 → 5 (now off the list),
+    "Perform automated testing" 1,454 → 1,691. Two new working-list statements are faulty:
+    "Write unit" (33; the object is cut) and "Melakukan troubleshooting" (42; an Indonesian
+    statement among English ones). Neither exists in v19.
+- **Reading.** The dictionary's own effect on the competency evidence is small and
+  explainable. The grouping step turns a 0.19% change of its input into a change of about
+  a fifth of the working list's statements, while the bulk of the demand (93.5%) stays on
+  identical statements. This is a first measurement of what every competency's blocker
+  `stability_not_validated` stands for: the membership of the list below its top is not
+  stable under a very small change of the evidence. It was not caused by a code fault (the
+  diagnostic run reproduces v19 exactly).
+- **Not done, on purpose:** no statements were written for v20 (`competency.formulate`,
+  paid) and no profile draft 15 was built. Draft `2026-0-draf14` from v19 stays the
+  profile the dashboards show, until the researcher decides. Reasons: about 88 statements
+  would have to be written for a list that the next run on the rebuilt December pool will
+  regroup again; and a draft whose list differs by a fifth for a reason that is not a
+  finding about the market would mislead a reader of the dashboard.
+- **Cost:** $0.
+- **Files (local):** `DATA/competency/runs/e0_pool_all_v20/` (with
+  `robustness_v19_vs_v20.json`), `DATA/competency/runs/e0_pool_all_v20_lexv2/`.
+- **Limits.** Engineering runs on an extractor that has not been measured against the gold
+  standard; none of the competencies is a finding. One perturbation is one observation: it
+  shows that the list can move this much, not how much it moves on average. Which part of
+  the grouping amplifies the change (the density clustering of the first stage, the
+  attachment of the tail, the split and merge rules) was not separated. The comparison by
+  statement is stricter than the pairing of `robustness-v2`; both are given.
+- **Proposed next (not started, hers to decide):** a stability check of the grouping as its
+  own experiment: leave out a random small share of the hard-skill phrases, several times
+  with fixed seeds, and report how much of the working list and of its demand returns
+  (Jaccard of the top K, as Tabel 3.14 names it), stage by stage. It is free (about 12 to
+  20 minutes a run) and belongs before the confirmatory run, because "siap ditelaah formal"
+  needs the stability fact.
+
+## EXP-071 — A unitizing agreement coefficient beside the span measures, registered; NERSkill.Id as an external test only
+
+- **Date / status:** 2026-12-11 (near midnight) · DEVELOPMENT (documents only; no code, no
+  model call). A registration, not a measurement; no number here is a result.
+- **Why:** the registered agreement plan (local manuscript B, Section 5.5; `gold_standard/iaa.py`)
+  gives span agreement as pairwise F1 without a chance correction, and token agreement over
+  labels that count every token outside a span. Klie, Eckart de Castilho & Gurevych (2024,
+  *Computational Linguistics* 50(3), 817–866) recommend Krippendorff's unitizing alpha for span
+  annotation, "at least additionally" (p. 847; checked in the scouting check of the same night).
+- **What was registered:** `docs/experiments/PREREG_unitizing_agreement.md`
+  (`unitizing-agreement-v1`):
+  - Krippendorff's unitizing alpha on character offsets after `span-trim-v2`;
+  - one coefficient per type and one type-blind;
+  - the sentences joined in sample order into one continuum, with a gap between sentences;
+  - all annotators together;
+  - a 95% percentile bootstrap over sentences with `iaa.py`'s settings (2,000 resamples, seed 42);
+  - reported for the pilot (descriptively) and for the main set before adjudication.
+
+  No pass mark, and no gate may read it: the pilot gate, Gate 2 and the enlargement rule are
+  unchanged. The choice of coefficient and its settings are the manuscript session's, following
+  Klie et al. They may be changed, or replaced by Mathet et al.'s gamma (2015), only before the
+  first computation on real annotations, recorded with a date.
+- **Her answers:** "yes, add it" (to adding a span-aware coefficient as a reported figure, not a
+  pass mark, decided before the pilot results are computed). The same night, on NERSkill.Id: "yes
+  to testing our best system on it, not now to training a model on it". Manuscript B now says the
+  best system, chosen on the development split, is run on NERSkill.Id without further training and
+  scored on token labels under its Section 3.9 mapping (data CC BY 4.0, record version 3,
+  10.17632/5s8r9ndfvc.3).
+- **State of the data at registration (23:40 WIB):**
+  - `DATA/gold_standard/iaa/` is empty: no agreement report exists for any split;
+  - `DATA/gold_standard/annotations/` is empty;
+  - the pilot annotations on the hosted collector were not counted.
+- **Cost:** $0.
+- **Limits:**
+  - The registration's date becomes checkable only when the file is committed and pushed (not
+    yet: she says when).
+  - The promotors have not agreed to it yet.
+  - The code, its tests (including one that no gate reads the coefficient) and a registry row are
+    the code session's, not built, at her word.
+  - The NERSkill.Id test is not in `docs/IMPLEMENTATION_PLAN.md`; when built it goes through
+    `gold_standard/metrics.py`.
+
+## EXP-072 — Stability of the grouping: how much of the list returns when a small random part of the evidence is left out
+
+- **Date / status:** 2026-12-12, 03:33 to 08:32 (21 runs of the chain, one at a time, 12
+  to 14 minutes each) · ENGINEERING (free; no model call). Written by the code
+  session. The researcher approved the check on 2026-12-12 ("2. Yes").
+- **Question:** EXP-070 found that a 0.19% change of the hard-skill evidence (the
+  dictionary) changed about a fifth of the working list. Is that the dictionary, or does
+  the list move that much under ANY change of that size? The proposal names the measure
+  (Tabel 3.14, "Jaccard stability: kemiripan dua daftar Top-K pada dua kali proses") and
+  says "stabilitas minimum ditetapkan dahulu".
+- **Method (`stability-v1`, `competency/stability.py`, new):** take the evidence table
+  of a finished run (`<run>/evidence.parquet`, after the sentence filter); leave a random
+  part out by a fixed seed; run the same chain on the rest with the settings of
+  `competency.pipeline e0 --all` (grouping `core_min_postings=3`, attach threshold
+  default, merge 0.90; contract defaults; mapping on; the same sentence pool, so the
+  denominators do not change); compare with the base run. Kinds: `units` (a share of the
+  SKILL_HARD units only; every other tag stays), `postings` (every unit and sentence of
+  a share of the postings), `none` (the self-check), and two that touch one stage only
+  (`tail_units`, `core_phrases`; series 3). The draw is made over the sorted ids with a
+  text seed `stability-v1|kind|share|seed`.
+  Measures. Grouping, over the hard-skill units present in both runs: the share that is
+  grouped in both or in neither; the adjusted Rand index over the units grouped in both;
+  the share of those that stay with the largest part of their old group. List, where a
+  line is a statement with its cognitive level on the working list
+  (`WORKING_STATUSES`) and its demand the summed postings: the share of the base's lines
+  that return, the share of the base's demand they carry, the Jaccard of the two lists,
+  and for K = 10, 25, 50, 100 the number of shared lines among the K most demanded and
+  their Jaccard; `robustness-v2` beside it. The module sets no pass mark and no study
+  fact; a test reads its source for that.
+- **Base run:** `e0_pool_all_v20` (EXP-070; dictionary v5; 411,798 evidence units, of
+  which 127,873 SKILL_HARD; 929 competencies; 456 distinct lines on the working list).
+- **Self-check (`--kind none`):** the chain run from the stored evidence table with
+  nothing left out gave run v20 back exactly: 929 of 929 competencies the same (id,
+  statement, level, postings, status), every one of the 127,873 units in the same group
+  or ungrouped as before (adjusted Rand 1.0). 831 s. So what follows is the effect of
+  the leave-out and of nothing else in the harness.
+- **Series 1: 0.2% of the hard-skill units left out (256 of 127,873), seeds 1 to 5.**
+  `python -m competency.stability series --base e0_pool_all_v20 --kind units --share 0.002 --seeds 1 2 3 4 5`
+  (741 to 761 s a run).
+
+  | seed | groups (base 524) | competencies (base 929) | lines (base 456) | lines that return | demand they carry | Jaccard of the lists | top 10 / 25 / 50 / 100 shared | units that stay with most of their old group | adjusted Rand |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 1 | 528 | 956 | 464 | 386 (84.6%) | 94.2% | 0.723 | 8 / 23 / 44 / 90 | 89.9% | 0.904 |
+  | 2 | 541 | 968 | 480 | 368 (80.7%) | 89.9% | 0.648 | 8 / 20 / 39 / 78 | 89.2% | 0.880 |
+  | 3 | 538 | 1,014 | 499 | 366 (80.3%) | 92.7% | 0.621 | 8 / 22 / 42 / 81 | 86.7% | 0.875 |
+  | 4 | 542 | 979 | 478 | 371 (81.4%) | 95.2% | 0.659 | 9 / 24 / 45 / 88 | 88.4% | 0.885 |
+  | 5 | 524 | 936 | 442 | 380 (83.3%) | 94.9% | 0.734 | 8 / 23 / 43 / 90 | 89.8% | 0.911 |
+  | mean (range) | | | | 82.1% (80.3 to 84.6) | 93.4% (89.9 to 95.2) | 0.677 (0.621 to 0.734) | Jaccard 0.70 / 0.82 / 0.74 / 0.75 | 88.8% (86.7 to 89.9) | 0.891 (0.875 to 0.911) |
+
+  The share of units that keep their state (grouped in both runs or in neither) is 94.1%
+  to 95.5%. Spearman of the demand of the lines on both lists: 0.949 to 0.971.
+  `robustness-v2`, pairing by evidence sentences: 82.8% to 85.7% of the base's working
+  items found; top-25 / 50 / 100 overlap 0.84 to 0.92 / 0.78 to 0.88 / 0.76 to 0.90.
+  **Across the five runs:** 296 of the 456 lines of the base list (64.9%) return in
+  every run, and they carry 85.4% of the base's demand; 17 lines (0.4% of the demand)
+  return in none.
+- **Series 2: other sizes of the leave-out (04:53 to 07:26; three seeds each; 708 to
+  771 s a run).** Mean and range over the three seeds; series 1 repeated for comparison.
+
+  | what is left out | hard-skill units left out | lines that return | demand they carry | Jaccard of the lists | top 10 / 25 / 50 / 100 shared | units that stay with most of their old group | adjusted Rand | lines in every run of the row (demand) |
+  |---|---|---|---|---|---|---|---|---|
+  | 0.002% of the units | 3 | 99.9% (99.8 to 100) | 100.0% (99.9 to 100) | 0.999 (0.996 to 1) | 10 / 25 / 50 / 100 in all three | 100% | 1.000 | 455 of 456 (99.9%) |
+  | 0.2% of the units (5 seeds) | 256 | 82.1% (80.3 to 84.6) | 93.4% (89.9 to 95.2) | 0.677 (0.621 to 0.734) | 8-9 / 20-24 / 39-45 / 78-90 | 88.8% (86.7 to 89.9) | 0.891 (0.875 to 0.911) | 296 of 456 (85.4%) |
+  | 1% of the units | 1,279 | 76.3% (75.7 to 77.0) | 90.0% (87.6 to 93.2) | 0.610 (0.602 to 0.618) | 8-9 / 21-23 / 39-41 / 82-86 | 87.5% (86.7 to 88.7) | 0.876 (0.866 to 0.881) | 268 of 456 (80.9%) |
+  | 5% of the units | 6,394 | 64.8% (63.8 to 65.6) | 83.9% (80.6 to 86.9) | 0.487 (0.464 to 0.512) | 7-8 / 19-23 / 33-41 / 74-79 | 83.6% (82.8 to 84.3) | 0.842 (0.839 to 0.849) | 210 of 456 (71.2%) |
+  | 1% of the postings (183 of 18,667, with their sentences) | 1,134 / 1,394 / 1,275 | 74.9% (73.0 to 77.4) | 90.2% (88.2 to 91.4) | 0.593 (0.574 to 0.624) | 8 / 22 / 42-43 / 83-87 | 87.6% (87.3 to 88.0) | 0.886 (0.876 to 0.892) | 264 of 456 (80.6%) |
+
+  (The rows with three seeds and the row with five are not comparable in their last
+  column: a line has more chances to drop out in five runs than in three.)
+  **The change does not grow in proportion to what is left out.** Three units change
+  nothing in the grouping (one line of the list changes in one of three runs). 256
+  units already move 18% of the lines; five times as many (1%) move 24%; twenty-five
+  times as many (5%) move 35%. Leaving out whole postings behaves like leaving out the
+  same number of units.
+- **Where the first step is (a count on the same runs, no new run).** The grouping
+  clusters only the phrases seen in at least 3 postings (3,975 distinct phrases of
+  83,706; they hold 41,270 of the 127,873 units) and attaches the rest afterwards. In
+  the three runs that left out 3 units, no phrase fell below 3 postings, and the
+  grouping stayed identical. In the five runs at 0.2%, 7 to 11 of the 3,975 clustered
+  phrases fell out of the clustering (0.2% to 0.3% of its input), and 10% to 13% of the
+  grouped units left the largest part of their old group. At 1%: 43 to 63 phrases; at
+  5%: 250 to 275; whole postings at 1%: 45 to 63. This is consistent with the density
+  clustering of the core phrases (minimum cluster size 3) answering a handful of
+  missing points with a different cut; it does not prove it, since the same runs also
+  removed units of other phrases. Series 3 is the direct check.
+- **Series 3: where the list is sensitive (07:42 to 08:32; two seeds each).** Two
+  leave-outs that touch one stage of the grouping only.
+  `tail_units`: 256 units (the number of series 1) drawn only from the phrases seen in
+  fewer than 3 postings, so the 3,975 clustered phrases stay exactly as they were.
+  `core_phrases`: 10 of the 3,975 clustered phrases (share 0.0025) left out whole, that
+  is 289 and 70 units.
+
+  | what is left out | units | lines that return | demand they carry | top 10 / 25 / 50 / 100 shared | units that stay with most of their old group | adjusted Rand |
+  |---|---|---|---|---|---|---|
+  | 256 units of rare phrases only, seed 1 | 256 | 454 of 456 (99.6%) | 99.9% | 10 / 25 / 50 / 100 | 100% | 0.99999 |
+  | the same, seed 2 | 256 | 454 of 456 (99.6%) | 100.0% | 10 / 25 / 50 / 100 | 99.98% | 0.99999 |
+  | 10 clustered phrases, seed 1 | 289 | 359 of 456 (78.7%) | 92.4% | 8 / 22 / 44 / 86 | 88.9% | 0.796 |
+  | 10 clustered phrases, seed 2 | 70 | 356 of 456 (78.1%) | 90.1% | 8 / 22 / 41 / 88 | 88.7% | 0.906 |
+
+  **The instability starts in the first stage.** Leaving out as many units as series 1
+  did, but none from a clustered phrase, leaves the list almost untouched (the lines
+  that go have 5 to 10 postings). Leaving out 10 of the 3,975 points the clustering
+  works on moves more than a fifth of the lines; with seed 2 that was 70 units, 0.05% of
+  the hard-skill evidence, and "Define requirements" (769 postings), "Analyse
+  requirements" (274) and "Design tests" (205) left the working list; with seed 1
+  "Develop frontend applications" (568). So the attaching of rare phrases is not the
+  cause; the cause is in how the clustered phrases are cut into families (the density
+  clustering, and the merging and cutting of families that work on its clusters; these
+  three were not separated from each other). The first attempt at series 3 (07:28)
+  stopped with a network error while a model file was being checked; it wrote no
+  result and was run again with the model read from the local cache
+  (`HF_HUB_OFFLINE=1`), which is the same file.
+- **The dictionary change of EXP-070 in the same measures (v19 against v20):** 368 of
+  465 lines return (79.1%), carrying 93.6% of the demand (0.9355; EXP-070 printed 93.5%); Jaccard 0.665; top
+  10 / 25 / 50 / 100 share 8 / 23 / 44 / 92; of the 127,861 hard-skill units in both
+  runs 94.7% keep their state, 90.5% of those grouped in both stay with most of their
+  old group, adjusted Rand 0.905. **Every one of these figures lies inside or at the
+  edge of what a random leave-out of the same size gives** (lines that return: 79.1%
+  against 80.3% to 84.6%; demand 93.6% against 89.9% to 95.2%; adjusted Rand 0.905
+  against 0.875 to 0.911; the share that stays with most of its old group, 90.5%, is
+  slightly ABOVE the random range of 86.7% to 89.9%). So the
+  difference between the lists of v19 and v20 cannot be told apart from the movement of
+  the list itself; it is not evidence of an effect of the dictionary on the list.
+- **What goes and what comes (statements; number of the five runs).** Gone from the
+  working list: "Improve workflows" C5 (236 postings in the base; 4 runs), "Design
+  tests" C6 (205; 4), "Develop infrastructure as code" C6 (112; 4), "Develop websites"
+  C6 (195; 3), "Design infrastructure" C6 (120; 3), "Maintain infrastructure as code"
+  C3 (118; 2); once each "Develop models" C6 (437), "Deploy models" C3 (323), "Optimize
+  models" C5 (178), "Maintain infrastructure" C3 (139). New on it: "Build systems" C6
+  (4 runs), "Build infrastructure" C6 (4), "Maintain systems" C3 (4), "Perform hands-on
+  development" C6 (2), "Develop API" C6 (2), "Analyse data" C4 (2). These are the same
+  kind of exchange EXP-070 reported ("Build systems" 304 in v19, 5 in v20): the families
+  around systems, infrastructure, models and tests are cut differently from run to run.
+- **Reading.** (1) The list has a core that survives: about two thirds of the lines,
+  carrying about 85% of the demand, return in every run. (2) Around it, one line in five
+  changes when 2 of every 1,000 phrases are left out, and one or two of the ten most
+  demanded lines change. (3) The movement is already in the grouping: about 11% of the
+  grouped units leave the largest part of their old group. It starts in the first
+  stage, the cutting of the 3,975 clustered phrases into families (series 3), and it is
+  a jump, not a slope: nothing happens until a clustered phrase changes, then a
+  handful of changed points moves a fifth of the list, and twenty-five times as much
+  change moves a third (series 2). Within the first stage, the density clustering
+  (minimum cluster size 3), the merging of families and the cutting of catch-all
+  families were NOT separated; the stage-1 clusters are not stored by a run. (4) Consequence for every comparison of two runs: a difference
+  below about a fifth of the lines, or of one or two places in the top ten, is inside
+  the noise and must not be read as the effect of the setting that was changed.
+  (5) Consequence for the method: as the chain stands, the Jaccard of the top K under
+  a 0.2% change is 0.70 (top 10), 0.82 (top 25), 0.74 (top 50) and 0.75 (top 100) on
+  average. Either the minimum is registered with these figures in view, or the first
+  stage is made steadier before the confirmatory run (for
+  example by keeping the families that return in most of several leave-out runs); that
+  would be a new grouping version with its own switch. Neither was decided or built.
+- **Files:** `DATA/competency/stability/e0_pool_all_v20/` (gitignored): per run
+  `measures.json`, `list.json` (the whole list), `partition.parquet` (unit to group),
+  `left_out.json`, `report.json`; `summary.json`. The run folders themselves (70 MB
+  each) are removed after measuring. Code `competency/stability.py`; tests
+  `tests/test_stability.py` (17/17); three rows in the configuration registry (version
+  by design; kind, share, seed and the top-K sizes as starting values).
+- **Cost:** $0.
+- **Limits:** five, three or two seeds a row: the ranges describe these draws and are
+  not intervals.
+  One base run, on the sentence pool as it stood before the December round; the E0
+  extractor has not been measured, so this is the stability of the chain on its
+  present evidence and not a property of the labour market. Only hard-skill units were
+  left out; the dictionary change of EXP-070 also changed 1,936 tool units, which this
+  series does not imitate. The top-K here is ordered by demand; the profile's own order
+  also reads persistence. Lines are compared by their wording, so a statement that
+  returns with one word changed counts as gone ("Develop API" and "Build APIs" are two
+  lines); pairing by evidence sentences (`robustness-v2`) gives 83% to 86%, about the
+  same. **No minimum is set: "stabilitas minimum ditetapkan dahulu" is the researcher's
+  decision, to be registered before the confirmatory run, and
+  `StudyFacts.stability_validated` stays unset.**
+
 ---
+
+## EXP-073 — A steadier first grouping stage (`grouping-v2.5`, a switch): the cause of the unstable list located, the stage rebuilt, measured before and after, and read blind
+
+- **Date / status:** 2026-12-12 evening (diagnosis, code, trial run 21:27 to 21:40) to
+  2026-12-13 00:10 (17 stability runs, one at a time, 6 to 12 minutes each), then the
+  blind reading · ENGINEERING (free; no paid model call). Written by the code session.
+- **Her decision (2026-12-12, on the two questions EXP-072 left):** "set it after the
+  grouping has been made steadier / built it now". So (1) the minimum stability is set
+  by her AFTER the grouping is steadier, still before the confirmatory run, and its
+  registration is to say that engineering runs informed it; (2) the steadier grouping is
+  built now, as a new grouping version with its own switch, measured with the same
+  stability check before and after, on the same postings.
+- **Question:** EXP-072 placed the instability in the first stage of the grouping (10 of
+  3,975 clustered phrases left out moved a fifth of the list) but did not separate the
+  steps inside that stage. Which step is it, and can it be replaced by a general rule?
+- **Diagnosis** (scratch scripts on the 3,975 frequent phrases of run v20 and their
+  embeddings; ten draws that leave 10 phrases out; adjusted Rand of the families against
+  the full set, over the phrases present in both):
+
+  | after this step of the first stage | adjusted Rand (mean of 10 draws) |
+  |---|---|
+  | density clustering (HDBSCAN, minimum cluster size 3) | 0.9945 |
+  | recovery pass over the phrases it left over | 0.9749 |
+  | oversize split (a cluster of more than 25 phrases cut into size/25 pieces) | 0.8649 (lowest draw 0.849) |
+
+  The density clustering is steady, but it clusters only about half of the frequent
+  phrases (2,031 in 322 clusters) and leaves 1,944 over (the script's counts; the trial
+  run below reports 314 density families and 1,933 leftover phrases). The recovery pass then put
+  1,943 of those leftover phrases into ONE cluster: its cohesion passes the floor of
+  0.55 because the embedding prefix raises every cosine. The oversize split cut that
+  cluster into about 141 pieces by a COUNT. That cut moves whenever the pool changes,
+  the centres of the pieces move with it, and the rare phrases are attached to those
+  centres (27,594 rare phrases in run v20). The limit of 25 phrases came from the
+  prompt budget of the pre-approval LLM generator, not from meaning.
+  Alternatives tried on the same embeddings and dropped: an average-linkage cut at a
+  fixed distance equal to 1 minus the median cohesion of the density clusters kept the
+  adjusted Rand at 0.994 but clustered only 37 more phrases; cuts at distance 0.20 to
+  0.30 gave chained clusters of 213 to 822 phrases and an adjusted Rand of 0.81 to
+  0.88. The leftover phrases do not sit near the density clusters either: under the
+  attach rule 1 of 1,944 would join one (median cosine to the nearest centre 0.903
+  against bars of 0.96 to 0.99). The most frequent leftover phrases are works of their
+  own ("shell scripting" 244 postings, "api development" 194, "pair programming" 123,
+  "full stack development" 104).
+- **The rule (general, switched, off by default):** in the first stage nothing is cut
+  by a count. Each frequent phrase the density clustering leaves over becomes a family
+  of its own, and a density-found family is not cut by its size. What belongs together
+  is then decided by the rules that read one family at a time and already existed: the
+  merge of similar centres (0.90), the attaching of rare phrases, the split of catch-alls
+  and the merge by the WORK the phrases name. A family of one phrase takes the median
+  cohesion of the run's density families (its own is undefined); that value sets the bar
+  a rare phrase must pass to join it.
+  Code: `ClusteringConfig.leftover_as_single_families` (`clustering/cluster_schema.py`,
+  `clustering/skill_clusterer.py`: the first change to the pre-approval clusterer; with
+  the switch off its path is unchanged, a test holds it), `GroupingConfig.steady_first_stage`
+  (`competency/grouping.py`), the label `grouping-v2.5` (`GROUPING_VERSION_STEADY`,
+  `version_of`: a run names v2.5 only with the switch on, otherwise v2.4), the report
+  block `grouping.clusterer.first_stage`, the flag
+  `python -m competency.pipeline e0 --all --steady-first-stage`, and
+  `python -m competency.stability rerun --base <run> --tag <tag> --first-stage steady`
+  (a whole run from a finished run's own evidence table with the other first stage).
+  The stability check reads the first stage of its base run from the run's report, so a
+  base and its leave-out runs always use the same stage.
+- **Trial run:** `python -m competency.stability rerun --base e0_pool_all_v20 --tag e0_pool_all_v20_steady --first-stage steady`
+  (750 s). Same evidence table, same sentence pool, same settings as run v20; only the
+  switch differs. Its report still says `grouping-v2.4` with `first_stage.steady: true`,
+  because the label was added after it was made.
+
+  | | run v20 (old first stage) | trial run (steady first stage) |
+  |---|---|---|
+  | families out of the first stage | 466 | 2,247 (314 density, 1,933 of one phrase) |
+  | after the merge of similar centres | 415 | 2,005 |
+  | rare phrases attached (units) | 27,594 (30,912) | 4,854 (5,762) |
+  | hard-skill units in a family, of 127,873 | 72,157 (56.4%) | 47,010 (36.8%) |
+  | groups in the run's group file | 524 | 1,425 (716 of one phrase) |
+  | group statuses | sahih 468, perlu dipecah 110, penampung 14, di luar bidang 1 | sahih 1,427, perlu dipecah 29, penampung 13 |
+  | competencies | 929 | 1,790 |
+  | on the working list (distinct lines) | 460 (456) | 556 (555) |
+  | summed demand of the working list (postings) | 34,425 | 25,350 |
+  | hard-skill units inside working-list competencies | 33,130 | 24,825 |
+  | postings with at least one working-list competency, of 17,308 with a hard-skill unit | 12,499 (72.2%) | 10,569 (61.1%) |
+  | held back for fewer than 5 postings | 191 | 774 |
+  | held back as too general / names no work / fragment | 173 / 30 / 16 | 353 / 70 / 55 |
+  | median demand of a working-list line (postings) | 18.5 | 11 |
+  | working-list lines with 100 postings or more | 66 | 42 |
+
+  Trial run against run v20, same measures as EXP-072: 260 of v20's 456 lines are in the
+  trial list (57.0%), carrying 83.4% of v20's demand; Jaccard 0.346; top 10 / 25 / 50 /
+  100 shared 7 / 18 / 30 / 70. The ten most demanded lines of the trial run, with their
+  demand in v20: review code 2,506 (2,646); perform automated testing 1,142 (1,691);
+  develop backend services 986 (1,174); write code 751 (1,529); develop web
+  applications 708 (1,017); perform unit testing 615 (619); develop mobile applications
+  603 (634); develop frontend applications 514 (568); test integrations 463 (463);
+  develop full-stack applications 457 (444). Lines of v20's top 25 that shrink or go:
+  "define requirements" 769 to 89, "build apis" 583 to 45 (while "develop api" appears
+  with 303), "develop models" 437 to 123, "design databases" 396 to 74, "monitor
+  performance" 498 gone ("monitor system performance" 346 appears), "build user
+  interfaces" 346 gone ("design user interfaces" 157 appears). One traced case: v20's
+  "Define requirements" was built from 533 phrases, among them "building systems" and a
+  fragment of employer text; in the trial run it is 13 phrases that all say it.
+- **Stability, same check, same kinds, shares and seeds as EXP-072**
+  (`python -m competency.stability series --base e0_pool_all_v20_steady ...`; self-check
+  `--kind none`: identical, 1,790 of 1,790 competencies, 697 s):
+
+  | what is left out | draws | lines that return, old stage (base 456) | lines that return, steady stage (base 555) | demand they carry, old / steady | top 10 shared, old / steady | adjusted Rand of the grouping, old / steady |
+  |---|---|---|---|---|---|---|
+  | 0.2% of the hard-skill units (256) | 5 | 82.1% (80.3 to 84.6) | 97.4% (96.8 to 98.7) | 93.4% / 98.8% | 8, 8, 8, 9, 8 / 10, 9, 10, 10, 10 | 0.891 / 0.9975 |
+  | 10 of the frequent phrases (289 and 70 units) | 2 | 78.7%, 78.1% | 97.5%, 97.3% | not copied / 96.7%, 97.9% | 8, 8 / 9, 9 | 0.796, 0.906 / 0.9946 to 0.9989 |
+  | 1% of the hard-skill units (1,279) | 3 | 76.3% (75.7 to 77.0) | 95.1% (94.1 to 96.2) | not copied / 97.6% | not copied / 10, 10, 10 | 0.876 / 0.996 |
+  | 5% of the hard-skill units (6,394) | 3 | 64.8% (63.8 to 65.6) | 88.0% (87.0 to 88.8) | not copied / 94.3% | not copied / 10, 9, 9 | 0.842 / 0.989 |
+  | 1% of the postings (1,134 to 1,394 units) | 3 | 74.9% (73.0 to 77.4) | 95.5% (94.6 to 96.0) | not copied / 97.7% | not copied / 9, 10, 10 | 0.886 / 0.998 |
+
+  ("not copied": the figure is in `DATA/competency/stability/e0_pool_all_v20/summary.json`
+  and was not written into EXP-072.) Steady stage, 0.2% series in full, seeds 1 to 5:
+  lines that return 548, 537, 539, 539, 541 of 555; demand they carry 99.3%, 98.6%,
+  98.5%, 98.4%, 99.2%; Jaccard of the lists 0.979, 0.947, 0.959, 0.954, 0.958; top 10 /
+  25 / 50 / 100 shared 10/25/49/98, 9/25/49/97, 10/25/49/97, 10/25/47/97, 10/25/49/97;
+  units that stay with most of their old group 99.5% to 99.8%. Mean Jaccard of the top
+  10 / 25 / 50 / 100 at 0.2%: 0.96 / 1.00 / 0.95 / 0.95 (old stage: 0.70 / 0.82 / 0.74 /
+  0.75). Lines that return in all five runs: 517 of 555 (93.2%), carrying 97.3% of the
+  demand; in none: 0 (old stage: 296 of 456, 64.9%, carrying 85.4%; in none: 17). The
+  jump is gone: the loss now grows with the size of the change (2.6%, 4.9%, 12.0% of the
+  lines at 0.2%, 1%, 5%).
+- **Blind reading by two independent readers** (Claude subagents, not experts; neither
+  was told that the sheets came from two versions of a method, nor which line or list
+  came from which). Sheet 1: 40 working-list lines of each run (20 drawn
+  from the 60 most demanded, 20 from the rest; seed 73), mixed, each with its statement,
+  its five most frequent phrases and up to ten more drawn at random; per item the number
+  of shown phrases that name the statement's work and one verdict. Sheet 2: the 100 most
+  demanded lines of each run as lists A and B. The two readers gave the same verdict on
+  78 of 80 items.
+
+  | sheet 1 (40 lines a run) | run v20, reader 1 / reader 2 | trial run, reader 1 / reader 2 |
+  |---|---|---|
+  | one work | 16 / 17 | 27 / 27 |
+  | mostly (a clear main work, some phrases do not belong) | 15 / 14 | 8 / 7 |
+  | mixed | 8 / 8 | 3 / 4 |
+  | not work | 1 / 1 | 2 / 2 |
+  | shown phrases that fit the statement | 327 of 467 (70.0%) / 323 (69.2%) | 304 of 382 (79.6%) / 298 (78.0%) |
+  | statement too general | 5 / 7 | 5 / 5 |
+  | among the 20 from the top 60: one work; mixed | 10 / 10; 7 / 7 | 11 / 11; 3 / 4 |
+  | among the 20 from the rest: one work; mostly | 6 / 7; 12 / 11 | 16 / 16; 2 / 2 |
+
+  | sheet 2 (the 100 most demanded lines) | run v20, reader 1 / reader 2 | trial run, reader 1 / reader 2 |
+  |---|---|---|
+  | pairs of lines that name the same work in other words | 4 / 6 | 10 / 10 (the same ten) |
+  | lines too general to be a competency | 6 / 5 | 12 / 10 |
+  | lines that name no work | 0 / 0 | 0 / 0 |
+
+  What both readers named, in both runs: a statement more specific than its phrases
+  ("Perform automated testing" over phrases that say testing in general; "Infrastructure
+  as Code" over plain infrastructure; "AI-assisted development" over building AI
+  applications), level C3 "maintain" lines that also hold deploy, integrate or execute
+  phrases, and "Perform <fragment> development" lines that name no work. Those are
+  faults of the statement and level steps, which the switch does not touch.
+- **Reading.** (1) The cause was one step: a cut by a count over the leftover pool. It
+  is a property of that step and not of this corpus, so the repair is a general rule.
+  (2) With the rule the list is steady under the same changes: 97% of the lines return
+  where 82% did, and nine or ten of the top ten where eight did. (3) The families are
+  purer by two blind readings (one work in 27 of 40 lines against 16 or 17). (4) The
+  price is real and has three parts. Coverage: the working list reaches 61% of the
+  postings that have a hard-skill unit, against 72%, and carries 25,350 postings of
+  demand against 34,425; part of the old demand came from loosely attached phrases, but
+  the readings do not say how large that part is. Fragmentation: one work stands as
+  several lines more often (10 same-work pairs in the top 100 against 4 to 6), because
+  the merge by work asks for a shared verb when the object has no modifier. Small
+  lines: 774 competencies are held back for fewer than 5 postings (191 before), and
+  more of the top 100 is too general. (5) Every demand figure changes with the switch,
+  so run v20, the trial run and any later run with the switch on are not comparable
+  line by line, and the dashboards (draft 14, run v19) are unaffected.
+- **Not decided, not done:** whether the next run (on the pool rebuilt after the
+  December round) uses the switch: hers, because it changes the demand figures; the
+  switch stays off until she says. The minimum stability: hers, after this. A possible
+  further step, neither decided nor built: let a rare phrase join a family by the WORK
+  it names (verb and object) instead of by embedding distance, and let the merge by
+  work join same-object lines whose verbs are synonyms on one level; both would act on
+  the coverage and the fragmentation and would each be a rule with its own switch,
+  measured the same way.
+- **Tests and registry:** `tests/test_steady_first_stage.py` 7/7 (invented phrases,
+  fixed vectors: the old stage unchanged with the switch off; a leftover phrase becomes
+  a family of its own; leaving one phrase out changes no other family; the version a run
+  names; the switch is off by default in both configurations and reachable from the
+  pipeline's command line); `test_grouping_split_merge` 37/37, `test_competency` 90/90,
+  `test_stability` 17/17, `test_config_registry` 6/6. Registry: one new row (the v2.5
+  label, by design); 247 entries, 117 starting values. Method documentation:
+  `competency/framework_methods.json` (`framework-methods-v2.2`): the steady first stage
+  in the grouping step and the stability check in the checks step; 122 components.
+- **Files:** `DATA/competency/runs/e0_pool_all_v20_steady/` (the trial run),
+  `DATA/competency/stability/e0_pool_all_v20_steady/` (17 measured runs, `summary.json`,
+  and `reading/`: both sheets, the key, both readers' answers, the scripts that built
+  and scored them, `scores.txt`); all gitignored. The diagnostic scripts are in the
+  session's scratch folder and were not kept.
+- **Cost:** $0 (no paid model call; the two readers ran on the subscription).
+- **Limits:** one base run, on the sentence pool as it stood before the December round;
+  the E0 extractor has not been measured. Five, three or two draws a row: ranges of
+  those draws, not intervals. The readers are models, not experts, and read 40 lines a
+  run with at most 15 phrases a line: enough to see a direction, not to estimate a
+  rate. Lines are compared by their wording. The purity and the fragmentation were not
+  measured on the whole list. The switch was tested with the other grouping settings of
+  `e0 --all` only. **No minimum stability is set and `StudyFacts.stability_validated`
+  stays unset.**
+
+---
+
+## EXP-074 — The minimum stability of the competency list, registered before any confirmatory run (`minimum-stability-v1`)
+
+- **Date / status:** 2026-12-13 · REGISTRATION (no new run; the engineering figures it
+  cites are those of EXP-073). Written by the code session.
+- **Why:** the proposal's Tabel 3.14 names the measure ("Jaccard stability: kemiripan dua
+  daftar Top-K pada dua kali proses") and the duty ("stabilitas minimum ditetapkan
+  dahulu"). EXP-072 measured how much the list moves by itself and EXP-073 made the first
+  grouping stage steadier; her decision of 2026-12-12 was to set the minimum after that,
+  before the confirmatory run, saying that engineering runs informed it.
+- **Her words:** asked for the three open decisions on 2026-12-13 she answered "1. yes /
+  2. yes / 3. I'm not sure, i need your recommendation" (1: the next full run uses the
+  steadier grouping; 2: build the follow-up rules first; 3: the minimum). The developer
+  wrote a draft (`docs/experiments/drafts/DRAFT_PREREG_minimum_stability.md`); she read
+  it and answered "ok i agree docs/experiments/drafts/DRAFT_PREREG_minimum_stability.md".
+  It was registered as drafted: `docs/experiments/PREREG_minimum_stability.md`.
+- **The rule (general procedure):** rerun the chain on the run's own evidence with a
+  small random part of the POSTINGS left out, several draws; compare each draw's top-K
+  list with the base run's by Jaccard; a leave-out of nothing must first give the base
+  run back identically, else there is no verdict.
+- **This study's values:** 1% of the postings; 10 draws (seeds 1 to 10); K = 25, 50 and
+  100; the mean Jaccard over the draws must be at least 0.75 at EACH K, and no single
+  draw may fall under 0.60 at any K. The top 10 is reported, not judged. The two lines
+  are the conventional readings of cluster-wise Jaccard stability (Hennig 2007: 0.75
+  "valid, stable", under 0.60 "should not be trusted"), taken as given in the
+  documentation of `fpc::clusterboot`; the paper itself was not read for this.
+- **What an outcome triggers:** MET says the researcher MAY set
+  `StudyFacts.stability_validated`; the code never sets it. NOT MET: the fact stays
+  unset, nothing reaches "siap ditelaah formal", the figures are reported as they are,
+  and the bar is not lowered. A higher bar, or a second size of change judged beside the
+  first, is a dated amendment before the confirmatory run.
+- **Engineering figures known when it was written** (three draws each, EXP-073, 1% of
+  the postings; mean Jaccard at top 25 / 50 / 100, lowest draw in brackets): old first
+  stage 0.79 (0.79) / 0.73 (0.72) / 0.74 (0.71); steady first stage 1.00 (1.00) /
+  0.88 (0.82) / 0.88 (0.83). So the old stage would not have met the rule at top 50 and
+  top 100 and the steady stage would have, on three draws. The registration says this
+  openly: the values were chosen knowing these figures; what protects the rule is that
+  it comes from a published convention and was fixed before the two further grouping
+  rules (EXP-075) were measured and before any confirmatory run.
+- **Code:** `competency/stability_gate.py` (`RULE_ID`, `MinimumStability`, `judge`,
+  `python -m competency.stability_gate --base <run>`): reads the measures of a finished
+  series, answers MET / NOT MET / NOT READY (self-check missing or failed, a registered
+  draw missing) and writes `DATA/competency/stability/<base>/minimum_stability.json`.
+  `tests/test_stability_gate.py` (8 tests): one keeps the values identical to section 3
+  of the registration, one reads the source so that the gate never sets the study fact.
+  Registry rows added (status "registered").
+- **Not done:** the promotors have not seen the registration; no confirmatory judgment
+  exists. Rehearsals of the rule on engineering runs go in the registration's section 7
+  ("Evidence") and in the entries of the runs they judge.
+
+## EXP-075 — Two work rules for the steadier grouping (`attach_rare_by_work`, `verbs_of_one_process_are_one_word`; `grouping-v2.6`): built as switches, measured on trial runs, read blind, and checked against the registered minimum
+
+- **Date / status:** 2026-12-13 · ENGINEERING (free; no paid model call). Four trial
+  runs built from run v20's own evidence table, three registered-check rehearsals, one
+  blind reading. Written by the code session.
+- **Why:** EXP-073 left two prices of the steadier first stage: few rare phrases join a
+  family (5,762 units against 30,912), so the working list reaches fewer postings; and
+  one work stands as several lines more often (ten same-work pairs in the top 100). Her
+  answer of 2026-12-13 to "build the follow-up rules first?": "2. yes". Each rule a
+  switch of its own, measured the same way, on the same evidence.
+- **The two rules** (`competency/grouping.py`, both off by default):
+  - `attach_rare_by_work` ("join by the work named"): a hard-skill phrase that is in no
+    family joins the family whose main work it names itself, read as the split and the
+    merge read it (`WorkReader.unit_key`). Conditions: the family is technical, valid,
+    not a catch-all, and names one work in at least half of its postings
+    (`merge_min_share` 0.5); the phrase asks for a cognitive level the family asks for
+    (`merge_min_level_share` 0.2); where the family's work has a leading modifier the
+    phrase writes it; where it has none and is an object, the phrase's verb is one the
+    family's postings write with that work. Among several such families the one with the
+    most postings takes it. It reads one phrase and one family at a time (a test holds
+    that where a phrase joins does not depend on the other phrases).
+  - `verbs_of_one_process_are_one_word` ("same work, another verb"): where the same-work
+    merge asks two families of an object without a leading modifier for a verb in
+    common, two verbs that the verb table reads as the same cognitive process on the
+    same level count as one ("develop APIs" and "build APIs": create / producing;
+    "design APIs" is create / planning and stays apart). The table is
+    `competency/verbs/bloom_verbs_v2.tsv`.
+  - A run reports what it ran with: `report.json` → `grouping.later_switches`; all three
+    later switches on is named `grouping-v2.6`, a partial set is named by its switches
+    (`grouping-v2.4+steady-first-stage+verbs-of-one-process`). Command flags:
+    `--attach-rare-by-work`, `--verbs-of-one-process` on `competency.pipeline e0` and on
+    `competency.stability rerun`. `tests/test_work_rules.py` (9 tests).
+- **A crash found by the first trial run, and its repair:** the first run with
+  `attach_rare_by_work` (01:29) stopped in `structure.shared_objects` with `TypeError:
+  can only concatenate tuple (not "NoneType") to tuple`: a joined phrase whose object
+  chunk is only a joining word, or only a complement ("of issues"), has no head word.
+  Such a row is now skipped (it names no object). No version was raised: no earlier run
+  can have held such a row, or it would have stopped the same way; the self-check of the
+  steady trial run with the patched code gave it back identically (1,790 of 1,790
+  competencies, 02:12 to 02:20). A test was added.
+- **Data and runs:** the evidence table of run `e0_pool_all_v20` (dictionary v5; 18,667
+  postings collected so far; 127,873 hard-skill units), steady first stage in all four:
+
+  | | steady (EXP-073) | + verbs rule | + join rule | + both (`grouping-v2.6`) |
+  |---|---|---|---|---|
+  | run tag `e0_pool_all_v20_…` | `steady` | `steady_verbs` | `steady_attach` | `steady_work` |
+  | made | 12 Dec | 01:36 to 01:44 | 02:01 to 02:11 | 01:44 to 01:54 |
+  | rare units that joined a family by work | 0 | 0 | 25,178 | 30,224 |
+  | families that grew | 0 | 0 | 828 | 811 |
+  | sets joined by verbs of one process | 0 | 52 | 0 | 52 |
+  | hard-skill units in a family (of 127,873) | 47,010 | 47,010 | 72,188 | 77,234 |
+  | competencies | 1,790 | 1,740 | 2,024 | 2,006 |
+  | working list: lines | 555 | 539 | 847 | 867 |
+  | demand the working list carries (postings, summed over lines) | 25,350 | 25,520 | 46,584 | 51,522 |
+  | postings with a working-list competency (of 18,667 read) | 10,569 (56.6%) | 10,626 (56.9%) | 13,952 (74.7%) | 14,510 (77.7%) |
+  | hard-skill units in the working list | 24,825 | 25,038 | 44,230 | 49,024 |
+  | competencies held back for fewer than 5 postings | 774 | 745 | 650 | 631 |
+  | lines of the steady list that return (demand they carry) | 555 | 533 (98.7%) | 433 (81.3%) | 409 (79.6%) |
+  | top 10 / 25 / 50 / 100 shared with the steady list | all | 10 / 24 / 49 / 97 | 7 / 15 / 27 / 62 | 7 / 15 / 23 / 55 |
+  | the ten same-work pairs of EXP-073 still in the top 100 | 10 | 9 | 3 | 2 |
+
+  Why a rare unit did not join (run with both rules; 80,863 units in no family): a
+  family names that work, but on another level or with another modifier or verb 22,464;
+  no family names that work 20,623; the phrase names only a general noun 5,445; no work
+  1,720; only a tool 387. The five largest growths of one family: 873, 659, 514, 455,
+  454 units. The fifteen most demanded lines with both rules: review code 2,749; build
+  apis 1,507; perform automated testing 1,482; develop backend services 1,470; write
+  code 1,388; develop web applications 1,242; maintain integrations 942; integrate apis
+  852; develop mobile applications 780; develop frontend applications 730; perform unit
+  testing 639; optimize performance 608; deploy applications 592; maintain
+  infrastructure 586; build infrastructure 543.
+- **Blind reading by two independent readers** (Claude subagents, not experts; four
+  agents, two per sheet set; none was told that the sheets came from versions of a
+  method, nor which line, list or phrase came from which; reading rules as in EXP-073).
+  - *Sheet 1, does a line say what its phrases say:* 40 working-list lines of the steady
+    run and 40 of the run with both rules (20 from the 60 most demanded, 20 from the
+    rest; seed 75; a new draw, so the steady figures are not those of EXP-073's sample).
+    The readers gave the same verdict on 76 of 80 items.
+
+    | 40 lines a run | steady, reader 1 / reader 2 | both rules, reader 1 / reader 2 |
+    |---|---|---|
+    | one work | 32 / 31 | 16 / 16 |
+    | mostly (a clear main work, some phrases do not belong) | 5 / 6 | 14 / 15 |
+    | mixed | 2 / 2 | 8 / 7 |
+    | not work | 1 / 1 | 2 / 2 |
+    | shown phrases that fit the statement | 331 of 374 (88.5%) / 331 (88.5%) | 364 of 502 (72.5%) / 391 (77.9%) |
+    | statement too general | 6 / 6 | 4 / 4 |
+    | among the 20 from the top 60: one work; mixed | 16 / 15; 1 / 1 | 8 / 8; 6 / 5 |
+    | among the 20 from the rest: one work; mostly | 16 / 16; 2 / 2 | 8 / 8; 8 / 8 |
+    | share of the sampled lines' demand in lines read as one work | 80.7% / 79.0% | 51.5% / 51.4% |
+
+  - *Sheet 2, the 100 most demanded lines of each of the four runs as lists A to D:*
+
+    | | steady | + verbs rule | + join rule | + both |
+    |---|---|---|---|---|
+    | same-work pairs, reader 1 / reader 2 (named by both) | 8 / 14 (8) | 7 / 12 (7) | 4 / 5 (4) | 5 / 6 (5) |
+    | lines too general, reader 1 / reader 2 | 11 / 10 | 11 / 10 | 9 / 7 | 9 / 11 |
+    | lines that name no work, reader 1 / reader 2 | 0 / 0 | 0 / 0 | 1 / 1 | 4 / 2 |
+
+    The verbs rule took one pair away ("develop api" with "build apis"). The join rule
+    took most of the old pairs away and brought new ones (with both rules: "design
+    architectures" with "build architecture", "build user interfaces" with "develop ui",
+    "develop automation" with "build automation", "define strategy" with "develop
+    strategies") and lines that name no work ("develop business", "develop
+    understanding", "deliver data", "write best practices"). Reader 2 also counted
+    "design X" with "develop X" as one work (six more pairs in the steady list); reader 1
+    did not.
+  - *Sheet 3, do the joined phrases name the work of their line:* 40 working-list lines
+    of the run with both rules, drawn with a chance in proportion to their joined units
+    (28,146 joined units stand in 714 of its 869 working lines), from each up to six
+    joined and six old phrases, shuffled, origin hidden: 418 phrases (237 joined, 181
+    old). The readers agreed on 412 of 418.
+
+    | | reader 1 | reader 2 | both say it fits |
+    |---|---|---|---|
+    | joined phrases that name the statement's work | 169 of 237 (71.3%) | 171 (72.2%) | 167 (70.5%) |
+    | old phrases that name the statement's work | 154 of 181 (85.1%) | 154 (85.1%) | 154 (85.1%) |
+    | lines where under half of the joined phrases fit | 9 of 40 | 9 of 40 | |
+    | joined phrases that fit, lines among the 60 most demanded (17 lines) | 73 of 102 (71.6%) | 74 (72.5%) | |
+
+    Where the joined phrases did not fit, both readers named the same three causes. The
+    statement is narrower than the work its family names ("Perform automated testing",
+    third in the list with 1,482 postings: none of six joined phrases says automated;
+    "Execute testing strategies" over strategies of every kind; "Configure modules").
+    The statement of a level names one verb and the level holds others ("Integrate APIs",
+    eighth with 852 postings, over phrases that build or maintain APIs; "Maintain
+    automation scripts"; "Deploy models"). And the statement names no work or is too
+    general ("Develop understanding", "Define direction", "Develop strategies").
+  - *A rough look afterwards (the developer's, on the same 418 phrases, English words
+    only, so not a test):* of the joined phrases that write both the object and the verb
+    of their statement 55 of 57 fit by both readers (96%); with the object but another
+    verb 67 of 105 (64%); with neither 28 of 51 (55%). Old phrases: 74 of 75, 54 of 63,
+    15 of 29. So the loss sits where a phrase reaches a line through another verb of the
+    same level. By the same rough test on the whole run with both rules: of its 28,146
+    joined units in the working list 10,110 (36%) write both the verb and the object of
+    their line; the steady list together with those units alone would reach about 12,500
+    of the 18,667 postings (67%), between the steady list (10,569; 56.6%) and the rule
+    as built (14,510; 77.7%). An indication of what a stricter rule could keep, not a
+    measurement: no such rule was built or run.
+- **Registered minimum (`minimum-stability-v1`, EXP-074), rehearsals; 1% of the postings
+  left out, seeds 1 to 10; engineering runs, not confirmatory judgments:**
+
+  | run | self-check gives the run back | top 25: mean (lowest draw) | top 50 | top 100 | top 10, not judged | lines that return | demand they carry | verdict | made |
+  |---|---|---|---|---|---|---|---|---|---|
+  | steady (EXP-074's rehearsal) | 1,790 of 1,790 | 0.9923 (0.9231) | 0.8732 (0.8182) | 0.8894 (0.8349) | 0.8909 | 95.3% | 97.5% | **MET** | 12 Dec 23:50 to 13 Dec 01:28 |
+  | + verbs rule | 1,740 of 1,740 | 0.9923 (0.9231) | 0.8907 (0.8519) | 0.8856 (0.8349) | 0.9091 | 94.9% | 97.5% | **MET** | 05:14 to 06:21 |
+  | + join rule | 2,024 of 2,024 | 0.9039 (0.7857) | 0.8877 (0.8182) | 0.9034 (0.8519) | 0.8424 | 96.3% | 97.0% | **MET** | 03:58 to 05:14 |
+  | + both | 2,006 of 2,006 | 0.9182 (0.7857) | 0.9238 (0.8519) | 0.9180 (0.8692) | 0.9333 | 96.2% | 97.4% | **MET** | 02:20 to 03:58 |
+
+  The lines of the rule: a mean of at least 0.75 at each K and no draw under 0.60. All
+  four runs meet it. The lowest single draw anywhere is 0.7857 (top 25: seeds 6
+  and 7 with the join rule, seed 6 with both rules). No study fact was set, and none may be set from an engineering
+  run; the ten draws of each run are in the registration's Evidence section.
+- **Reading:**
+  1. **Both rules are steady.** Neither brings the jump back: with either or both, the
+     list meets the registered minimum by a wide margin on this evidence, as the steady
+     stage alone does.
+  2. **The join rule buys reach and pays for it with purity.** With it the working list
+     reaches 77.7% of the postings read instead of 56.6%, carries twice the demand, and
+     loses most of the old same-work pairs. But the lines that read as one work fall
+     from 32 (31) of 40 to 16 of 40, the mixed lines rise from 2 to 8 (7), about three in
+     ten joined phrases do not name the work of their line (71% fit, against 85% of the
+     phrases a family already had), and lines that name no work enter the top 100. On
+     purity that is back where the old first stage stood in EXP-073 (16 or 17 of 40 on
+     its sample), now with a steady list.
+  3. **Where the loss comes from** is not the reading of the work: it is that a phrase
+     joins a FAMILY, while a line is a family on one cognitive level with one verb in
+     its statement, and that a statement can be narrower than the work its family
+     names. A stricter rule (the phrase must write the verb of the line it lands on, or
+     one of the same process) is the next candidate; the rough look above says such
+     phrases fit as well as the old ones and would keep about half of the gain in
+     reach. Not built: a new rule is a new switch, measured this way, at her word.
+  4. **The verbs rule is small and harmless on these measures:** 52 sets of families
+     joined (the largest on code, backend, web, mobile, frontend and API work), 16 lines
+     fewer, 98.7% of the steady list's demand in unchanged lines, one same-work pair of
+     eight gone from the top 100, the same stability. What it joined was not read as
+     lines of its own (sheet 1 held the steady run and the run with both rules).
+  5. **The developer's recommendation to her** (hers to decide): the next full run uses
+     the steady first stage (decided 2026-12-13) with the verbs rule on and the join
+     rule OFF; the join rule stays a switch for a stricter second version. In code all
+     three stay off by default; a run takes them by flag and reports them.
+- **Her decision, 2026-12-13, after reading the result:** "1. i go with your
+  recommendation". The next full run uses the steady first stage and the verbs rule,
+  without the join rule (`--steady-first-stage --verbs-of-one-process`). On a stricter
+  join rule she asked for the developer's view ("2. i'm not sure, what do you think?").
+- **Files (local, not in git):** `DATA/competency/runs/e0_pool_all_v20_steady_verbs/`,
+  `…_steady_attach/`, `…_steady_work/`; `DATA/competency/stability/<each of them>/`
+  (the ten draws, `summary.json`, `minimum_stability.json`);
+  `DATA/competency/stability/e0_pool_all_v20_steady_work/reading/` (the three sheets,
+  the key, the four readers' answers, the scripts that built and scored them,
+  `scores.txt`).
+- **Limits:** one base (the evidence of run v20, the postings collected so far); the
+  extractor is not measured, so every figure describes the method, not the labour
+  market. The readers are models, not experts, and read 40 lines a run and 418 phrases;
+  the sample of sheet 1 is drawn anew, and its steady figures (32 or 31 of 40 one work)
+  are higher than those of EXP-073's sample (27 of 40), which shows how much such a
+  sample moves. The ten draws describe those draws, they are not intervals. Statements
+  here are the rule statements; no paid statement was written for any trial run. No
+  trial run is a current run: the dashboards still show draft 14 from run v19.
+- **Cost:** $0.
+
+## EXP-076 — Where the postings outside the list stop: the report `outside-the-list-v1` and the page "Di luar daftar"
+
+- **Date / status:** 2026-12-13 · ENGINEERING (free; no paid model call; nothing in the
+  chain changed). Written by the code session.
+- **Why:** her request of 2026-12-12: a dashboard page of its own for the postings that
+  reach no recommended competency, "with some reasoning/explnanations and statistics to
+  make everything clear". EXP-073 had left the figure "the working list reaches 61% of
+  the postings" without saying where the other postings stop.
+- **What was built:** `competency/outside.py` (`outside-the-list-v1`) follows every
+  hard-skill unit of a finished run to the furthest step it reached: in a working-list
+  competency; in a competency that is held back (with the blockers); in a family that
+  gave no competency (with the family's status); or in no family (rare wording). A
+  posting takes the furthest step any of its units reached; a posting with no hard-skill
+  unit is counted as "other evidence only" or "no evidence after the sentence filter".
+  Side files beside the run: `outside_the_list.json`, `outside_units.parquet`,
+  `outside_postings.parquet`. With `--trace-filter` the extraction and the sentence
+  filter are repeated to say whether a posting had hard-skill units before the filter;
+  the trace is refused unless it gives the run's evidence ids back exactly. The page
+  `dashboard_v3/outside_view.py` ("Di luar daftar", six tabs, an "ⓘ Penjelasan" beside
+  every result) only reads these files. Nothing in the chain reads them and the module
+  decides nothing (`tests/test_outside.py`, 11 tests, two of them read the sources).
+- **Data:** the trial run `e0_pool_all_v20_steady` (EXP-073: the evidence table of run
+  v20, dictionary v5, steady first stage): 18,667 postings collected so far, 127,873
+  hard-skill units. Command: `python -m competency.outside build --run
+  e0_pool_all_v20_steady --trace-filter` (01:54 to 02:00). The trace reproduced the
+  run's evidence exactly (463,810 units before the filter, 411,798 kept).
+- **Postings, by the furthest step any of their hard-skill units reached:**
+
+  | step | postings | share of 18,667 |
+  |---|---|---|
+  | in a working-list competency | 10,569 | 56.6% |
+  | in a competency that is held back | 3,606 | 19.3% |
+  | in a family that gave no competency | 116 | 0.6% |
+  | rare wording, in no family | 3,017 | 16.2% |
+  | no hard-skill unit, other evidence only | 980 | 5.2% |
+  | no evidence after the sentence filter | 379 | 2.0% |
+  | outside the list (all but the first row) | 8,098 | 43.4% |
+
+  Two denominators are in use and both are right: 10,569 is 56.6% of the 18,667 postings
+  read and 61.1% of the 17,308 postings that have a hard-skill unit (the "61%" of
+  EXP-073).
+- **Hard-skill units:** in the working list 24,825 (19.4%); in a held-back competency
+  21,058 (16.5%); in a family without a competency 1,127 (0.9%: family to be split 986,
+  support-process family 82, level asked by too few postings of the family 59); in no
+  family 80,863 (63.2%). 3,752 units are credited to more than one competency.
+- **Why a competency is held back** (a unit can carry several blockers; rows do not add
+  up): statement too general 10,771 units in 7,171 postings (2,419 of them outside the
+  list); okupasi not mapped 8,583 / 5,942 (1,620); fewer than five postings 2,244 /
+  1,722 (495); grounding under 0.80 766 / 695 (270); statement names no work 772 / 659
+  (198); statement is a fragment 351 / 338 (82). 1,116 competencies are held back; the
+  largest: "Perform programming" (C6, 2,413 postings, 949 outside the list), "Develop
+  software" (1,808, 473), "Perform debugging" (C4, 1,696, 352; okupasi not mapped).
+- **The rare wording (80,863 units in no family), read with the grouping's own reader:**
+  67,875 name an object, 5,436 a work, 5,445 only a general noun, 387 only a tool, 1,720
+  nothing. 5,913 different works are named, 1,458 of them in at least five postings. The
+  most named: code (1,074 postings), pipeline (998), model (929), data (923), integrate
+  (907), workflow (840), infrastructure (784), architecture (738). So most of what lies
+  outside the list is work the list could carry if the wording were grouped: this is the
+  measurement behind the rule "a rare phrase joins the family that names its work"
+  (EXP-075).
+- **Postings without a hard-skill unit (1,359):** the extractor found none in 1,022; in
+  337 every sentence that had one was dropped by the sentence filter. 7,890 of the
+  17,308 other postings lost some units to the filter.
+- **Who is outside (share of the postings that reach the working list):** by country
+  group: OECD 54.7% of 8,000, Indonesia 57.8% of 5,667, ASEAN 58.4% of 5,000. By the
+  language of the posting: English 60.4% of 16,317; Indonesian 44.2% of 1,419; French
+  17.3% of 300; German 4.5% of 222; Dutch 3.9% of 181; Vietnamese 9.7% of 155; Thai 6.8%
+  of 73. By source: Indeed 56.4% of 15,418; Jobstreet 56.8% of 1,880; Glints 54.9% of
+  711; the smaller sources between 37.5% and 76.6% on 9 to 235 postings each.
+- **Reading:** (1) Most postings outside the list are not postings that ask for nothing:
+  more than four in five of them (6,739 of 8,098) have hard-skill units the method read, and
+  stop at a held-back competency or in rare wording. (2) The extractor's rules read
+  English and Indonesian only: of the 931 postings in five other languages 89 reach
+  the list (9.6%; French 17.3%), and they are more than half of the 980 postings with
+  no hard-skill unit (534). Whether those postings belong in the pool is a corpus question
+  for her, not a repair of the grouping. (3) Indonesian-language postings reach the list
+  less often than English ones (44% against 60%).
+- **The same report on two trial runs of EXP-075** (built 06:21 to 06:31, after their
+  stability checks; the run with the verbs rule with the filter trace, the run with both
+  rules without it):
+
+  | step a posting reached | steady | + verbs rule (`…_steady_verbs`) | + both rules (`…_steady_work`) |
+  |---|---|---|---|
+  | in a working-list competency | 10,569 (56.6%) | 10,626 (56.9%) | 14,510 (77.7%) |
+  | in a competency that is held back | 3,606 (19.3%) | 3,549 (19.0%) | 1,807 (9.7%) |
+  | in a family that gave no competency | 116 (0.6%) | 116 (0.6%) | 35 (0.2%) |
+  | rare wording, in no family | 3,017 (16.2%) | 3,017 (16.2%) | 956 (5.1%) |
+  | no hard-skill unit / no evidence after the filter | 980 / 379 | 980 / 379 | 980 / 379 |
+  | hard-skill units in the working list | 24,825 (19.4%) | 25,038 (19.6%) | 49,024 (38.3%) |
+  | hard-skill units in no family | 80,863 (63.2%) | 80,863 (63.2%) | 50,639 (39.6%) |
+  | English / Indonesian postings that reach the list | 60.4% / 44.2% | 60.7% / 44.7% | 82.4% / 67.0% |
+  | OECD / Indonesia / ASEAN | 54.7% / 57.8% / 58.4% | 55.0% / 58.1% / 58.7% | 77.3% / 77.1% / 79.1% |
+
+  What the join rule adds is reach, not a judgment that those lines are good: EXP-075's
+  blind reading found half of its lines no longer one work.
+- **A label corrected the same morning:** the first build wrote the steady trial run's
+  grouping as "grouping-v2.4", copied from that run's own report, which was made before a
+  run reported its later switches. The report now reads the switches through
+  `stability.later_switches_of` and says "grouping-v2.5"; the figures did not change (the
+  steady run's report was built again, 06:26 to 06:30, same counts). A test that forbade
+  every module of the chain to import the report module now lets the configuration
+  registry read its version constant.
+- **Files:** `DATA/competency/runs/e0_pool_all_v20_steady/outside_the_list.json`,
+  `outside_units.parquet`, `outside_postings.parquet` (local, not in git).
+- **Her decisions, 2026-12-13:** the postings in other languages "stay in the pool for
+  now"; the admin dashboard may be started ("4. yes"). It was found not running (nothing
+  listened on port 8502) and was started on 127.0.0.1:8502. The report was also built,
+  without the filter trace, for run v19 (the run behind draft 14: 12,277 of 18,667
+  postings in the working list, 65.8%) and run v20 (12,499; 67.0%).
+- **Limits:** an engineering run on the postings collected so far, read by an extractor
+  whose accuracy is not measured; the counts describe how the method placed the wording,
+  they are not findings about the labour market. "Outside the list" depends on every
+  setting of the grouping and the contract, so the figures change with the grouping
+  switches (EXP-075). The works named in rare wording were read by rule; nobody has read
+  those phrases as groups. The running admin dashboard was not restarted, so the page
+  shows only after its next start. Nothing is committed.
+- **Cost:** $0.
+
+## EXP-077 — A stricter join rule: a rare phrase joins the LINE whose verb and object it writes (`rare_phrase_joins_its_line`, a switch); the pass mark written before any trial run
+
+- **Date / status:** 2026-12-13 · ENGINEERING (free; no paid model call). Written by the
+  code session. **IN PROGRESS: this first part (design and pass mark) was written at about
+  11:45, before the switch was built and before any trial run with it (the trial run started at about 11:51).** The results are
+  added below it when they exist.
+- **Why:** EXP-075 measured the join rule `attach_rare_by_work`: reach rose from 56.6% to
+  77.7% of the postings read, but two blind readers called 16 of 40 lines one work against
+  32 and 31 without it, and about three in ten joined phrases did not name the work of
+  their line (71% and 72% fit against 85% for the phrases a family already had). She
+  decided on 2026-12-13 that the next full run uses the steady first stage and the verbs
+  rule and NOT that join rule. Asked whether a stricter form should be built she answered
+  "i'm not sure, what do you think?". The code session's answer: yes, once, on one
+  condition: the pass mark is written down first, and if the rule misses it, it is dropped
+  and no further grouping rule is added from this line of work. Nothing about the next
+  full run changes unless she decides so after seeing the result.
+- **Where the old rule lost (EXP-075, reading sheet 3 and the rough look after it):**
+  1. A phrase joined a FAMILY, but a line is the part of a family on ONE cognitive level,
+     and its statement takes the leading verb of that level. A phrase is put on every
+     level its verbs sit on, so "build and maintain X" also landed under the line of the
+     apply level whose statement says another verb.
+  2. A statement can be narrower than its family's work ("Perform automated testing" over
+     testing in general): a phrase that named the family's work did not name the line's.
+  In the rough look, joined phrases that wrote both the verb and the object of their
+  statement fitted in 55 of 57 cases; those that wrote the object with another verb in 67
+  of 105; those that wrote neither in 28 of 51. That look was made AFTER the reading and
+  on an English word test; it is the reason for the design below and no evidence for it.
+- **The rule (general, bilingual, a switch that is off by default):** after the families
+  are cut into lines and each line has its rule statement, a hard-skill phrase that is in
+  no family joins a line when all of this holds:
+  1. the line's family is one the old rule would also accept: technical, valid, not a
+     catch-all and not the remainder of one, naming ONE work in at least half of its
+     postings (`merge_min_share`), and the phrase names that same work (the reading the
+     split and the merge use, `WorkReader.unit_key`);
+  2. the phrase writes the statement's VERB itself, on the line's level (the verb as the
+     postings wrote it; where the statement's verb is only the method's wording, such as
+     "perform" before a noun made from a verb, no verb is asked and the object decides);
+     *(made exact while building, about 11:50, before any run: in that second case the
+     phrase must name its work on that level with a noun too, not with another verb, so
+     "automate unit testing" does not join "Perform unit testing"; and a line without a
+     level, or whose statement has a default verb or is a phrase as written, takes no
+     join.)*
+  3. the phrase writes every word of the statement's OBJECT (compared without case,
+     plural endings, joining words, and with Indonesian nouns read as their English
+     word, as the grouping reads them).
+  The phrase then counts ONLY on the lines it matched, not on every level its verbs sit
+  on. Where it matches lines in several families, the family with the most postings takes
+  it. A join may not change a statement: if a line's rule statement differs after its
+  joined phrases are counted, that line's joins are undone and the line stays as it was
+  (the number of such lines is reported). A phrase cannot make a new line. The rule reads
+  one phrase and one line at a time; where a phrase goes does not depend on any other
+  loose phrase. It cannot be on together with `attach_rare_by_work` (the code refuses).
+  It is narrower than the old rule on purpose and will reach fewer postings.
+- **Trial run planned:** from run v20's own evidence, like the trial runs of EXP-075:
+  `python -m competency.stability rerun --base e0_pool_all_v20 --tag
+  e0_pool_all_v20_steady_line --first-stage steady --verbs-of-one-process
+  --rare-joins-its-line`. The comparator is `e0_pool_all_v20_steady_verbs` (steady first
+  stage and the verbs rule: the settings she chose for the next full run).
+- **PASS MARK (written before the switch exists; not to be lowered afterwards):**
+  - **A. Stability.** The registered check `minimum-stability-v1`, as a rehearsal on the
+    trial run: the self-check gives the trial run back line for line, and the answer is
+    MET (mean Jaccard of at least 0.75 at the top 25, 50 and 100 over ten draws with 1% of
+    the postings left out, no draw under 0.60).
+  - **B. The joined phrases name the work of their line.** Reading sheet 3 as in EXP-075
+    (40 lines of the trial run drawn with a chance in proportion to their joined units; up
+    to 6 joined and 6 earlier phrases of each, shuffled, origin hidden; a new seed, 773):
+    for EACH of two readers, the share of joined phrases that fit is not more than 5
+    percentage points below the share of the earlier phrases that fit on the same sheet.
+    (EXP-075: 71% and 72% against 85%.)
+  - **C. The lines stay one work.** Reading sheet 1 as in EXP-075 (40 working-list lines
+    of the comparator and 40 of the trial run, mixed and unnamed; 20 from the 60 most
+    demanded and 20 from the rest; a new seed, 77): for EACH reader, the lines called
+    "one work" in the trial run are not more than 5 fewer than in the comparator, and the
+    lines called "mixed" or "not work" not more than 3 more. (EXP-075: 16 against 32 and
+    31; mixed or not work 10 and 9 against 3 and 3.) Five lines is about what two samples
+    of 40 differ by chance.
+  - **D. The top of the list.** Reading sheet 2 (the 100 most demanded lines of the two
+    runs as unnamed lists): for EACH reader, the lines called "not work" in the trial
+    run's list are not more than 1 above the comparator's. (EXP-075: 4 and 2 against 0.)
+  - **E. It must be worth a switch.** The working list of the trial run reaches at least
+    3 percentage points more of the 18,667 postings read than the comparator's (10,626
+    postings, 56.9%). The rough estimate beforehand was about 67%; it is an estimate and
+    sets nothing.
+  - **What follows.** A to E all met: the code session recommends that she decide whether
+    the next full run uses the switch; the decision is hers and the default stays off.
+    Any of A to D missed: the recommendation is NOT to use it, the switch stays in the
+    code switched off as a recorded trial, and no further grouping rule is built from this
+    line of work. Only E missed: not worth a switch; same consequence.
+  - **Limits known beforehand.** The readers are Claude subagents, not experts, as in
+    EXP-073 and EXP-075. The design drew on the readers' answers of EXP-075; the test
+    uses a new draw and new readers. A MET in A says nothing about purity, and a pass
+    here is an engineering result on a trial run, not a finding.
+
+## EXP-079 — OpenRouter's batch service as a switch for the paid calls (`batch-v1`)
+
+- **Date / status:** 2026-12-16 · ENGINEERING (free; no paid call was made). Written by the
+  code session, at her word ("yeah use this cheap option called batch service").
+- **What it is:** many requests go out in one call, are answered in the background (within 24
+  hours on most providers) and cost about half the price per token
+  (https://openrouter.ai/docs/guides/features/batch-api, read 2026-12-16). `labeling/batch.py`,
+  used by `labeling.run --batch` and by `fivetag.llm.run_llm(batch=True)`. Off by default.
+- **Availability on 2026-12-16 (OpenRouter's public model list):** a batch price exists for
+  `openai/gpt-5.4-mini` ($0.375 / $2.25 per million tokens, half of $0.75 / $4.50) and
+  `anthropic/claude-haiku-5.5` ($0.05 / $0.25, half of $0.10 / $0.50). There is none for
+  `qwen/qwen3.8-flash`: that model is asked one call at a time, and the log says so. For
+  `gpt-5.4-mini` the list gives the price but the page of its batch providers was empty when
+  read, so whether it runs is known only at the first real batch.
+- **What it guards:** the cap is checked at FULL price before anything is sent; a batch is
+  recorded before it is sent and a stopped run collects the same batch instead of paying again;
+  a submission without a clear answer is never repeated by itself; the answers are stored
+  verbatim before they are read, and the copy at OpenRouter is then deleted (it would otherwise
+  stay 30 days).
+- **Where it does not fit:** the statement writer (`competency.formulate`): each call depends
+  on the answer before it. For that writer OpenRouter lists a second half-price route for
+  `gpt-5.4-mini`, the slower "flex" tier; it is not built or tried.
+- **Verified:** `tests/test_batch.py` 14/14 with a fake service; no real batch has been sent.
+- **Limit:** it lowers the cost of paid model calls only, not of Claude Code itself.
+
+## EXP-080 — An independent audit of the pipeline (by a Gemini model), checked finding by finding, and what was changed
+
+- **Date / status:** 2026-12-16 · ENGINEERING (free). The researcher asked another assistant to
+  audit the repository; its report is local (`docs/independet-audit/Gemini/`). The code session
+  read it, ran its proposed code in its own copy, and took over what held, in its own form.
+  Nothing of the audit's copy was merged. Her answers the same day decided each point.
+- **Changed, with the measured effect:**
+
+| Point | What was wrong | What stands now | Effect measured |
+|---|---|---|---|
+| Hold-back | The theme audit read the sentence pool directly, so postings of January to June 2027 would not have been withheld | It reads through `governance.holdback.read_pool` | none yet: no such postings exist |
+| KKNI confidence | The threshold was read AFTER the prefer-lower tie-break | Read on the best similarity, as the labeller does | run v19: 7 → 10 of 972 confident; KKNI still decides nothing |
+| Agreement report | A seeded interval depended on the order of a Python set; an annotator who answered only "has a tag" was dropped; contradictions inside one annotator's answer were not named | Fixed order; counted as present; the annotator is named in `guideline_conflicts` | no threshold, measure or registered value changed |
+| Corpus filter | A title such as "Business Developer" or "Quality Assurance (F&B)" counted as software work by itself | `tabel-3.9-v1.1`: a weak title is decided by the description | below |
+| Duplicate texts | Letters outside a to z were ignored when descriptions are compared | v1.1 compares the letters of every script | 33 of 98,365 records no longer called a duplicate |
+| Curriculum advice | "Menambah" was proposed from a competency whose corpus is not declared valid | `delta-v2`: "menambah" and "memperdalam" only from "kandidat tinjauan" on; otherwise "pemantauan", with the action that would follow shown apart | all additions are "pemantauan" until she declares the corpus valid |
+| Occupation match | A competency without a matching okupasi was held back from the working list; Tabel 3.8 asks for the mapping only at the formal step | `contract-v4` | on v19, 126 competencies would join the 468 (for example "Perform debugging", 1,714 postings; "Troubleshoot issues", 873), and some noise with them ("Maintain high bar", "Create clarity") |
+| D1/D2 conflicts | No competency can be "kandidat tinjauan" before the corpus is declared valid, so the high-risk group was empty | `d3-routing-v2` (dated amendment of the registration): the working list counts as high risk; a phrase takes its highest status; unusable LLM answers always reach a person | on v19: 3,257 conflicts in 400,592 units, 316 high risk (108 different phrases), 466 for a person (150 before) |
+| Sealed test | The code allowed one opening and nothing said for which models | `test-opening-v1`, registered 2026-12-16: one opening for the selected configuration and the comparators declared beforehand | two new tests |
+
+- **The corpus filter, three versions on the 301,615 collected records (repeat sightings
+  included; titles and descriptions only, before removal of duplicates):**
+
+| | Kept | Taken out | Brought in | Indonesia: out / in |
+|---|---|---|---|---|
+| v1.0 | 167,225 | | | 37,662 kept |
+| The audit's proposal | 163,511 | 3,923 | 209 | 1,052 / 30 |
+| **v1.1 (built)** | **166,508** | **1,739** | **1,022** | **501 / 283 (37,444 kept)** |
+
+  The narrower rule was her choice. It takes effect at the next rebuild of the ladder and the
+  pool. The pilot and practice samples are not drawn again.
+- **Not taken over, and why:** an extra completeness check in the main gate (it would change a
+  registered rule); counting unusable LLM answers as wrong in the audit accuracy (they are never
+  applied, so their number is shown beside it); a flag for each disagreement BETWEEN annotators
+  (that is what the agreement measures are for); the wider filter.
+- **Known and left as decided before:** no minimum of Indonesian postings per competency (her
+  decision of 2026-12-03); items marked "not work" or "mixed" stay on the list, marked (her
+  decision of 2026-11-21); the cost of P3 leaves out answers already paid for in P2, so the costs
+  of P1 to P3 cannot be compared yet.
+- **The pilot is under way** (she reports about half done on 2026-12-16): no pilot threshold,
+  sentence or page was touched.
+- **Not changed by this:** run v19 and draft 14 were made with the earlier rules and say so.
+- **Open:** the amendment of the routing rule and `test-opening-v1` have not been shown to the
+  promotors. A comparison of two models on the same test sentences is not built into the sealed
+  module.
+
+## EXP-081 — The first answer behind every written statement, and the forms for the rating study
+
+- **Date / status:** 2026-12-16 · ENGINEERING (free; nothing new was generated). For the draft
+  study `docs/experiments/drafts/DRAFT_PREREG_statement_rating.md` (not registered).
+- **Question:** can the writer's first raw answer be found again for each of the 468 statements
+  of run `e0_pool_all_v19`, so that "the writer alone" needs no new paid call?
+- **Result: yes, for all 468.** 458 belong to exactly one call; 7 to two rounds with the same
+  line; 3 to two rounds with different lines (the last round counts: its result is the one
+  stored). One model (`openai/gpt-5.4-mini`), one system prompt. A call is accepted only when
+  rule statement, number of postings, level and candidate units agree AND what followed is what
+  the statement stores. Command: `python -m competency.statement_rating check`.
+- **What is left for the study after the exclusions:** 326 of 468. Out: 137 because their
+  evidence was read in one of the five development checks (same object and at least half of
+  their phrases), 5 with fewer than three example sentences.
+
+| Among the 326 | Number |
+|---|---|
+| First answer refused by the checker, for any reason | 138 |
+| ... for its content (standard, quality, tool, number, object, verb or level) | 83 |
+| Refused twice (the rule statement stands) | 17 |
+| First answer and kept statement are the same text | 178 |
+| In SKKNI wording: first answer / kept statement | 49 / 4 |
+| Marked "not work" or "mixed" | 43 |
+| Rule statement in English / Indonesian | 321 / 5 |
+| Level C3 / C4 / C5 / C6 | 130 / 4 / 53 / 139 |
+
+- **Two things the draft design did not foresee:**
+  1. The rule statements are nearly all English and the other two Indonesian, so a rater would
+     see at once which one is the rule's, and language and assessability could not be compared.
+     The builder refuses a real package until a person has put the drawn rule statements into
+     Indonesian (`rules` writes the sheet).
+  2. In more than half of the competencies two of the three statements are the same text. Such a
+     text is shown once and its rating counts for both; shown twice, a rater who is not
+     consistent would create a difference between methods that does not exist.
+- **Built:** `competency/statement_rating.py` (draw, evidence cards, two workbooks per rater,
+  the key in another folder, read-back), `tests/test_statement_rating.py` 15/15. A rehearsal
+  package of the proposed size (120 competencies, 10 for training, seed 1) is local in
+  `DATA/competency/rating_forms/gladi1/`: 315 statements per rater. It says GLADI on every sheet
+  and is not for raters.
+- **Limits:** the overlap rule and every size are proposals. Cases read in later reviews (EXP-047
+  to EXP-062) are not excluded, because no list of their ids was kept. Employer names are masked
+  when written as recorded; a short form of a name cannot be recognised, so the forms stay
+  confidential. The hypothesis tests are not built.
+
+## EXP-082 — The future weight moved to the Future of Jobs Report 2027
+
+- **Date / status:** 2026-12-17 · ENGINEERING (free; no model call). No row is checked by a
+  person, so nothing orders yet. The researcher's decision of 2026-12-17; reasons and the change
+  from the proposal: `docs/proposal/CATATAN_PENYIMPANGAN_2026-12-13_FoJR2027.md`.
+- **Source:** the PDF the researcher supplied (345 pages, SHA-256 `cc11124e453ed6ef...`),
+  Figure 3.6, p. 43, global net increase.
+- **Copying checked by a program:** 34 of 34 net figures and 102 of 102 shares equal the text of
+  the page; each net figure equals increase minus decrease within one point.
+- **Built:** `competency/build_future_v2.py` writes `external_prior_v2.tsv` (32 rows of the report;
+  two skills have a net increase of 0 and get none; 12 rows of other reports as in version 1),
+  `concordance_v2.tsv`, `edition_match_v1.tsv` and the sheet
+  `LEMBAR_PERIKSA_external_prior_v2.xlsx`. `future-v2`: source of the order
+  `WEF_FutureOfJobs_2027`; new switch `editions_must_agree` (off). Version 1 is unchanged.
+- **What it would reach if every row were checked as it stands** (an exercise on run
+  `e0_pool_all_v19`, working list 468; files `future_relevance_unchecked_rows_foj2027.json` and
+  `..._v1.json` beside the run; the run's own side file is unchanged):
+
+| | Version 1 (2025, hand-set scores) | Version 2 (2027) | 2027, both editions must agree |
+|---|---|---|---|
+| Competencies with a lift | 48 | 19 | 18 |
+| Top 20 shared with the demand order | 3 | 14 | 14 |
+| Top 50 shared with the demand order | 36 | 46 | 46 |
+| Spearman with the demand order | 0.9694 | 0.9931 | 0.9931 |
+
+- **Why fewer:** 33 of the 48 lifts of version 1 came from one row, cloud computing, which is no
+  skill in either report. Of the 19 of version 2, 14 rest on "AI, automation and data
+  application", 2 on "Programming" (0.12).
+- **Limits:** the links from terms to skills are unreviewed and decide what is reached; the
+  extractor is unmeasured. The comparison mixes two changes (other figures, other links), so it
+  says nothing about the editions alone.
+- **Tests:** `test_future` 39/39, `test_dashboard_v3` 23/23, `test_config_registry` 6/6.
 
 ## Spending on paid model calls
 

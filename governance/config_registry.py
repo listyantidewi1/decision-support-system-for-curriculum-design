@@ -62,6 +62,12 @@ def collect() -> list[dict]:
         "docs/experiments/PREREG_pilot_gate.md")
     add(area, "train / dev / test split", "720 / 240 / 240, group-aware", REGISTERED,
         "docs/experiments/split_spec_v1.md")
+    from gold_standard import seal as _seal
+    add(area, "test opening rule", _seal.OPENING_RULE, REGISTERED,
+        "docs/experiments/PREREG_test_opening.md",
+        "registered 2026-12-16 with the researcher's approval, before any main annotation: the "
+        "sealed test is opened once, for the selected configuration and the comparators "
+        "declared beforehand; anything else is reported as not confirmatory")
     add(area, "test scoring rule", "strict span-F1, sealed denominator", REGISTERED,
         "docs/experiments/PREREG_test_scoring_rule.md")
     add(area, "bootstrap iterations / seed", [iaa.BOOTSTRAP_ITERS, iaa.BOOTSTRAP_SEED], DESIGN,
@@ -132,6 +138,11 @@ def collect() -> list[dict]:
     from labeling.verify import VerifyPolicy
     area = "LLM labelling"
     add(area, "labelling version", labeling.LABELING_VERSION, DESIGN, "labeling/__init__.py")
+    from labeling import batch as _batch
+    add(area, "batch service version (a switch, off by default)", _batch.BATCH_VERSION, DECIDED,
+        "labeling/batch.py", "OpenRouter's batch service at about half the price, wanted by the "
+        "researcher on 2026-12-16; not for the statement writer, whose calls depend on each "
+        "other")
     add(area, "default prompt", prompts.DEFAULT_PROMPT_VERSION, DECIDED, "labeling/prompts.py",
         "v0 kept after EXP-006; the final prompt is chosen on the gold dev split")
     for v in prompts.PROMPT_VERSIONS:
@@ -258,9 +269,33 @@ def collect() -> list[dict]:
         "competency/contract.py", "the developer's choice; see EXP-026")
     g = {f.name: f.default for f in dataclasses.fields(GroupingConfig)}
     from competency import grouping as _grouping, qualifiers as _qualifiers
+    from competency import structure as _line_join
     add(area, "grouping version", _grouping.GROUPING_VERSION, DESIGN, "competency/grouping.py",
         "v2: catch-all families are detected and split by the work they name; families that "
         "are the same work (other tools, other language) are merged (the researcher, 2026-11-22)")
+    add(area, "grouping version with the steady first stage (a switch, off by default)",
+        _grouping.GROUPING_VERSION_STEADY, DESIGN, "competency/grouping.py",
+        "v2.4 with `steady_first_stage` on: no family is cut by a count; each frequent phrase "
+        "the density clustering leaves over starts as a family of its own (EXP-073, after the "
+        "stability check EXP-072). Built at the researcher's word of 2026-12-12; whether a run "
+        "uses it is her decision, because it changes the demand figures")
+    add(area, "grouping version with the steady first stage and both work rules",
+        _grouping.GROUPING_VERSION_WORK, DESIGN, "competency/grouping.py",
+        "v2.5 with `attach_rare_by_work` (a hard-skill phrase in no family joins the family "
+        "whose main work it names) and `verbs_of_one_process_are_one_word` (verbs of one "
+        "cognitive process count as one word in the same-work merge) on; each is a switch of "
+        "its own and a partial combination is named by its switches (EXP-075). Built at the "
+        "researcher's word of 2026-12-13")
+    add(area, "line join version (a switch, off by default)", _line_join.LINE_JOIN_VERSION,
+        DESIGN, "competency/structure.py",
+        "`rare_phrase_joins_its_line` (EXP-077), the stricter form of `attach_rare_by_work`: "
+        "a hard-skill phrase in no family joins the line whose verb and object it writes, "
+        "counts on that line only, and a join that would change a statement is undone. Its "
+        "pass mark was written before the trial run; whether a run uses it is her decision")
+    add(area, "grouping: switches added after v2.4 (defaults)",
+        {name: g[name] for name in _grouping.LATER_SWITCHES}, DESIGN, "competency/grouping.py",
+        "a run records the ones it used in report.json (grouping.later_switches); a "
+        "stability rerun reads them from there")
     add(area, "grouping v2: word lists of the work reader (SHA-256)",
         _grouping.word_lists_sha256()[:16], STARTING, "competency/grouping.py",
         "general nouns, vague words, quality words, verbs that name specific work, "
@@ -404,7 +439,12 @@ def collect() -> list[dict]:
         "to be agreed with the promotor before any release")
     add(area, "contract version", k["version"], DESIGN, "competency/contract.py",
         "v2: a general duty is held back from the review candidates; v3: 'kandidat "
-        "tinjauan' needs a valid corpus")
+        "tinjauan' needs a valid corpus; v4 (2026-12-16, the researcher; EXP-080): no matching "
+        "okupasi no longer holds a competency back from the working list, it blocks the "
+        "formal step only (Tabel 3.8)")
+    add(area, "an okupasi match is needed for the working list",
+        k["okupasi_needed_for_the_working_list"], DECIDED, "competency/contract.py",
+        "True gives contract-v3 back")
     add(area, "'kandidat tinjauan' needs a valid corpus (Tabel 3.8 of the proposal)",
         {"candidate_needs_a_valid_corpus": k["candidate_needs_a_valid_corpus"]}, DECIDED,
         "competency/contract.py",
@@ -560,12 +600,16 @@ def collect() -> list[dict]:
         "member skills rebuilt from a run's evidence, matched to a versioned reference file, "
         "aggregated to the competency; a side file, no status depends on it")
     add(area, "future relevance: external prior file (SHA-256)",
-        hashes[_future.PRIOR_FILE.name], STARTING, "competency/future/external_prior_v1.tsv",
-        "DRAFT: the rows of the pre-approval future_domains.csv, none checked against the "
-        "report, no published figure; see competency/future/SOURCES.md")
+        hashes[_future.PRIOR_FILE.name], STARTING, "competency/future/external_prior_v2.tsv",
+        "the Future of Jobs Report 2027, Figure 3.6, net increase as printed (2026-12-17, EXP-082); "
+        "no row checked by the researcher yet; see competency/future/SOURCES.md")
     add(area, "future relevance: concordance file (SHA-256)",
-        hashes[_future.CONCORDANCE_FILE.name], STARTING, "competency/future/concordance_v1.tsv",
+        hashes[_future.CONCORDANCE_FILE.name], STARTING, "competency/future/concordance_v2.tsv",
         "DRAFT: every link unreviewed; a link is a judgement the report did not make")
+    add(area, "future relevance: match to the 2025 edition (SHA-256)",
+        hashes[_future.EDITION_FILE.name], STARTING, "competency/future/edition_match_v1.tsv",
+        "the developer's reading of old and new names, unchecked; a label and a sensitivity "
+        "check (editions_must_agree, off), never a lift of its own")
     add(area, "future relevance: which parts of a competency are its member skills",
         list(fu["member_scopes"]), STARTING, "competency/future.py",
         "its own phrases and knowledge objects, and the tools and knowledge terms of the same "
@@ -586,7 +630,8 @@ def collect() -> list[dict]:
         "other reports are shown with their name and order nothing; a row without a published "
         "source is a suggestion and never orders")
     add(area, "future relevance: raise-only, matching and draft switches",
-        {k: fu[k] for k in ("allow_lowering", "use_category_links", "use_embedding",
+        {k: fu[k] for k in ("allow_lowering", "editions_must_agree", "use_category_links",
+                            "use_embedding",
                             "match_compound_terms_inside", "checked_rows_only",
                             "lexicon_version")}, STARTING,
         "competency/future.py",
@@ -707,6 +752,38 @@ def collect() -> list[dict]:
     add(area, "robustness checks version", robustness.ROBUSTNESS_VERSION, DESIGN,
         "competency/robustness.py", "pairing by phrases and by evidence sentences; time check "
         "with the run's denominators and a no-change null (EXP-036)")
+    from competency import stability as _stab
+    add(area, "stability check version", _stab.STABILITY_VERSION, DESIGN,
+        "competency/stability.py", "leave a small random part of the evidence out, rerun the "
+        "chain, compare the grouping and the list with the base run; a leave-out of nothing "
+        "must give the base run back (EXP-072). Sets no pass mark and no study fact")
+    add(area, "stability check: what is left out (kind, share, seed)",
+        {"kind": _stab.StabilityConfig.kind, "share": _stab.StabilityConfig.share,
+         "seed": _stab.StabilityConfig.seed}, STARTING, "competency/stability.py",
+        "0.002 is the size of the change between runs v19 and v20 (EXP-070); the minimum "
+        "stability is the researcher's to register in advance (proposal, Tabel 3.14)")
+    add(area, "stability check: top-K sizes", list(_stab.TOP_KS), STARTING,
+        "competency/stability.py")
+    from competency import stability_gate as _sgate
+    prereg_ms = "docs/experiments/PREREG_minimum_stability.md"
+    _ms = _sgate.MinimumStability()
+    add(area, "minimum stability: rule", _sgate.RULE_ID, REGISTERED, prereg_ms,
+        "registered 2026-12-13 with the researcher's approval, before any confirmatory run; "
+        "the gate reports MET / NOT MET / NOT READY and never sets the study fact "
+        "`stability_validated` (that stays a person's act)")
+    add(area, "minimum stability: what is left out (kind, share, draws)",
+        {"kind": _ms.kind, "share": _ms.share, "seeds": list(_ms.seeds)}, REGISTERED, prereg_ms)
+    add(area, "minimum stability: list sizes judged (top K)", list(_ms.ks), REGISTERED,
+        prereg_ms, "the top 10 is reported and not judged")
+    add(area, "minimum stability: lines (mean Jaccard at each K, lowest single draw)",
+        [_ms.min_mean_jaccard, _ms.min_draw_jaccard], REGISTERED, prereg_ms,
+        "from Hennig (2007) as given in the documentation of fpc::clusterboot; never lowered "
+        "after a run")
+    from competency import outside as _outside
+    add(area, "outside-the-list report version", _outside.OUTSIDE_VERSION, DESIGN,
+        "competency/outside.py", "where every hard-skill unit and posting of a finished run "
+        "ended up and why; side files beside the run that nothing in the chain reads "
+        "(EXP-076, the researcher's request of 2026-12-13)")
     add(area, "end-to-end models (extraction / statements)",
         [endtoend.EXTRACTION_MODEL, endtoend.STATEMENT_MODEL], STARTING, "competency/endtoend.py",
         "rehearsal choices, not registered")
@@ -717,6 +794,16 @@ def collect() -> list[dict]:
     from competency import review_package as _package
     from competency import themes as _themes
     from governance import leak_check as _leak
+    area = "Rating of written statements (a draft study)"
+    from competency import statement_rating as _rating
+    rc = dataclasses.asdict(_rating.RatingConfig())
+    add(area, "rating form version", _rating.RATING_VERSION + " (not registered)", STARTING,
+        "competency/statement_rating.py",
+        "docs/experiments/drafts/DRAFT_PREREG_statement_rating.md; without a registration "
+        "only a rehearsal can be built")
+    add(area, "rating: proposed design", {a: list(b) if isinstance(b, tuple) else b
+                                          for a, b in rc.items()}, STARTING,
+        "competency/statement_rating.py", "every value is the researcher's to decide")
     area = "Expert review package"
     add(area, "review instrument", f"{_forms.INSTRUMENT['code']} v{_forms.INSTRUMENT['version']}",
         DECIDED, "competency/review_forms.py",
@@ -885,6 +972,17 @@ def collect() -> list[dict]:
     # ---- sources taken out by a recorded Kn decision (source-exclusions-v1, 2026-12-11)
     from governance import GOVERNANCE_VERSION
     from governance import source_exclusions as SXR
+    area = "Eligibility rules (Tabel 3.9)"
+    from governance import rules as _rules
+    tab = _rules.load_rules(_rules.DEFAULT_RULES)
+    add(area, "eligibility rules version", tab["config_version"], DECIDED,
+        f"governance/configs/{_rules.DEFAULT_RULES}",
+        "v1.1 (2026-12-16, the researcher; EXP-080): a weak title ('Business Developer', "
+        "'Quality Assurance' of another trade) is decided by its description, and letters of "
+        "every script count when descriptions are compared. Used from the next rebuild of the "
+        "ladder and the pool; the pilot sample is not drawn again")
+    add(area, "a title that is weak on its own", tab["domain"]["weak_title_patterns"], STARTING,
+        f"governance/configs/{_rules.DEFAULT_RULES}")
     area = "Source exclusions"
     sx = SXR.summary()
     add(area, "source-exclusion register version", SXR.VERSION, DESIGN,

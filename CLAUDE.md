@@ -160,10 +160,10 @@ Current, passing, and the part of the repo you can trust:
 | `test_split_assert` | 42 | `.venv-ml` |
 | `test_split_manifest` | 31 | `.venv-ml` |
 | `test_split_groups` | 28 | `.venv-ml` |
-| `test_split_seal` | 27 | `.venv-ml` |
+| `test_split_seal` | 29 | `.venv-ml` |
 | `test_split_logic` | 23 | `.venv-ml` |
 | `test_split_keys` | 13 | `.venv-ml` |
-| `test_iaa` | 49 | `.venv-ml` |
+| `test_iaa` | 50 | `.venv-ml` |
 | `test_iaa_provenance` | 8 | `.venv-ml` |
 | `test_spans` | 13 | `.venv-ml` |
 | `test_metrics` | 25 | `.venv-ml` |
@@ -173,12 +173,20 @@ Current, passing, and the part of the repo you can trust:
 | `test_gold_standard_pipeline` | 11 | `.venv-ml` |
 | `test_after_annotation` | 20 | `.venv-ml` |
 | `test_gold_to_models` | 10 | `.venv-ml` |
-| `test_fivetag` | 85 | `.venv-ml` |
-| `test_competency` | 90 | `.venv-ml` |
+| `test_fivetag` | 90 | `.venv-ml` |
+| `test_batch` | 14 | `.venv-ml` |
+| `test_rules_v1_1` | 6 | `.venv-ml` |
+| `test_statement_rating` | 15 | `.venv-ml` |
+| `test_competency` | 91 | `.venv-ml` |
 | `test_zoning` | 20 | `.venv-ml` |
 | `test_formulate` | 49 | `.venv-ml` |
 | `test_skkni` | 27 | `.venv-ml` |
 | `test_robustness` | 7 | `.venv-ml` |
+| `test_stability` | 17 | `.venv-ml` |
+| `test_steady_first_stage` | 7 | `.venv-ml` |
+| `test_stability_gate` | 8 | `.venv-ml` |
+| `test_work_rules` | 9 | `.venv-ml` |
+| `test_outside` | 11 | `.venv-ml` |
 | `test_grouping_split_merge` | 37 | `.venv-ml` |
 | `test_config_registry` | 6 | `.venv-ml` |
 | `test_dashboard_v3` | 23 | `.venv-ml` |
@@ -193,7 +201,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_enlargement` | 15 | `.venv-ml` |
 | `test_main_gate` | 19 | `.venv-ml` |
 | `test_holdback` | 14 | `.venv-ml` |
-| `test_future` | 37 | `.venv-ml` |
+| `test_future` | 39 | `.venv-ml` |
 | `test_reference_spektrum` | 11 | `.venv-ml` |
 | `test_reference_coverage` | 16 | `.venv-ml` |
 | `test_legacy_boundary` | 6 | `.venv-ml` |
@@ -387,7 +395,8 @@ were made: in a clean worktree of HEAD, with the tests run there. Two check shee
 fills in (`LEMBAR_PERIKSA_*.xlsx`) are local too.
 
 **Two Claude sessions work in this folder.** The manuscripts in `docs/manuscripts/` are
-written by a Claude Desktop session ("Skill extraction" in `ListAgents`); this file, the code,
+written by a Claude Desktop session ("manuscript session" in `ListAgents`; it was "Skill extraction"
+until she renamed both on 2026-12-13, and this session is "Code Session"); this file, the code,
 the runs and the library `docs/articles/` belong to the Claude Code session. Both write to
 `docs/experiments/EXPERIMENT_LOG.md`, `docs/HANDOFF.md` and `TODO.md`: re-read before writing,
 never rewrite the other's lines, claim the next EXP number by message before using it. Either
@@ -554,6 +563,99 @@ repaired: the English-word check is uneven, the marker sees about half of the
 mixed families, 27 written statements are marked not work, 19 of the 468 have no
 statement.
 
+**The list is not stable under a tiny change of the evidence, and run v20 is not the current
+run.** Run `e0_pool_all_v20` (dictionary v5, 2026-12-12, EXP-070) differs from v19 only in the
+extractor's dictionary: a run of the same code with `--lexicon v2` equals v19 in all 972
+competencies. The dictionary took 246 of 128,117 hard-skill units out (0.19%), and the
+grouping answered by regrouping about a fifth of the working list (368 of 465 statements the
+same, carrying 93.5% of the demand; "Define requirements" 769 and "Build APIs" 583 appear,
+"Develop models" halves). No code fault: this is what `stability_not_validated` stands for.
+Consequences: never read a difference between two runs below the top of the list as an
+effect of the setting that was changed, unless a stability check says how much the list
+moves by itself; and no statements were written for v20 and no draft 15 built, so the
+dashboards still show draft 14 from v19 (dictionary v2): she decided on 2026-12-12 to wait
+for the run on the pool rebuilt after the December round. Do not pay for statements of v20.
+
+**How much the list moves by itself is measured, and the difference between v19 and v20 is
+inside it** (`competency/stability.py`, `stability-v1`, EXP-072, 2026-12-12, at her word). The
+chain is run again on a finished run's own evidence table with a small random part left out;
+a leave-out of nothing must give the base run back, and did (929 of 929). On run v20: leaving
+out 0.2% of the hard-skill units (256), five draws, brings back 80% to 85% of the working
+list's lines (90% to 95% of the demand) and 8 or 9 of the top 10; 296 of 456 lines return in
+all five and carry 85% of the demand. v19 against v20 in the same measures: 79%, 8 of 10. So
+never present a difference of that size between two runs as the effect of a setting. It is a
+jump, not a slope (3 units: nothing; 1%: 76%; 5%: 65%), and it starts in the first stage of
+the grouping: 256 units of rare phrases only change nothing (99.6% return), 10 of the 3,975
+clustered phrases change a fifth of the list. The module sets no pass mark and must not set
+`StudyFacts.stability_validated` (a test reads its source): "stabilitas minimum ditetapkan
+dahulu" is HER decision, to be registered before the confirmatory run. A stability run needs
+the sentence pool the base run read (it refuses a changed pool); its output is
+`DATA/competency/stability/<run>/`.
+
+**The steadier first grouping stage is a switch that stays off in code; she decided the next
+full run uses it** (`GroupingConfig.steady_first_stage`, `grouping-v2.5`,
+`--steady-first-stage`; EXP-073, built at her word; her "1. yes" of 2026-12-13). The cause of
+the unstable list was one step of the pre-approval clusterer: the density clustering leaves
+about half of the frequent phrases over, a recovery pass put them into one cluster, and an
+oversize split cut that cluster into pieces by a COUNT (size / 25); the cut moves whenever the
+pool changes. With the switch each leftover phrase is a family of its own and nothing is cut
+by a count. Measured on a trial run built from run v20's own evidence
+(`e0_pool_all_v20_steady`): 97% of the working list's lines return at a 0.2% leave-out (old
+stage 82%), 95% at 1% (76%), 88% at 5% (65%). The price: the working list carries 25,350
+postings of demand against 34,425, reaches 10,569 postings against 12,499 (56.6% against
+67.0% of the 18,667 read; 61% against 72% of the 17,308 that have a hard-skill unit), and one
+work stands as several lines more often. The code default stays False so
+that every run up to v20 is reproduced by the plain command: a run takes the switch by its
+flag and reports it (`report.json`, `grouping.later_switches`; read an older run through
+`stability.later_switches_of`, because the first steady trial run still says "grouping-v2.4"
+in its report). A run with the switch on and one with it off are not comparable line by
+line; do not cite a trial run as a current run. Never bring back a cut by a count.
+
+**Two work rules exist as switches; she decided the next full run uses the verbs rule and NOT
+the join rule** (`attach_rare_by_work`, `verbs_of_one_process_are_one_word`; all three later switches on
+is `grouping-v2.6`; EXP-075, 2026-12-13, built at her "2. yes"). The join rule lets a rare
+phrase join the family that names its work: reach rises from 56.6% to 77.7% of the postings
+read and all four trial runs meet the registered minimum stability, but two blind readers
+called 16 of 40 lines one work against 32 (31) without it, and about three in ten joined
+phrases do not name the work of their line (71% fit against 85%). The loss sits where a
+phrase reaches a line through another verb of the same level, and where a statement is
+narrower than its family's work ("Perform automated testing" over testing in general). The
+verbs rule ("develop APIs" with "build APIs") is small and did no measured harm (52 sets
+joined, one same-work pair of eight gone). Her decision of 2026-12-13 ("1. i go with your
+recommendation"): the next full run is made with `--steady-first-stage
+--verbs-of-one-process`, without `--attach-rare-by-work`; the code defaults stay off. Do not turn the join rule on for a draft, and do not loosen or
+tighten it in place: a stricter form (the phrase writes the verb of the line it lands on) is
+a NEW switch, measured the same way (`python -m competency.stability rerun`, the registered
+check, a blind reading) on the same evidence, at her word. Stability is not purity: a MET
+says nothing about whether the lines are one work.
+
+**The minimum stability is registered, and MET says only that she may set the study fact.**
+`docs/experiments/PREREG_minimum_stability.md` (`minimum-stability-v1`, registered 2026-12-13
+after her "ok i agree", EXP-074) and `competency/stability_gate.py` carry the same values (a
+test keeps them identical): 1% of the POSTINGS left out, ten draws (seeds 1 to 10), the Jaccard
+of the top 25, 50 and 100, a mean of at least 0.75 at each and no draw under 0.60, after a
+self-check that gives the base run back line for line. `python -m competency.stability_gate
+--base <run>` answers MET / NOT MET / NOT READY and writes `minimum_stability.json` in the
+run's stability folder; it never sets `StudyFacts.stability_validated` (a test reads its
+source). Never change a value once a confirmatory run exists, and never lower one. A check on
+an engineering run is a REHEARSAL: it goes in the registration's Evidence section, never in
+its decision. The promotors have not seen the registration yet.
+
+**"Di luar daftar" is a report beside a run, and its page is committed with `admin.py` or not
+at all.** `competency/outside.py` (`outside-the-list-v1`, EXP-076; her request of 2026-12-12)
+follows every hard-skill unit of a finished run to the furthest step it reached (working
+list, held-back competency, family without a competency, no family) and writes
+`outside_the_list.json`, `outside_units.parquet` and `outside_postings.parquet` beside the
+run; nothing in the chain reads them and the module decides nothing (a test reads the
+sources). `dashboard_v3/outside_view.py` shows them; `dashboard_v3/admin.py`, one of the nine
+files above, imports it. Two denominators are both right and must be named: the postings
+READ (18,667 in run v20) and the postings that have a hard-skill unit (17,308). After a new
+run build it again: `python -m competency.outside build --run <run> --trace-filter` (the
+trace repeats the extraction, so not while a chain run is going). The extractor reads English
+and Indonesian only: postings in other languages (931 of 18,667) almost never reach the list,
+which is a question about the pool, not a fault of the grouping; she decided on 2026-12-13
+that they stay in the pool for now, so say the limitation wherever the pool is described.
+
 **A participation verb before a named activity is read on the activity's level,
 but the grouping keys the phrase on its object AS WRITTEN** (`deterministic-v2.4`,
 her answers (4) and (6) of 2026-12-03, EXP-062). "Support user acceptance
@@ -569,7 +671,7 @@ reading; a test holds it.
 **Nothing is a "kandidat tinjauan" until the researcher declares the corpus valid.**
 The audit of 2026-12-03 (EXP-051) compared the build with the approved proposal;
 its Tabel 3.8 gives "Korpus valid" as a condition of "kandidat tinjauan". Her
-decisions that day: `contract-v3` gives a competency that nothing blocks the status
+decisions that day: `contract-v3` (and `contract-v4` since 2026-12-16) gives a competency that nothing blocks the status
 `eksploratif_menunggu_korpus` (a sub-label of "eksploratif") until SHE sets
 `StudyFacts.corpus_valid_for_indonesian_claim`; code that means "the working list"
 uses `competency.WORKING_STATUSES`, never a comparison with `"kandidat_tinjauan"`.
@@ -582,13 +684,37 @@ signature: do not ask again. Check new work against the proposal's own text
 specs of the items the proposal promises and nothing yet delivers are in
 `DATA/competency/method_scripts_2026-11/reviews_2026-12-02/`.
 
+**Five rules changed on 2026-12-16 after an outside audit, at her word (EXP-080).** `contract-v4`:
+a missing okupasi match no longer holds a competency back from the working list, it blocks only
+"siap ditelaah formal". `delta-v2`: "menambah" and "memperdalam" need "kandidat tinjauan", so
+every addition reads "pemantauan" until she declares the corpus valid. `d3-routing-v2`: the
+working list is high risk (dated amendment in the registration). `tabel-3.9-v1.1`
+(`governance.rules.DEFAULT_RULES`): a weak title ("Business Developer") is decided by its
+description; v1.0 stays on disk and the pilot sample is never redrawn for it.
+`test-opening-v1` (`PREREG_test_opening.md`, `seal.declare_opening`): the sealed test is opened
+once, for the selected configuration and the comparators declared beforehand. Run v19 and draft
+14 were made before these. The pilot is under way since about then: its gate is frozen.
+
+**Paid calls can go through OpenRouter's batch service at about half the price**
+(`labeling/batch.py`, `--batch`; EXP-079; she prefers it where nobody waits). Never delete
+`batches.jsonl` in a run folder: it is what keeps a batch from being paid twice. Not for
+`competency.formulate`, whose calls depend on each other. No real batch has been sent yet.
+
+**The rating forms are a draft study** (`competency/statement_rating.py`, EXP-081). Without
+`docs/experiments/PREREG_statement_rating.md` only a rehearsal ("GLADI") can be built. Never put
+the key (`DATA/competency/rating_keys/`) beside the forms, and never let a model write the
+Indonesian text of the rule statements without her saying so: it is one of the things compared.
+
 **The future weight orders nothing until its table is checked against the report.**
 `competency/future.py` (side file `future_relevance.json`) links a competency's own
 skills and tools to the skills a published report lists and shows what the link
-rests on. The reference files in `competency/future/` are a DRAFT copied from the
-pre-approval `future_domains.csv` (hand-set scores, half of them not from WEF);
-unchecked rows give no lift by default. `priority_order_v2` sits beside the old
-order and is not the default. Never edit `future_domains.csv`: the old dashboards
+rests on. Since 2026-12-17 (`future-v2`, EXP-082, her decision) it reads the Future of Jobs
+Report **2027** (Figure 3.6, net increase), from files made by `competency/build_future_v2.py`;
+version 1 (hand-set scores) stays on disk unchanged. No row is checked yet: only her marks on
+`LEMBAR_PERIKSA_external_prior_v2.xlsx` make a row "checked", unchecked rows give no lift, and the
+sheet is never overwritten. The 2025 edition is a label and a sensitivity check
+(`editions_must_agree`), never a source of the order beside 2027: the maximum would take its
+higher figures. `priority_order_v2` sits beside the old order and is not the default. Never edit `future_domains.csv`: the old dashboards
 read it.
 
 **The Spektrum/CP reference is keyed but unchecked, and its coverage counts are not
