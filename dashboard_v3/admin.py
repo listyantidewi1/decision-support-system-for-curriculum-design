@@ -17,6 +17,9 @@ What an operator can do here:
   * explore the postings collected so far, by source, category, time and Tabel 3.9
     outcome, open one posting's text (through the hold-back guard) and see the
     extractor's labels ("Jelajah data", explorer_view.py);
+  * see what a run did NOT put into its working list and why: postings whose phrases
+    are held back, sit in no family or were not read at all ("Di luar daftar",
+    outside_view.py; read-only, from the side files of competency.outside);
   * look at the frozen expert-review packages and at the DACUM chart and the
     demand-theme audit of a run (read-only: a package is frozen and its
     workbooks are written from the command line, never from here).
@@ -54,10 +57,12 @@ st.caption("Halaman ini untuk pengelola penelitian. Di sini Anda dapat melihat h
 
 runs = C.list_runs()
 from dashboard_v3 import explorer_view                                     # noqa: E402
+from dashboard_v3 import outside_view                                      # noqa: E402
 page = st.sidebar.radio("Halaman", ["Run", "Audit kelompok", "Telaah konflik D1/D2",
                                     "Telaah pernyataan", "Paket telaah ahli",
                                     "Terbitkan profil", "Log eksperimen", "Koleksi lowongan",
-                                    explorer_view.PAGE, "Pemeringkatan per golongan"])
+                                    explorer_view.PAGE, outside_view.PAGE,
+                                    "Pemeringkatan per golongan"])
 run = st.sidebar.selectbox("Pilih run", runs, format_func=lambda p: p.name) if runs else None
 
 
@@ -361,6 +366,11 @@ elif page == explorer_view.PAGE:
     # explore the postings collected so far and the extractor's labels (read only; every
     # result has an explanation button). The researcher's request of 2026-12-09.
     explorer_view.render(st, run)
+
+elif page == outside_view.PAGE:
+    # what a run did NOT put into its working list, and why (read only: the side files of
+    # competency.outside). The researcher's request of 2026-12-13.
+    outside_view.render(st, run)
 
 elif page == "Pemeringkatan per golongan":
     # the ranking ablation of proposal 3.6.5 (competency.ranking_ablation), read from the

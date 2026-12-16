@@ -309,7 +309,7 @@ def _checked_reference():
     (tmp / "prior.tsv").write_text(
         "row_id\tsource\treport_skill\tdirection\tpublished_figure\tlocator\tscore\t"
         "score_rule\tchecked\thorizon_year\tnote\n"
-        f"K1\tWEF_FutureOfJobs_2025\tInvented cloud skill\trising\t85\tp. 9\t0.85\t"
+        f"K1\tWEF_FutureOfJobs_2027\tInvented cloud skill\trising\t85\tp. 9\t0.85\t"
         f"{FU.FIGURE_RULE}\tyes\t2030\tan invented note on the row\n", encoding="utf-8")
     (tmp / "concordance.tsv").write_text(
         "term\tkind\trow_id\tauthor\treviewed\tnote\n"
@@ -334,7 +334,7 @@ def _env_with_future(checked: bool = True):
             ids.append(f"{sid}:0-9:SH")
             rows.append((f"{sid}:0-9:SH", sid, pid, "SH", "an invented phrase"))
             if i < tool_in:
-                rows.append((f"{sid}:20-26:TT", sid, pid, "TT", "docker"))
+                rows.append((f"{sid}:20-26:TT", sid, pid, "TT", "docker" if checked else "siem"))
         c["evidence"]["evidence_ids"] = ids
         # the two figures of a time row that the three-part persistence weight is made from
         c["temporal"].update(current_share=0.3 if tool_in else 0.1,
@@ -360,7 +360,7 @@ def test_public_detail_shows_three_labelled_signals_and_where_the_future_relevan
         assert label in text, label
     assert "Diminta oleh 12 lowongan" in text
     assert "Arah pangsa lowongan antarjendela waktu: naik (eksploratif)" in text
-    assert ("tercantum sebagai “Invented cloud skill” (WEF_FutureOfJobs_2025), "
+    assert ("tercantum sebagai “Invented cloud skill” (WEF_FutureOfJobs_2027), "
             "melalui “docker” yang disebut 50% lowongan kompetensi ini (6 lowongan)") in text
     assert "cara cocok: nama yang sama; nilai 0.85." in text and "(draf," not in text
     captions = " ".join(c.value for c in at.caption)
@@ -405,19 +405,19 @@ def test_a_draft_reference_is_shown_as_labels_and_gives_no_value_anywhere():
     _ok(at)
     text = " ".join(m.value for m in at.markdown)
     assert ("Menurut laporan eksternal: tidak tercantum pada baris rujukan yang boleh "
-            "mengurutkan (tanpa nilai); disebut sebagai label saja: “Cloud Computing & "
-            "Infrastructure” (WEF_FutureOfJobs_2025; baris belum diperiksa terhadap laporan)") in text
+            "mengurutkan (tanpa nilai); disebut sebagai label saja: “Cybersecurity and "
+            "networks” (WEF_FutureOfJobs_2027; baris belum diperiksa terhadap laporan)") in text
     assert "nilai 0." not in text
     captions = " ".join(c.value for c in at.caption)
     assert "masih DRAF" in captions and "tidak memberi nilai dan tidak mengurutkan" in captions
     from dashboard_v3 import common as CM
     c1 = next(r for r in p["recommendations"] if r["competency_id"] == "c1")
     basis = CM.future_rows(c1, p["future"]["rows"])
-    docker = next(b for b in basis if b["Sumber"] == "WEF_FutureOfJobs_2025")
-    assert docker["Ikut mengurutkan"] == "tidak: baris belum diperiksa terhadap laporan"
-    assert docker["Baris sudah diperiksa terhadap laporan"] == "belum"
-    # the doubt about the row is in front of the reader
-    assert "check that the report lists it as a skill" in docker["Catatan baris rujukan"]
+    siem = next(b for b in basis if b["Sumber"] == "WEF_FutureOfJobs_2027")
+    assert siem["Ikut mengurutkan"] == "tidak: baris belum diperiksa terhadap laporan"
+    assert siem["Baris sudah diperiksa terhadap laporan"] == "belum"
+    # what the earlier edition said stands beside the row, and that nobody checked it
+    assert "edisi 2025: Networks and cybersecurity (+70)" in siem["Catatan baris rujukan"]
     assert CM.future_value_text(c1) == "—"
     # the second order is offered (the profile carries it) and its caption says what it is here
     at.sidebar.radio[0].set_value("prioritas_v2").run(timeout=90)
@@ -878,7 +878,8 @@ def test_admin_shows_the_ranking_ablation_read_only():
 
 def test_dashboards_cannot_collect_pay_or_touch_the_gold_standard():
     for name in ("public.py", "admin.py", "common.py", "reference_view.py", "classes_view.py",
-                 "explorer_view.py", "explanations.py"):
+                 "explorer_view.py", "outside_view.py",
+                 "explanations.py"):
         src = (PROJECT_ROOT / "dashboard_v3" / name).read_text(encoding="utf-8")
         for banned in ("capped_caller", "run_llm", "call_model", "gold_standard", "legacy",
                        '"--go"', "'--go'", "requests.", "pipeline_orchestrator"):

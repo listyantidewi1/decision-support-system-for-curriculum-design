@@ -120,7 +120,7 @@ EXPLAIN = {
                "kompetensi.",
         "source": f"{CP.SOURCES['sightings']}, berkas record_flags dan "
                   "governance_ladder terakhir di results/corpus_audits (governance.ladder, "
-                  "aturan tabel_3_9_v1), dan kumpulan kalimat yang dibaca melalui penjaga "
+                  "versi aturannya tercatat di berkas itu), dan kumpulan kalimat yang dibaca melalui penjaga "
                   f"jendela tahan ({CP.WINDOW_RULE}). Ringkasan disusun oleh "
                   "python -m governance.corpus_profile build (corpus-profile-v1).",
         "limits": "Lowongan yang terkumpul sesudah pemeriksaan tangga terakhir tercatat "
@@ -144,7 +144,7 @@ EXPLAIN = {
                 "lolos untuk disertakan dalam klaim perbandingan.",
         "how": "Lowongan lolos dihitung per negara dan dibandingkan dengan batas minimum.",
         "source": "governance.ladder, nilai min_unique_eligible_per_country pada "
-                  "governance/configs/tabel_3_9_v1.json; proposal 3.4.1 (coverage gate).",
+                  "governance/configs/ (aturan Tabel 3.9, berversi); proposal 3.4.1 (coverage gate).",
         "limits": "Negara yang tidak lolos tetap dicatat dalam laporan akuisisi, tetapi tidak "
                   "dimasukkan dalam klaim perbandingan utama.",
     },
@@ -178,7 +178,7 @@ EXPLAIN = {
                "deskripsi yang sama persis setelah dinormalkan. N_unique membuang deskripsi "
                "yang hampir sama (MinHash, ambang 0,85). N_domain menyisakan lowongan bidang "
                "RPL yang benar-benar lowongan. N_eligible menyisakan bahasa yang diizinkan.",
-        "source": "governance/ladder.py dengan aturan governance/configs/tabel_3_9_v1.json; "
+        "source": "governance/ladder.py dengan aturan governance/configs/ (aturan Tabel 3.9, berversi); "
                   "angka disalin dari berkas governance_ladder terakhir.",
         "limits": "Duplikat tidak dihapus: relasinya disimpan dan hanya satu wakil yang masuk "
                   "penyebut (Tabel 3.9, baris Duplikasi).",
@@ -204,7 +204,7 @@ EXPLAIN = {
                "memuat sekurang-kurangnya 2 tanda itu; jabatan yang cocok dengan pola di luar "
                "RPL keluar bila tandanya kurang.",
         "source": "governance/rules.py (apply_rules) dan pola pada "
-                  "governance/configs/tabel_3_9_v1.json; catatan di bawah Tabel 3.9 proposal "
+                  "governance/configs/ (aturan Tabel 3.9, berversi); catatan di bawah Tabel 3.9 proposal "
                   "(fungsi di atas nama jabatan).",
         "limits": "Pola ditulis dengan tangan dan belum diukur terhadap penilaian manusia; "
                   "sebagian lowongan RPL yang ditulis dengan istilah tak lazim dapat terlewat.",

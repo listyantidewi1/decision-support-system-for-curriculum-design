@@ -71,7 +71,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "menurut jumlah lowongan. Kolom frasa memuat empat frasa yang dipakai paling "
                "banyak lowongan, dan kolom teknologi memuat empat alat yang muncul dalam kalimat "
                "yang sama. Semua saringan samping berlaku, kecuali saringan status.",
-        "source": "Kontrak rekomendasi contract-v3 (competency/contract.py) dan aturan terlalu "
+        "source": "Kontrak rekomendasi (competency/contract.py; versi aturannya tercatat pada berkas run atau profil) dan aturan terlalu "
                   "umum pada competency/formulate.py; daftar disusun oleh common.general_duties "
                   "dari profile.json. Keputusan peneliti 2026-11-23: tugas umum dipindahkan dari "
                   "kandidat, tidak dibuang.",
@@ -142,12 +142,16 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "how": "Kontrak rekomendasi menahan kompetensi pada status eksploratif bila ada satu "
                "alasan: rumpunnya tidak sahih, kurang dari 5 lowongan, pernyataannya terpotong "
                "atau tidak menyebut pekerjaan, terlalu umum, keterpautannya pada bukti di bawah "
-               "0,80, atau okupasinya belum terpetakan. Kompetensi tanpa alasan penahan "
+               "0,80, atau pemetaan okupasinya belum dijalankan. Okupasi yang belum ditemukan "
+               "tidak menahan kompetensi; itu baru disyaratkan pada siap ditelaah formal "
+               "(contract-v4). Kompetensi tanpa alasan penahan "
                "berstatus eksploratif_menunggu_korpus sampai peneliti menyatakan korpus valid; "
                "baru sesudah itu dapat menjadi kandidat tinjauan. Siap ditelaah formal "
                "memerlukan telaah ahli dan uji stabilitas yang ditetapkan orang. Jenjang KKNI "
                "tidak pernah ikut menentukan status.",
-        "source": "competency/contract.py (contract-v3), mengikuti Tabel 3.8 proposal; status "
+        "source": "competency/contract.py (contract-v4 sejak 16 Desember 2026; run sebelum itu "
+                  "memakai contract-v3, yang menahan kompetensi tanpa okupasi), mengikuti "
+                  "Tabel 3.8 proposal; status "
                   "disimpan pada competencies.json dan profile.json.",
         "limits": "Ambang 5 lowongan dan 0,80 adalah nilai awal yang belum disepakati. " + _WAIT,
     },
@@ -208,14 +212,14 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "lowongan. Setiap penyusun dicocokkan dengan berkas rujukan (nama sama, frasa, "
                "atau kategori); pada aturan bawaan nilainya adalah nilai tertinggi di antara "
                "penyusun yang cocok. "
-               "Hanya baris WEF Future of Jobs 2025 yang sudah diperiksa terhadap laporannya "
+               "Hanya baris WEF Future of Jobs 2027 yang sudah diperiksa terhadap laporannya "
                "yang memberi nilai. Bobot persistensi tiga bagian dengan nilai ini sebagai prior "
                "dihitung dan hanya dilaporkan.",
-        "source": "competency/future.py (future-v1.1), berkas samping future_relevance.json; "
-                  "berkas rujukan competency/future/external_prior_v1.tsv dan "
-                  "concordance_v1.tsv.",
-        "limits": _FUTURE + " Berkas rujukannya masih rancangan yang disalin dari "
-                  "future_domains.csv lama; baris yang belum diperiksa hanya tampil sebagai "
+        "source": "competency/future.py (future-v2; profil lama memakai future-v1.1 dan edisi "
+                  "2025), berkas samping future_relevance.json; berkas rujukan "
+                  "competency/future/external_prior_v2.tsv dan concordance_v2.tsv.",
+        "limits": _FUTURE + " Angkanya disalin dari Gambar 3.6 laporan edisi 2027 "
+                  "dan belum diperiksa peneliti; baris yang belum diperiksa hanya tampil sebagai "
                   "label. Tautan dari alat ke keterampilan laporan adalah penilaian penyusun "
                   "kerangka dan belum ditelaah ahli.",
     },
@@ -226,7 +230,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "how": "Satu baris per penyusun yang cocok, dengan cara cocoknya (nama sama, frasa, "
                "atau kategori) dan catatan baris rujukan. Baris yang belum diperiksa terhadap "
                "laporan ditandai tidak ikut mengurutkan.",
-        "source": "future_relevance.json (competency.future, future-v1.1) yang disalin ke "
+        "source": "future_relevance.json (competency.future) yang disalin ke "
                   "profile.json; tabel disusun oleh common.future_rows.",
         "limits": _FUTURE + " Alat disebut di sini sebagai bukti, sedangkan pernyataan "
                   "kompetensi tetap tidak menyebut alat.",
@@ -266,7 +270,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "menahan pernyataan dengan keterpautan di bawah 0,80; untuk pernyataan dari "
                "penulis v2 dipakai saringan bukti penulis itu.",
         "source": "competency/statement.py (grounding-lexical-v1, deterministic-v2.4) dan "
-                  "competency/contract.py (contract-v3).",
+                  "competency/contract.py (versi aturannya tercatat pada berkas run atau profil).",
         "limits": "Ini pencocokan kata, bukan penilaian makna: kalimat yang memakai kata bukti "
                   "dapat tetap keliru maknanya. Ambang 0,80 adalah nilai awal.",
     },
@@ -390,7 +394,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "what": "Jumlah rekomendasi pada setiap status kelayakan dalam profil ini.",
         "how": "Setiap rekomendasi profil dihitung satu kali menurut statusnya, tanpa saringan "
                "samping.",
-        "source": "Status dari competency/contract.py (contract-v3) pada profile.json.",
+        "source": "Status dari competency/contract.py (versi aturannya tercatat pada berkas run atau profil) pada profile.json.",
         "limits": _WAIT + " " + _RUN,
     },
     "public.ringkasan_kkni": {
@@ -423,14 +427,16 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "what": "Jumlah rekomendasi untuk setiap usulan tindakan terhadap dokumen kurikulum "
                 "yang Anda unggah.",
         "how": "Bagian dokumen dibandingkan dengan setiap rekomendasi dengan metode cakupan "
-               "yang sama (ambang 0,65 dan 0,45). Lalu: tidak tercakup dan berstatus di atas "
-               "eksploratif = menambah; tidak tercakup tetapi eksploratif = pemantauan saja; "
-               "tercakup sebagian = memperdalam; tercakup tetapi pangsanya turun di setiap "
+               "yang sama (ambang 0,65 dan 0,45). Lalu, untuk kompetensi yang sudah berstatus "
+               "kandidat tinjauan atau lebih: tidak tercakup = menambah; tercakup sebagian = "
+               "memperdalam. Selama statusnya masih eksploratif, termasuk yang menunggu korpus "
+               "dinyatakan valid, keduanya menjadi pemantauan saja (Tabel 3.8 proposal). "
+               "Selanjutnya: tercakup tetapi pangsanya turun di setiap "
                "jendela (sedikitnya tiga) = mengurangi penekanan; tercakup tetapi jenjang KKNI "
                "yang yakin berbeda dari jenjang dokumen = meninjau ulang jenjang; selain itu "
                "mempertahankan.",
         "source": "competency/coverage.py (coverage-v2, sebagai rujukan tidak resmi) dan "
-                  "competency/delta.py (delta-v1), dijalankan di komputer ini; dokumen tidak "
+                  "competency/delta.py (delta-v2), dijalankan di komputer ini; dokumen tidak "
                   "disimpan.",
         "limits": "Semua tindakan adalah usulan: cakupan belum divalidasi ahli, dan mengurangi "
                   "penekanan tidak pernah melebihi status eksploratif tanpa telaah ahli. "
@@ -441,9 +447,11 @@ EXPLAIN: dict[str, dict[str, str]] = {
                 "dengan statusnya dan dasar usulan.",
         "how": "Diurutkan menurut status efektif (status sesudah batas usulan mengurangi penekanan), "
                "lalu bobot persistensi, lalu jumlah lowongan. "
+               "Kolom 'Bila korpus dinyatakan valid' menunjukkan usulan yang akan berlaku "
+               "setelah korpus dinyatakan valid; kolom itu pratinjau, bukan usulan. "
                "Kolom dasar usulan menyebut kemiripan terbaik dan alasan aturan dalam bahasa "
                "Inggris, sebagaimana ditulis modulnya.",
-        "source": "competency/delta.py (delta-v1, priority_order) dan competency/coverage.py "
+        "source": "competency/delta.py (delta-v2, priority_order) dan competency/coverage.py "
                   "(coverage-v2).",
         "limits": "Usulan, bukan keputusan kurikulum; teks dokumen yang terbaca buruk (misalnya "
                   "PDF hasil pindaian) memberi cakupan yang keliru.",
@@ -478,7 +486,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                 "pemetaan KKNI dan okupasi, analisis waktu, dan cakupan.",
         "how": "Ditampilkan apa adanya dari bagian-bagian report.json, tanpa diolah.",
         "source": "report.json, ditulis oleh competency.pipeline (bagian contract dari "
-                  "contract-v3, temporal dari temporal-v2, coverage dari coverage-v2).",
+                  "competency.contract, temporal dari temporal-v2, coverage dari coverage-v2).",
         "limits": _RUN,
     },
     "admin.run.gambar": {
@@ -518,11 +526,12 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "what": "Lembar konflik D1/D2: frasa yang tagnya diperselisihkan dua pengklasifikasi "
                 "dan diserahkan kepada penelaah.",
         "how": "Setiap konflik lebih dahulu diputus model adjudikator. Konflik masuk lembar ini "
-               "bila frasanya menjadi bukti kompetensi berstatus kandidat tinjauan atau siap "
+               "bila frasanya menjadi bukti kompetensi berstatus menunggu korpus valid, kandidat "
+               "tinjauan, atau siap "
                "ditelaah formal (risiko tinggi), bila termasuk sampel audit acak 150 konflik "
                "(seed 20261119), atau bila jawaban model tidak dapat dipakai. Konflik lain "
                "diputus model.",
-        "source": "fivetag/conflict_routing.py (d3-routing-v1), aturan yang terdaftar pada "
+        "source": "fivetag/conflict_routing.py (d3-routing-v2), aturan yang terdaftar pada "
                   "docs/experiments/PREREG_d3_conflict_routing.md; lembar "
                   "d3_conflicts_for_human_review.csv di samping run.",
         "limits": "Status eksploratif_menunggu_korpus tidak termasuk dua status risiko tinggi "
@@ -693,7 +702,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
         "how": "Kompetensi yang ditahan hanya oleh alasan statement_too_general, dengan "
                "jumlah lowongannya.",
         "source": "competency/classes.py (classes-v1, bagian sinyal_lain), dari status "
-                  "contract-v3.",
+                  "competency.contract.",
         "limits": "Aturan terlalu umum belum diuji ahli. Tugas ini perlu dirinci ahli, bukan "
                   "dibuang.",
     },
@@ -937,7 +946,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "kurang dari 5 lowongan, terpotong, tidak menyebut pekerjaan, terlalu umum, "
                "keterpautan di bawah 0,80, okupasi belum terpetakan). Satu kompetensi dapat "
                "memiliki beberapa alasan.",
-        "source": "competency/contract.py (contract-v3); status_distribution pada report.json "
+        "source": "competency/contract.py (versi aturannya tercatat pada berkas run atau profil); status_distribution pada report.json "
                   "dan alasan dari competencies.json.",
         "limits": _WAIT + " Ambang-ambangnya nilai awal.",
     },
@@ -1010,7 +1019,7 @@ EXPLAIN: dict[str, dict[str, str]] = {
                "ditandai terlalu umum, bukan pekerjaan, atau berulang disembunyikan dari daftar "
                "utama. Tugas umum dihitung seperti pada daftar \"Tugas umum yang banyak "
                "diminta\".",
-        "source": "profile.json; status dari contract-v3, tanda dari formulate-v6, tugas umum "
+        "source": "profile.json; status dari competency.contract, tanda dari formulate-v6, tugas umum "
                   "dari common.general_duties.",
         "limits": _WAIT,
     },

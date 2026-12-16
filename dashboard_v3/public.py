@@ -549,6 +549,8 @@ with tab_curriculum:
             st.dataframe([{"Usulan": C.DELTA_LABEL[r["delta"]["type"]],
                            "Pernyataan kompetensi": r["statement"]["text"],
                            "Status": C.STATUS_LABEL[r["delta"]["effective_status"]],
+                           "Bila korpus dinyatakan valid":
+                               C.DELTA_LABEL.get(r["delta"].get("when_corpus_valid"), "–"),
                            "Dasar usulan": " ".join(r["delta"]["basis"])}
                           for r in DL.priority_order(work)], hide_index=True,
                          width="stretch")
