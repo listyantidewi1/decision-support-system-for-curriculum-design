@@ -191,6 +191,63 @@ section 2 changes; no posting dated inside the window had been collected):
   which is possible only after the opening, is logged, and puts a warning with the number of
   held-back postings into every later run report.
 
+## Addition of 2026-12-17: does the trend say more than "the next window is the same"? (`trend-check-v1`)
+
+**Registered 2026-12-17** with the researcher's approval ("yes to all three"), before any posting
+dated inside the held-back window was collected. It adds a second reading to the one opening of
+section 2 and changes no value of that section. Agreed with the promotors: not yet.
+
+**Why.** The framework gives each tool and competency a trend, and the trend counts in the
+persistence weight (0.25, a starting value). The opening of section 2 asks whether the same list
+is formed again. It does not ask whether the trend helps to know what comes next.
+
+**The rule (general procedure).**
+
+1. From the development windows only, two guesses are written down, with a checksum, for each
+   item's share of postings in the held-back window, before that window is opened:
+   the **simplest guess** (the share of the last development window) and the **trend guess** (that
+   share plus the fitted change per window, never below 0 or above 1).
+2. At the one opening both are compared with the share that is found. An item not seen in the
+   held-back window has the share 0.
+3. The main figure is the mean absolute error of the trend guess divided by that of the simplest
+   guess, with a 95% interval from drawing the items again with replacement.
+
+| The interval lies | What is said |
+|---|---|
+| wholly below 1 | the trend adds information about the next window |
+| wholly above 1 | the trend is worse than the simplest guess |
+| across 1 | not decided with these data; nothing changes |
+
+**What follows if the trend is worse** (her decision): the released profile shows the trend as a
+description only, its part of the persistence weight is set to 0 for the next version, and the
+result is reported. No weight is tuned on the held-back window.
+
+**This study's values.**
+
+| Item | Value |
+|---|---|
+| Main items (her decision) | tools and technologies with at least 20 postings in the development windows (`min_item_postings`) |
+| Second items, reported beside them | competencies matched between the two runs, with the number not matched |
+| Development windows | those `competency/temporal.py` includes, at least 3 development windows, the last one 2026-07-01 to 2026-12-31 |
+| Resampling | 10,000 draws, seed 20270701 |
+| Third guess, reported only | the mean share of the last three development windows |
+| Also reported | how many items labelled "naik" or "turun" moved that way, beside the same figure for all items |
+| Groups | all postings together (main), then each country group, Indonesia first; a group with too few development windows has no figure |
+| Second reading | only platforms with at least 20 postings in both the last development window and the held-back window |
+| Exploratory | Fewer than 200 postings in the held-back window, as in section 2 |
+
+**Why tools are the main items.** A tool is counted by its name and needs no matching between two
+runs. The list of competencies moves by itself when the evidence changes a little (EXP-072).
+
+**Limits stated in advance.** There are few development windows, so a fitted change is uncertain.
+One held-back window looks six months ahead and no further. Items of one posting are not
+independent, so the interval is somewhat too narrow.
+
+**Code.** `competency/trend_check.py`, `tests/test_trend_check.py` (the values above are tested
+against the code). The step that counts the held-back window belongs to the opening run and is
+still to be built. A rehearsal on development windows was run after the rule was written and
+changed nothing in it: experiment log, EXP-084.
+
 ## Approval
 
 | | |

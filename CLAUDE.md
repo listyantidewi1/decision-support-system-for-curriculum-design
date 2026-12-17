@@ -201,6 +201,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_enlargement` | 15 | `.venv-ml` |
 | `test_main_gate` | 19 | `.venv-ml` |
 | `test_holdback` | 15 | `.venv-ml` |
+| `test_trend_check` | 8 | `.venv-ml` |
 | `test_future` | 39 | `.venv-ml` |
 | `test_reference_spektrum` | 11 | `.venv-ml` |
 | `test_reference_coverage` | 16 | `.venv-ml` |
@@ -344,6 +345,13 @@ own measures for the same window are registered in
 `docs/experiments/PREREG_taxonomy_holdback.md` (`taxonomy-holdback-v1`, 2026-12-11, written by
 the manuscript session at her word); nothing computes them yet, and the compared release may
 use no reference file dated after 2026-12-31.
+
+**The trend is a description; whether it predicts anything is a registered question** (`competency/trend_check.py`,
+`trend-check-v1`, added to `PREREG_temporal_holdback.md` on 2026-12-17 with her approval). At the opening of July 2027
+the trend guess is compared with "the next window is the same as the last one"; if it is worse, the trend part of the
+persistence weight goes to 0 in the next version (her decision). Write the guesses down with `freeze` BEFORE the opening
+(it refuses afterwards). The rehearsal on past windows found the trend worse (ratio 1.21, EXP-084): do not call a
+"naik" label a forecast, and do not tune the weight on either result.
 
 **The class-aware priority score exists beside the order, never as it.**
 `competency/classes.py` (`classes-v1`), `competency/priority.py`

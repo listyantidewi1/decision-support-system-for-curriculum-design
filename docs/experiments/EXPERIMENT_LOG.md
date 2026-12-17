@@ -7050,6 +7050,37 @@ Asked one by one with real examples; her answers:
   precision against the headers stays low. The new thresholds are the developer's starting values.
 - **Next:** the pool rebuilt after the December round and the next full run use these rules.
 
+## EXP-084 — Does the trend guess the next window better than "the same as the last"? A rehearsal on past windows (2026-12-17)
+
+- **Status:** REHEARSAL on development data. Not the registered test; that is the one opening of July 2027.
+- **Question:** the reading `trend-check-v1` was registered today (`PREREG_temporal_holdback.md`,
+  "Addition of 2026-12-17"). Does its code work, and what does it say one window back?
+- **Data:** the time analysis of 2026-11-19, `DATA/competency/temporal/pool_all_20261119b/temporal_TT.json`:
+  281 tools and technologies, rule extractor E0 with dictionary v2, `temporal-v1`. Windows that count:
+  2025-01 to 2025-06 (354 postings), 2025-07 to 2025-12 (4,336), 2026-01 to 2026-06 (6,911), 2026-07 to
+  2026-12 (6,919, collected up to mid November). The last one is guessed from the three before it.
+- **Command:** `python -m competency.trend_check rehearse --temporal <file>`. Free, local.
+
+| Guess for the last window | Mean absolute error (percentage points of the postings) | Against the simplest guess |
+|---|---|---|
+| same as the last window (simplest) | 0.669 | 1 |
+| last window plus the fitted change (trend) | 0.810 | **1.21** (95% interval 1.15 to 1.28) |
+| mean of the last three windows | 0.659 | 0.98 (no interval computed) |
+
+| Direction | Moved that way | All 281 tools |
+|---|---|---|
+| labelled "naik" (148) | 52 (35%) | 121 rose (43%) |
+| labelled "turun" (101) | 48 (48%) | 156 fell (56%) |
+
+- **Reading:** on these windows the trend was worse than the simplest guess, and tools labelled "naik"
+  rose less often than tools in general.
+- **Limits:** the first window has only 354 postings and weighs as much in the fitted line as the later
+  ones; the mix of platforms and countries differs between the windows, so part of each "change" is a
+  change in what was collected; one look at one past window; extractor not measured. The rehearsal takes
+  its items from all four windows, the registered test from the development windows only.
+- **What it changed:** nothing in the rule, which was written before this was run. The trend weight
+  (0.25) stays a starting value. The public profile's trend labels deserve a caution until July 2027.
+
 ## Spending on paid model calls
 
 | Entries | Charged |

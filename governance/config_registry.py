@@ -993,6 +993,13 @@ def collect() -> list[dict]:
         H.drop_after_window, STARTING, "governance/holdback.py",
         "they are in no development window (§2)")
 
+    from competency import trend_check as TCK
+    add(area, "trend against the simplest guess: rule", TCK.RULE_ID, REGISTERED, prereg_hb,
+        "second reading of the one opening; registered 2026-12-17")
+    add(area, "trend check: windows needed, draws, seed, confidence",
+        [TCK.DEFAULT.min_windows, TCK.DEFAULT.resamples, TCK.DEFAULT.seed, TCK.DEFAULT.confidence],
+        REGISTERED, prereg_hb)
+
     # ---- sources taken out by a recorded Kn decision (source-exclusions-v1, 2026-12-11)
     from governance import GOVERNANCE_VERSION
     from governance import source_exclusions as SXR

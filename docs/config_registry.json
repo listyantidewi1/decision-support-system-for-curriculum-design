@@ -1792,6 +1792,22 @@
   "note": "they are in no development window (§2)"
  },
  {
+  "area": "Temporal hold-back",
+  "name": "trend against the simplest guess: rule",
+  "value": "trend-check-v1",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": "second reading of the one opening; registered 2026-12-17"
+ },
+ {
+  "area": "Temporal hold-back",
+  "name": "trend check: windows needed, draws, seed, confidence",
+  "value": "[3, 10000, 20270701, 0.95]",
+  "status": "registered",
+  "where": "docs/experiments/PREREG_temporal_holdback.md",
+  "note": ""
+ },
+ {
   "area": "Eligibility rules (Tabel 3.9)",
   "name": "eligibility rules version",
   "value": "tabel-3.9-v1.2",
