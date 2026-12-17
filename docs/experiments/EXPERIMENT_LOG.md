@@ -7157,6 +7157,27 @@ Asked one by one with real examples; her answers:
 - **Files (local):** `DATA/corpus_checks/genuineness_v1/`: the sheet, its copy `..._answers_2026-12-18.xlsx`
   (SHA-256 starting `4f64ef67d73b44f6`), `sample.json`, `results.json`.
 
+## EXP-088 (2026-12-18): a language model as an extra, blind reader of the genuineness sample
+
+- **Status:** EXPLORATORY; not part of the registered check and no change to its result (EXP-087). Planned after
+  the researcher's answers were scored, at her request ("can't you assign some agents to do that?"). Paid, with
+  her yes to at most $3.50.
+- **Question:** does a second reader, here a model, judge the same 100 postings differently from the researcher?
+- **Settings:** `claude-opus-5-5`, effort medium, Anthropic's batch service, one posting per request, the sheet's
+  Indonesian rubric word for word, the same four answers plus a short reason. It saw title, company, portal, country, location,
+  date and description; it did not see the link, the researcher's answers, the warning signs or the part.
+- **Numbers:** model: 98 "asli", 2 "meragukan", 0 "tidak asli". Same answer as the researcher on 97 of 100. The three
+  differences: the two doubtful ones (the researcher: "asli") and the one the researcher could not judge (the model: "asli").
+  Random part: 79 of 80 genuine (98.75%; 95% Wilson 93.3% to 99.8%). Postings with a sign: 1 of 24 doubtful (personal e-mail 1 of
+  5; no employer 0 of 7, chat application 0 of 6, fee 0 of 6).
+- **The two doubtful ones, checked in the text:** row 46: applications go to a free e-mail address that carries
+  another company's name; row 79: the description never mentions the product in the job title and lists a very broad set
+  of systems. Both facts are in the text; whether the postings are genuine is not known.
+- **Limits:** agreement between one person and one model, not between two people. With nearly every answer
+  "asli", the raw agreement is high almost by construction, so no kappa is quoted. The model judged the text only.
+- **Cost:** $0.5093 (213,458 tokens in, 8,236 out, batch price), computed from the tokens reported and the list price.
+- **Files (local):** `DATA/corpus_checks/genuineness_v1/model_reader/` (`read_blind.py`, `answers.json`).
+
 ## Spending on paid model calls
 
 | Entries | Charged |
@@ -7181,8 +7202,9 @@ Asked one by one with real examples; her answers:
 | EXP-049 (formulation v6: 20 statements of run v16 written, 448 carried over; provider-reported) | $0.1105 |
 | EXP-051 (formulation v6: 1 statement of run v17 written, 466 carried over; provider-reported) | $0.0082 |
 | EXP-062 (formulation v6: 24 statements of run v19 written, 444 carried over; provider-reported) | $0.1189 |
-| **Total recorded (metered runs)** | **$12.0590** |
-| **Upper bound including EXP-026** | **$12.6373** |
+| EXP-088 (a model as extra reader of 100 postings; Anthropic key, batch price; computed from reported tokens) | $0.5093 |
+| **Total recorded (metered runs)** | **$12.5683** |
+| **Upper bound including EXP-026** | **$13.1466** |
 
 "Charged" is an upper estimate (see the shared settings). The provider's own
 balance is the authority.
