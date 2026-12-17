@@ -189,7 +189,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_outside` | 11 | `.venv-ml` |
 | `test_grouping_split_merge` | 37 | `.venv-ml` |
 | `test_config_registry` | 6 | `.venv-ml` |
-| `test_dashboard_v3` | 23 | `.venv-ml` |
+| `test_dashboard_v3` | 24 | `.venv-ml` |
 | `test_classes` | 19 | `.venv-ml` |
 | `test_priority` | 23 | `.venv-ml` |
 | `test_ranking_ablation` | 13 | `.venv-ml` |

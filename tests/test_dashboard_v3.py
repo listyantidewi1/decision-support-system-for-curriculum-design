@@ -888,6 +888,14 @@ def test_dashboards_cannot_collect_pay_or_touch_the_gold_standard():
     assert '"acquisition.monthly", "status"' in admin
 
 
+def test_every_direction_on_the_public_page_carries_the_note_that_it_is_no_forecast():
+    from dashboard_v3 import common as CM
+    assert "bukan perkiraan" in CM.DIRECTION_NOTE
+    src = (PROJECT_ROOT / "dashboard_v3" / "public.py").read_text(encoding="utf-8")
+    places = src.count("C.direction_text(pick)") + src.count("C.code_text(t['direction'])")
+    assert places == 2 and src.count("st.caption(C.DIRECTION_NOTE)") == places
+
+
 def _run_standalone() -> int:
     """Plain-python runner (the repo has no pytest). Pytest-compatible too."""
     fns = {n: f for n, f in sorted(globals().items())

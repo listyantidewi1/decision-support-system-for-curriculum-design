@@ -193,6 +193,11 @@ FUTURE_DRAFT_NOTE = ("Berkas rujukan laporan masih DRAF: baris-barisnya belum di
 MATCH_LABEL = {"exact": "nama yang sama", "phrase": "frasa di dalam teks",
                "category": "kategori alat"}
 DIRECTION_LABEL = {"naik": "naik", "turun": "turun", "datar": "datar"}
+# shown wherever a direction is shown (the researcher, 2026-12-17). Whether the direction
+# predicts anything is the registered question trend-check-v1, answered in July 2027.
+DIRECTION_NOTE = ("Catatan: arah ini menggambarkan perubahan yang sudah terjadi pada lowongan yang "
+                  "dianalisis. Label naik atau turun bukan perkiraan permintaan pada masa "
+                  "mendatang.")
 
 
 def direction_text(rec: dict) -> str:

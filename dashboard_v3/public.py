@@ -320,6 +320,8 @@ with tab_list:
                        # the second order is named only where this profile offers it
                        + (" dan tidak ikut mengurutkan pada Prioritas v2." if C.has_v2_order(recs)
                           else "."))
+            if (pick.get("temporal") or {}).get("direction"):
+                st.caption(C.DIRECTION_NOTE)
             EX.explain(st, "public.arah")
             st.markdown("**Sinyal 3 · Relevansi masa depan (prior eksternal)**")
             st.write("Menurut laporan eksternal: " + C.future_text(pick) + ".")
@@ -506,6 +508,7 @@ with tab_list:
                 st.line_chart(t["shares"], height=160, color=C.BLUE)
                 st.caption(f"Arah: {C.code_text(t['direction'])} · volatilitas: "
                            f"{C.code_text(t['volatility'])} · uji tren: {C.code_text(t['trend'])}")
+                st.caption(C.DIRECTION_NOTE)
                 EX.explain(st, "public.grafik_waktu")
 
 with tab_summary:

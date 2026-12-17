@@ -3,8 +3,9 @@
 **Status: REGISTERED 2026-12-03.** The researcher accepted the recommended
 window on 2026-12-03 (evening; her answer "yes" to "rule (b), which six months
 of new postings to hold back as a final test. I recommend January to June
-2027"). Agreed with the promotors: not yet (an agreement is recorded with its
-date; no signature is needed, her decision of 2026-12-03).
+2027"). Agreed with the promotors: yes, verbally, as the researcher reported
+on 2026-12-17, with both dated notes of that day (no signature is needed, her
+decision of 2026-12-03).
 
 **Status at registration (checked 2026-12-03):** the newest posting date among
 the 85,740 postings listed in `DATA/gold_standard/posting_keys.parquet` is
@@ -195,7 +196,8 @@ section 2 changes; no posting dated inside the window had been collected):
 
 **Registered 2026-12-17** with the researcher's approval ("yes to all three"), before any posting
 dated inside the held-back window was collected. It adds a second reading to the one opening of
-section 2 and changes no value of that section. Agreed with the promotors: not yet.
+section 2 and changes no value of that section. Agreed with the promotors: yes, verbally, as the
+researcher reported on 2026-12-17.
 
 **Why.** The framework gives each tool and competency a trend, and the trend counts in the
 persistence weight (0.25, a starting value). The opening of section 2 asks whether the same list
@@ -253,5 +255,5 @@ changed nothing in it: experiment log, EXP-084.
 | | |
 |---|---|
 | Window accepted by the researcher | 2026-12-03 (evening) |
-| Agreed with the promotors | not yet |
+| Agreed with the promotors | yes, verbally; reported by the researcher on 2026-12-17 (the registration and both notes of that day) |
 | Enforcement code built | not yet (section 8); due before the January 2027 collection round |
