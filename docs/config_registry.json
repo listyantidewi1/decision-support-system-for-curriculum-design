@@ -1489,6 +1489,14 @@
  },
  {
   "area": "Competency layers",
+  "name": "demand and coverage map: version, distance called 'dekat garis'",
+  "value": "[\"quadrant-view-v1\", 0.03]",
+  "status": "starting value",
+  "where": "dashboard_v3/quadrant_view.py",
+  "note": "a draft page for the operator (2026-12-18); the vertical line is the coverage audit's own `partial_at`, the horizontal line the median of what is drawn"
+ },
+ {
+  "area": "Competency layers",
   "name": "end-to-end models (extraction / statements)",
   "value": "[\"qwen/qwen3.8-flash\", \"openai/gpt-5.4-mini\"]",
   "status": "starting value",

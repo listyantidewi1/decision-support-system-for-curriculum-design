@@ -878,7 +878,7 @@ def test_admin_shows_the_ranking_ablation_read_only():
 
 def test_dashboards_cannot_collect_pay_or_touch_the_gold_standard():
     for name in ("public.py", "admin.py", "common.py", "reference_view.py", "classes_view.py",
-                 "explorer_view.py", "outside_view.py",
+                 "explorer_view.py", "outside_view.py", "quadrant_view.py",
                  "explanations.py"):
         src = (PROJECT_ROOT / "dashboard_v3" / name).read_text(encoding="utf-8")
         for banned in ("capped_caller", "run_llm", "call_model", "gold_standard", "legacy",

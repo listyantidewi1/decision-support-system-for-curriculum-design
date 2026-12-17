@@ -814,6 +814,11 @@ def collect() -> list[dict]:
         "competency/outside.py", "where every hard-skill unit and posting of a finished run "
         "ended up and why; side files beside the run that nothing in the chain reads "
         "(EXP-076, the researcher's request of 2026-12-13)")
+    from dashboard_v3 import quadrant_view as _quad
+    add(area, "demand and coverage map: version, distance called 'dekat garis'",
+        [_quad.QUADRANT_VERSION, _quad.NEAR], STARTING, "dashboard_v3/quadrant_view.py",
+        "a draft page for the operator (2026-12-18); the vertical line is the coverage audit's "
+        "own `partial_at`, the horizontal line the median of what is drawn")
     add(area, "end-to-end models (extraction / statements)",
         [endtoend.EXTRACTION_MODEL, endtoend.STATEMENT_MODEL], STARTING, "competency/endtoend.py",
         "rehearsal choices, not registered")

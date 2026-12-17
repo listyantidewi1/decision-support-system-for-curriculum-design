@@ -188,6 +188,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_stability_gate` | 8 | `.venv-ml` |
 | `test_work_rules` | 9 | `.venv-ml` |
 | `test_outside` | 11 | `.venv-ml` |
+| `test_quadrant_view` | 7 | `.venv-ml` |
 | `test_grouping_split_merge` | 37 | `.venv-ml` |
 | `test_config_registry` | 6 | `.venv-ml` |
 | `test_dashboard_v3` | 24 | `.venv-ml` |
@@ -664,6 +665,13 @@ trace repeats the extraction, so not while a chain run is going). The extractor 
 and Indonesian only: postings in other languages (931 of 18,667) almost never reach the list,
 which is a question about the pool, not a fault of the grouping; she decided on 2026-12-13
 that they stay in the pool for now, so say the limitation wherever the pool is described.
+
+**"Peta permintaan dan cakupan" is a draft page of the admin dashboard only**
+(`dashboard_v3/quadrant_view.py`, `quadrant-view-v1`, 2026-12-18, at her word): demand against the
+similarity to the nearest CP element. A box is a position with a question for the reviewer, never
+one of the five recommendations; the page prints no count per box, because the coverage is unscored.
+It needs a current `coverage_spektrum_cp.json` in the run. Do not put it on the public page before
+she has checked the CP reference. It is committed with its `admin.py` hook, in a clean worktree.
 
 **A participation verb before a named activity is read on the activity's level,
 but the grouping keys the phrase on its object AS WRITTEN** (`deterministic-v2.4`,
