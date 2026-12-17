@@ -16,6 +16,8 @@ only shows that the code runs.
 | E0 | Rules and dictionary | `e0_rules.py`, `lexicons/v1/` | works |
 | E1 | Multilingual encoder + BIO | `encoder.py` | training loop works; real training needs a GPU and the gold |
 | E2 | E1 after domain-adaptive pretraining | `dapt.py`, then `encoder.py` | same |
+| E1+kNN | E1 with a memory of the train tokens | `neighbours.py` | built, tested on invented sentences; settings to be chosen on dev |
+| E1+warmup | E1 after a first training step on NERSkill.Id, whose labels are then thrown away | `warmup.py`, then `encoder.py` | same |
 | E3 | GLiNER open-type extraction | `gliner_adapter.py` | works without training on the real model (run 19 November); fine-tuning needs the gold |
 | E4 | Prompted LLM, JSON schema, no retrieval | `llm.py` | works; can be scored from runs already paid for |
 | E5 | LLM + retrieval + deterministic verifier | `llm.py` | works with a fake model; needs gold train sentences to retrieve from |

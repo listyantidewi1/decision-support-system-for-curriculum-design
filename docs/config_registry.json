@@ -449,6 +449,22 @@
  },
  {
   "area": "Extraction and typing",
+  "name": "E1 with neighbours: k, weight, temperature",
+  "value": "[16, 0.3, 0.1]",
+  "status": "starting value",
+  "where": "fivetag/neighbours.py",
+  "note": "neighbours-v1; to be chosen on dev"
+ },
+ {
+  "area": "Extraction and typing",
+  "name": "warm-up data: shared words that leave a unit out",
+  "value": "8",
+  "status": "starting value",
+  "where": "fivetag/warmup.py",
+  "note": "warmup-v1; NERSkill.Id version 2, Tentua, Suprapto & Afiahayati (2024), DOI 10.17632/5s8r9ndfvc.2, CC BY 4.0"
+ },
+ {
+  "area": "Extraction and typing",
   "name": "E3 GLiNER model / threshold / labels",
   "value": "[\"urchade/gliner_multi-v2.1\", 0.5, \"gliner-labels-v1\"]",
   "status": "starting value",

@@ -7081,6 +7081,48 @@ Asked one by one with real examples; her answers:
 - **What it changed:** nothing in the rule, which was written before this was run. The trend weight
   (0.25) stays a starting value. The public profile's trend labels deserve a caution until July 2027.
 
+## EXP-085 — What is inside NERSkill.Id, and does it overlap with our sentences? (2026-12-17)
+
+- **Status:** DEVELOPMENT (a reading of an external dataset; no model was trained).
+- **Data:** NERSkill.Id version 2 (Tentua et al. 2024, DOI 10.17632/5s8r9ndfvc.2, CC BY 4.0), downloaded by
+  the researcher; SHA-256 equals the publisher's (`5506d596a885e93d...`). Compared with the 506,146
+  distinct sentences of `sentence_pool.parquet`, `pilot_100` and `practice_10`.
+- **Script:** `DATA/fivetag/external/nerskill_id/check_nerskill.py` (local). Free.
+
+| Measure | Value |
+|---|---|
+| Units (called sentences; by their content, whole postings) | 4,301, of which 4,139 distinct texts; 418,868 words; median 84 words |
+| Language (rough, by function words) | 4,138 Indonesian, 48 mixed, 37 English, 78 not told |
+| Mentions | hard skill 17,009; technology 17,300; soft skill 10,891 |
+| Mentions whose text carries another label than its usual one | 662 of 45,200 (1.5%); "sql" 251 hard skill, 52 technology |
+| Frequent words often left without a label | "tim" 41%, "team" 33%, "komunikasi" 16%; "php" 3%, "mysql" 0% |
+| Inside-tags without a beginning | 308 |
+| Same text as one of our sentences | 0 |
+| Eight words in a row shared | 282 of our pool sentences, 417 of its units; none with the pilot or practice sentences |
+
+- **Reading:** the technology label is close to our TECH_TOOL and is applied evenly. The hard-skill label
+  is not our SKILL_HARD: its most frequent mentions are nouns ("pemrograman", "software", "jaringan",
+  "database"), which our guideline calls knowledge, where ours is a verb with its object. The soft-skill
+  label holds bare words such as "tim" and "individu".
+- **What follows (plan, section 5, item v):** its labels are not translated into our five tags. The
+  encoder first learns its three labels on a layer of their own, that layer is thrown away, and training
+  on our own data starts from the encoder. Units that share eight words in a row with a dev or test
+  sentence are removed first.
+- **Limits:** the language count and the overlap are mechanical; nobody read the labels one by one. The
+  article reports no agreement between annotators.
+
+## EXP-086 — December round: Jobstreet refused again (2026-12-17, morning)
+
+- **Status:** ENGINEERING. No money spent.
+- **What was run:** `python -m acquisition.monthly run --go`, once, at 09:37 local time, for the only session
+  that was due: Jobstreet s1 (`batch-202612-jobstreet-id-s1`, 25 queries).
+- **Result:** the one probe request was answered with HTTP 403. The session was skipped, as built: 0
+  batches written, 0 postings fetched, 0 kept. It is the second refusal of this round (the first is in
+  EXP-065, the night before). Nothing was done to get round it.
+- **Ladder:** not recomputed, because nothing was collected. The latest stays `20261216T190601Z`:
+  N_eligible 90,259, Indonesia 6,395, ASEAN 16,268, OECD 67,596.
+- **Still open in the round:** Jobstreet s1 to s3 (60 queries); Indeed OECD is due from 2026-12-28.
+
 ## Spending on paid model calls
 
 | Entries | Charged |

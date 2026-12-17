@@ -48,7 +48,7 @@ N_TAGS = len(TAG_CODES)
 @dataclass
 class EncoderConfig:
     model_name: str = "xlm-roberta-base"
-    condition: str = "E1"                 # E1 | E2
+    condition: str = "E1"                 # E1 | E2 | E1+warmup (fivetag.warmup)
     max_length: int = 128
     # 20, not fewer: on the SkillSpan rehearsal (2026-11-19, XLM-R base, 4,800
     # sentences) dev strict-F1 was 0.546 after 6 epochs and 0.582 at epoch 16,
@@ -332,7 +332,7 @@ def main() -> None:
     tp.add_argument("--dev", required=True)
     tp.add_argument("--out", required=True)
     tp.add_argument("--model", default=EncoderConfig.model_name)
-    tp.add_argument("--condition", choices=["E1", "E2"], default="E1")
+    tp.add_argument("--condition", choices=["E1", "E2", "E1+warmup"], default="E1")
     tp.add_argument("--epochs", type=int, default=EncoderConfig.epochs)
     tp.add_argument("--patience", type=int, default=EncoderConfig.patience)
     tp.add_argument("--batch-size", type=int, default=EncoderConfig.batch_size)

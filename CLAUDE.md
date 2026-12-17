@@ -174,6 +174,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_after_annotation` | 20 | `.venv-ml` |
 | `test_gold_to_models` | 10 | `.venv-ml` |
 | `test_fivetag` | 93 | `.venv-ml` |
+| `test_fivetag_additions` | 10 | `.venv-ml` |
 | `test_batch` | 14 | `.venv-ml` |
 | `test_rules_v1_1` | 8 | `.venv-ml` |
 | `test_statement_rating` | 15 | `.venv-ml` |

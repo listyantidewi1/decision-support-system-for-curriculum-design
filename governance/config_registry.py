@@ -209,6 +209,12 @@ def collect() -> list[dict]:
     e = {f.name: f.default for f in dataclasses.fields(EncoderConfig)}
     add(area, "E1/E2 encoder defaults", e, STARTING, "fivetag/encoder.py",
         "20 epochs after EXP-015; the epoch count for the real gold is chosen on dev")
+    from fivetag import neighbours as _nb, warmup as _wu
+    add(area, "E1 with neighbours: k, weight, temperature",
+        [_nb.NeighbourConfig().k, _nb.NeighbourConfig().weight, _nb.NeighbourConfig().temperature],
+        STARTING, "fivetag/neighbours.py", f"{_nb.NEIGHBOURS_VERSION}; to be chosen on dev")
+    add(area, "warm-up data: shared words that leave a unit out", _wu.SHARED_WORDS,
+        STARTING, "fivetag/warmup.py", f"{_wu.WARMUP_VERSION}; {_wu.SOURCE}")
     add(area, "E3 GLiNER model / threshold / labels",
         [gliner_adapter.DEFAULT_MODEL, 0.5, gliner_adapter.LABELS_VERSION], STARTING,
         "fivetag/gliner_adapter.py")

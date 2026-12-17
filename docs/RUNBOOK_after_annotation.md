@@ -92,7 +92,10 @@ your annotators will meet them too:
 - your ruling that nouns governed by one verb are KNOWLEDGE, while activity
   nouns such as "unit testing" stay SKILL_HARD;
 - whether a slash separates list items ("Angular/React.js");
-- guideline example 2.3, whose span is not one continuous piece of text.
+- guideline example 2.3, whose span is not one continuous piece of text ("Develop
+  applications" around "Python"). The researcher decided on 2026-12-17 to change nothing
+  while the pilot runs. Proposal for the session: the whole phrase is SKILL_HARD, with
+  "Python" inside it as TOOL_TECHNOLOGY, as rule 6.9 allows.
 
 Whatever you decide, write it into the guideline and give it a new version
 number before the main round.
