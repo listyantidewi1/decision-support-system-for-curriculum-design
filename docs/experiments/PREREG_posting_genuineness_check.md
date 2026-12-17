@@ -133,3 +133,18 @@ eligible postings. Drawn: 80 random (40 / 20 / 20), of which 4 carry a sign; 20 
 for all 100. Sheet: `DATA/corpus_checks/genuineness_v1/LEMBAR_PERIKSA_keaslian_v1.xlsx`
 (100 rows); key: `sample.json` beside it. The sample file of this draw names the profile
 but not the sign version (recorded here); later draws record it. Not yet read.
+
+**2026-12-18, the sheet was answered and scored once (EXP-087).** 99 postings "asli", 1 "tidak
+dapat dinilai"; none "meragukan" or "tidak asli". Random part, 95% Wilson: Indonesia 39 of 39
+(91.0% to 100%), ASEAN 20 of 20 (83.9% to 100%), OECD 20 of 20 (83.9% to 100%), together 79 of
+79 (95.4% to 100%; weighted 100%). Signs, judged "meragukan" or "tidak asli": no employer 0 of
+7, personal e-mail 0 of 5, chat application 0 of 6, fee 0 of 6; unflagged random postings 0 of
+75. Employer found: 99 of 99 checked.
+How it was read, to be stated with the numbers: (a) the reader opened the posting's page and
+read the description, which matched the sheet; most advertisements had expired, with the
+description still shown; (b) "employer found: ya" means that the page leads to a company page,
+which is weaker than section 5 (the employer's own site or a professional profile); (c) by the
+session's timestamps the reading took under one hour, against about four hours planned;
+(d) the one "tidak dapat dinilai" was given because the advertisement was removed, although the
+sheet holds its text. No answer was changed after the scoring. In this sample the signs found
+no doubtful posting; with 5 to 7 postings per sign this does not show that they never do.

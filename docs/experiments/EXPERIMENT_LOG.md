@@ -7123,6 +7123,40 @@ Asked one by one with real examples; her answers:
   N_eligible 90,259, Indonesia 6,395, ASEAN 16,268, OECD 67,596.
 - **Still open in the round:** Jobstreet s1 to s3 (60 queries); Indeed OECD is due from 2026-12-28.
 
+## EXP-087 (2026-12-18): the manual genuineness check, first scoring of the researcher's answers
+
+- **Status:** registered check (`PREREG_posting_genuineness_check.md`, `genuineness-check-v1`). SCORED; may be
+  quoted with its limits since the researcher answered both open points the same day. No money spent.
+- **Question:** what share of the eligible postings is a genuine vacancy, and how often is a posting with a
+  warning sign in fact doubtful?
+- **Data:** the 100 postings drawn on 2026-12-10 (80 random, 20 with a sign); one reader, the researcher.
+  All 100 rows answered: 99 "asli", 1 "tidak dapat dinilai" (note: the advertisement was removed by its owner).
+- **What was run:** `python -m governance.genuineness_check score`.
+- **Numbers (random part, 95% Wilson):** genuine in Indonesia 39 of 39 (91.0% to 100%), ASEAN 20 of 20 (83.9% to
+  100%), OECD 20 of 20 (83.9% to 100%); together 79 of 79 (95.4% to 100%). Judged doubtful or not genuine among
+  postings with a sign: no employer 0 of 7, personal e-mail 0 of 5, chat application 0 of 6, fee 0 of 6; among the
+  unflagged random postings 0 of 75. Employer found: "ya" on 99 of 99 checked.
+- **Open points:** (1) six of the 99 rows marked "employer found: ya" have no company name in the sheet, so what was
+  looked up there is not clear; (2) the session's timestamps put the reading at under one hour, against about
+  four hours planned in the registration, with an employer search recorded for 99 postings. Also: the one "tidak
+  dapat dinilai" was given because the link was gone, although the sheet holds that posting's text (the rubric
+  keeps this answer for missing text or an unreadable language).
+- **Answer to point 1 (the researcher, 2026-12-18):** "the page has a link to the companies". The reader opened the
+  posting's page and found the employer through the company link there, also for the six rows without a name in
+  the sheet. So "ya" means "the posting's page leads to a company page", which is weaker than the registered
+  wording (the employer's own site or a professional profile); report it in those words. It also suggests that
+  the sign "no employer named" can come from a name our collection did not capture, not from the advertisement;
+  in our records the name is empty
+  for these six, so the gap is in what was collected; the live pages were not read by the code.
+  Eligible postings without a name in the corpus profile: Indeed 1,174 of 81,755, Jobstreet 343 of 1,903, Google 1 of 61.
+- **Answer to point 2 (the researcher, 2026-12-18):** "i read the descriptions, it match whetever it says in the page.
+  Although most of them are expired but the description is still there". The answers stand; none was changed.
+- **Limits:** one reader, no agreement figure; every answer but one is the same, so the check cannot separate
+  postings with a sign from postings without one. The answers as first given are kept in an untouched copy;
+  any later change is reported beside them, as made after this scoring.
+- **Files (local):** `DATA/corpus_checks/genuineness_v1/`: the sheet, its copy `..._answers_2026-12-18.xlsx`
+  (SHA-256 starting `4f64ef67d73b44f6`), `sample.json`, `results.json`.
+
 ## Spending on paid model calls
 
 | Entries | Charged |
