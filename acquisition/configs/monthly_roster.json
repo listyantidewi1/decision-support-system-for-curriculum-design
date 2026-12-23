@@ -1,6 +1,6 @@
 {
   "roster_version": "monthly-roster-v1",
-  "note": "Which sources the monthly collection covers, how often, and which earlier batch config supplies the search terms. Schedule and limits follow docs/corpus/ACQUISITION_CADENCE.md sections 2-3. Edit this file to change the routine; set enabled=false to pause a source. A NEW source does not belong here until it has a Kn decision in docs/corpus/SOURCE_AUDIT.md.",
+  "note": "Which sources the monthly collection covers, how often, and which earlier batch config supplies the search terms. Schedule and limits follow docs/corpus/ACQUISITION_CADENCE.md sections 2-3. Edit this file to change the routine; set enabled=false to pause a source for good, or paused_until (a date and time, with paused_reason) to hold its open sessions back until then. A NEW source does not belong here until it has a Kn decision in docs/corpus/SOURCE_AUDIT.md.",
   "limits": {
     "detail_fetch_max_queries_per_session": 25,
     "detail_fetch_cooldown_hours": 24,
@@ -28,6 +28,8 @@
     {"key": "jobstreet-id", "site": "jobstreet", "stratum": "indonesia", "cadence_days": 28,
      "detail_fetch": true, "needs_probe": true, "results_wanted": 200, "sleep_seconds": 4,
      "enabled": true,
+     "paused_until": "2027-01-01T07:00:00+07:00",
+     "paused_reason": "The researcher closed the December 2026 round without Jobstreet on 2026-12-23: it answered the probe with HTTP 403 four times on three days (EXP-065, EXP-086, EXP-089, EXP-090). It is tried again in the January 2027 round.",
      "templates": [{"config": "batch-002e-jobstreet-id-full.json", "stratum": "indonesia"},
                    {"config": "batch-002t-jobstreet-id-remaining.json", "stratum": "indonesia"}]},
     {"key": "indeed-asean", "site": "indeed", "stratum": "asean", "cadence_days": 56,

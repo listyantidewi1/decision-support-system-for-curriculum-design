@@ -7178,6 +7178,46 @@ Asked one by one with real examples; her answers:
 - **Cost:** $0.5093 (213,458 tokens in, 8,236 out, batch price), computed from the tokens reported and the list price.
 - **Files (local):** `DATA/corpus_checks/genuineness_v1/model_reader/` (`read_blind.py`, `answers.json`).
 
+## EXP-089 — December round: Jobstreet refused a third time (2026-12-18)
+
+- **Status:** ENGINEERING. No money spent.
+- **What was run:** `python -m acquisition.monthly run --go`, once, at 12:18 local time, for the only session
+  that was due: Jobstreet s1 (`batch-202612-jobstreet-id-s1`, 25 queries). The daily check did not run at
+  its usual hour because the session was not awake; this was the one try of the day.
+- **Result:** the one probe request was answered with HTTP 403. The session was skipped, as built: 0
+  batches written, 0 postings fetched, 0 kept. It is the third refusal of this round (EXP-065, EXP-086).
+  Nothing was done to get round it.
+- **Ladder:** not recomputed, because nothing was collected. The latest stays `20261216T190601Z`:
+  N_eligible 90,259, Indonesia 6,395, ASEAN 16,268, OECD 67,596.
+- **Still open in the round:** Jobstreet s1 to s3 (60 queries); Indeed OECD is due from 2026-12-28.
+- **Limit:** three refusals on two days do not say whether the source has closed to this kind of
+  request for good. If it stays closed, the December round has no Jobstreet postings (1,903 eligible
+  postings in the corpus profile came from it so far); whether to keep trying is the researcher's call.
+- **Files:** `D:\Projects\_skill-extraction-ops\acquisition\batch-202612-jobstreet-id-s1.log`.
+
+## EXP-090 — December round: Jobstreet refused a fourth time (2026-12-23)
+
+- **Status:** ENGINEERING. No money spent.
+- **What was run:** `python -m acquisition.monthly run --go`, once, at 11:27 local time, for the only session
+  that was due: Jobstreet s1 (`batch-202612-jobstreet-id-s1`, 25 queries). No try was made from 19 to 22
+  December: the session that holds the daily check was not awake on those days.
+- **Result:** the one probe request was answered with HTTP 403. The session was skipped, as built: 0
+  batches written, 0 postings fetched, 0 kept. It is the fourth refusal of this round on three days
+  (EXP-065, EXP-086, EXP-089). Nothing was done to get round it.
+- **Ladder:** not recomputed, because nothing was collected. The latest stays `20261216T190601Z`:
+  N_eligible 90,259, Indonesia 6,395, ASEAN 16,268, OECD 67,596.
+- **Still open in the round:** Jobstreet s1 to s3 (60 queries); Indeed OECD is due from 2026-12-28.
+- **Limit:** four refusals over six days make it likely that the source now refuses this kind of
+  request as a rule, but they do not prove it. Whether to keep trying, or to close the December round
+  without Jobstreet, is the researcher's decision.
+- **Decision, the same day (her words: "close the december round without it"):** the December round is
+  closed without Jobstreet. `acquisition/configs/monthly_roster.json` holds the source back with
+  `paused_until` 2027-01-01 07:00 local time and the reason; `acquisition.monthly` shows its three
+  sessions as "paused by decision" and fetches nothing for them (new field, two tests; 13 of 13 pass).
+  From that moment the source is planned again as before, as part of the January 2027 round. The
+  December round therefore has no Jobstreet postings; say so wherever the round is described.
+- **Files:** `D:\Projects\_skill-extraction-ops\acquisition\batch-202612-jobstreet-id-s1.log`.
+
 ## Spending on paid model calls
 
 | Entries | Charged |

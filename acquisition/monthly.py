@@ -61,6 +61,13 @@ def load_roster(path: Path = ROSTER_PATH) -> dict:
         for field in ("site", "stratum", "cadence_days", "templates"):
             if field not in s:
                 raise RosterError(f"{s['key']}: missing {field}")
+        if s.get("paused_until"):
+            try:
+                _parse_utc(s["paused_until"])
+            except ValueError as exc:
+                raise RosterError(f"{s['key']}: paused_until is not a date and time") from exc
+            if not str(s.get("paused_reason", "")).strip():
+                raise RosterError(f"{s['key']}: paused_until needs a paused_reason")
     return roster
 
 
@@ -147,7 +154,11 @@ def n_queries(strata: list[dict]) -> int:
 def build_plan(roster: dict, history: list[dict], now: datetime, month: str | None = None,
                config_dir: Path = CONFIG_DIR, store_root: Path = DEFAULT_ROOT) -> list[dict]:
     """One entry per session of every enabled source, with its state:
-    done | ready | cooling_down | not_due."""
+    done | ready | cooling_down | not_due | paused.
+
+    `paused_until` in a source's roster entry holds its open sessions back until that
+    moment (a person's decision, with `paused_reason`); afterwards the source is planned
+    as if the field were not there. A pause never collects more: it only withholds."""
     month = month or now.strftime("%Y%m")
     limits = roster["limits"]
     cooldown = timedelta(hours=float(limits["detail_fetch_cooldown_hours"]))
@@ -169,10 +180,14 @@ def build_plan(roster: dict, history: list[dict], now: datetime, month: str | No
         if prev is not None:
             hours_old = max(hours_old, int((now - prev).total_seconds() / 3600) + 48)
         hours_old = min(hours_old, int(limits["max_hours_old"]))
+        paused_until = _parse_utc(src["paused_until"]) if src.get("paused_until") else None
+        paused = paused_until is not None and now < paused_until
         for i, (batch_id, session, is_done) in enumerate(zip(ids, sessions, done)):
             state, until = "ready", None
             if is_done:
                 state = "done"
+            elif paused:
+                state, until = "paused", paused_until
             elif not cycle_open:
                 state = "not_due"
                 until = prev + timedelta(days=src["cadence_days"])
@@ -215,7 +230,7 @@ def write_config(entry: dict, monthly_dir: Path = MONTHLY_DIR) -> Path:
 
 def format_plan(plan: list[dict], now: datetime) -> str:
     words = {"done": "done", "ready": "READY", "cooling_down": "waiting (24 h rest)",
-             "not_due": "not due yet"}
+             "not_due": "not due yet", "paused": "paused by decision"}
     lines = [f"{'source':<14}{'session':>8}{'queries':>9}  {'last collected':<16}{'state'}"]
     for e in plan:
         last = e["last_run"].strftime("%Y-%m-%d") if e["last_run"] else "never"

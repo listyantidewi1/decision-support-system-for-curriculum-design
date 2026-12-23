@@ -128,6 +128,41 @@ def test_hours_old_is_capped_and_a_disabled_source_is_left_out():
     assert plan[0]["config"]["defaults"]["hours_old"] == LIMITS["max_hours_old"]
 
 
+def test_a_paused_source_is_held_back_until_its_date_and_then_planned_as_before():
+    cfg_dir, store, roster = _env()
+    src = roster["sources"][0]
+    src["paused_until"] = (NOW + timedelta(days=5)).isoformat()
+    src["paused_reason"] = "refused four times; round closed without it"
+    plan = _plan(cfg_dir, store, roster)
+    mine = [e for e in plan if e["source"] == src["key"]]
+    assert mine and all(e["state"] == "paused" and e["until"] == NOW + timedelta(days=5)
+                        for e in mine)
+    calls = []
+    result = M.execute(plan, go=True, only=src["key"], runner=lambda cmd, log: calls.append(cmd) or 0,
+                       monthly_dir=cfg_dir / "monthly", store_root=store, out=lambda *_: None)
+    assert calls == [] and result["ran"] == []                # nothing is fetched while paused
+    assert "paused by decision until" in M.format_plan(plan, NOW)
+    later = _plan(cfg_dir, store, roster, NOW + timedelta(days=6))
+    del src["paused_until"], src["paused_reason"]
+    assert ([(e["source"], e["state"]) for e in later]
+            == [(e["source"], e["state"]) for e in _plan(cfg_dir, store, roster, NOW + timedelta(days=6))])
+
+
+def test_a_pause_without_a_reason_or_with_a_bad_date_is_refused():
+    for extra in ({"paused_until": "2027-01-01T00:00:00+00:00"},
+                  {"paused_until": "next month", "paused_reason": "x"}):
+        root = Path(tempfile.mkdtemp(prefix="monthly_"))
+        path = root / "roster.json"
+        path.write_text(json.dumps({"limits": LIMITS, "sources": [
+            {"key": "a", "site": "x", "stratum": "indonesia", "cadence_days": 28,
+             "templates": [], **extra}]}), encoding="utf-8")
+        try:
+            M.load_roster(path)
+        except M.RosterError:
+            continue
+        raise AssertionError(extra)
+
+
 def test_preview_makes_no_real_run_and_writes_the_config_once():
     cfg_dir, store, roster = _env()
     plan = _plan(cfg_dir, store, roster)

@@ -208,7 +208,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_reference_spektrum` | 11 | `.venv-ml` |
 | `test_reference_coverage` | 16 | `.venv-ml` |
 | `test_legacy_boundary` | 6 | `.venv-ml` |
-| `test_acquisition_monthly` | 11 | `.venv-ml` |
+| `test_acquisition_monthly` | 13 | `.venv-ml` |
 | `test_public_repo_hygiene` | 2 | `.venv-ml` |
 | `test_operating_model` | 32 | `.venv-ml` |
 | `test_decisions` | 20 | `.venv-ml` |
@@ -832,7 +832,10 @@ is a preview and touches no network. It adds a schedule on top of
 `acquisition.run_batch` and no fetching code of its own (a test checks this). Do
 not run it with `--go` as a side effect of something else, and do not raise the
 limits in `configs/monthly_roster.json` (25 queries per session and 24 h rest
-for detail-fetch platforms): they are the standing constraints of §6.
+for detail-fetch platforms): they are the standing constraints of §6. A source can be held
+back until a date with `paused_until` and `paused_reason` in the roster (2026-12-23: she closed
+the December round without Jobstreet after four HTTP 403 answers; it comes back by itself on
+2027-01-01). A pause is her decision: never remove one early to "catch up".
 
 **Bare-`python` root launchers are not the pattern; `run.ps1` is.** The last one,
 `plot_aggregated.bat`, was moved to `legacy/` on 2026-11-19 with its two
