@@ -339,6 +339,11 @@ would then have replaced the pilot sentences while the experts' annotations
 still referred to the old ones. Since 2026-11-19 it refuses to overwrite a
 sample whose sentences differ unless the split is named with `--redraw`. Never
 redraw a sample that people have annotated.
+And the pool itself is NOT rebuilt before `main_1200` is drawn (`PREREG_gold_enlargement_order.md`
+section 6, `split_spec_v1.md` Part 2 item 1): the file on disk is the pool of 2026-11-16 the pilot
+was drawn from (fingerprint `9061b3b07b7d971c`), and the competency chain reads the same file. So
+"the next full run on the pool rebuilt after the December round" waits for the main draw (her
+decision of 2026-12-31; EXP-092). Never run `gold_standard.build_pool` before that draw.
 
 **Postings dated 2027-01-01 to 2027-06-30 are held back, and only the new chain
 knows it.** `governance/holdback.py` (`holdback-v1`, `PREREG_temporal_holdback.md`)

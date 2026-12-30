@@ -7218,6 +7218,46 @@ Asked one by one with real examples; her answers:
   December round therefore has no Jobstreet postings; say so wherever the round is described.
 - **Files:** `D:\Projects\_skill-extraction-ops\acquisition\batch-202612-jobstreet-id-s1.log`.
 
+## EXP-092 — December round: Indeed OECD collected, the round is complete (2026-12-30)
+
+- **Status:** ENGINEERING. No money spent.
+- **What was run:** `python -m acquisition.monthly run --go`, once, started about 20:20 local time, for
+  the only session that was due: Indeed OECD (`batch-202612-indeed-oecd`, 253 queries; due since
+  2026-12-28, not tried on 28 and 29 December because the session that holds the daily check was not
+  awake).
+- **Result:** 253 of 253 queries answered, 0 failed, nothing stopped early. 28,468 raw rows, 19,810
+  unique records. By country: US 4,204, CA 3,084, GB 2,925, DE 2,639, ES 2,406, FR 2,304, NL 1,967,
+  AU 1,774, IT 1,626, MX 1,486, IE 1,412, NZ 1,235, JP 883, KR 523.
+- **Ladder** (`governance_ladder_20261230T142248Z.json`, governance 1.2.0): N_raw 339,880;
+  N_valid_metadata 316,274; N_unique 190,392; N_domain 105,950; **N_eligible 102,371** (101,745
+  without the conditional platforms). By group: Indonesia 6,395, ASEAN 16,268, OECD 79,708. Against
+  the ladder of 2026-12-16 (N_eligible 90,259; OECD 67,596): 12,112 more eligible postings, all OECD.
+- **The December round is complete:** every session of the roster is collected except Jobstreet,
+  which she closed the round without (EXP-090; paused until 2027-01-01). The round therefore has no
+  Jobstreet postings.
+- **Corpus profile rebuilt the same night, at her word ("yeah, rebuild the corpus profile now"):**
+  `python -m governance.corpus_profile build` (`corpus-profile-v2`, 464 s), on ladder
+  `20261230T142248Z`. 254,092 postings (it was 227,924 on 2026-12-09); outcomes: lolos 102,371, bukan
+  domain RPL 84,426, duplikat persis 28,536, metadata atau periode 22,876, duplikat mirip 12,288,
+  bahasa di luar aturan 3,579, bukan lowongan 16. No posting of the held-back window yet (0 texts
+  withheld). Warning signs (`warning-signs-v1.2`, flags only) on 1,683 of the 102,371 eligible: no
+  employer 1,542, personal e-mail 73, chat application 57, payment request 14.
+- **The sentence pool was NOT rebuilt, and must not be yet.** The pool on disk is the one the pilot
+  was drawn from (built 2026-11-16; fingerprint `9061b3b07b7d971c`, checked before and after the
+  profile build, which only reads it). `PREREG_gold_enlargement_order.md` section 6 and
+  `split_spec_v1.md` Part 2 item 1 keep it as it is until `main_1200` is drawn. The competency chain
+  reads the same file, so "the next full run on the pool rebuilt after the December round" cannot be
+  done by rebuilding that file: either the run waits for the main draw, or the chain gets a pool file
+  of its own. The developer had first proposed the rebuild and withdrew it after checking the
+  registrations. No chain run was started.
+- **Her decision, 2026-12-31 ("yeah wait for the main sample draw"):** the next full run waits until
+  `main_1200` is drawn; the pool is rebuilt after that draw and no separate pool file is built for the
+  chain. Until then run v19 with draft 14 stays what the dashboards show.
+- **Limit:** engineering counts of the postings collected so far, not findings; the corpus is not
+  declared valid.
+- **Files:** `D:\Projects\_skill-extraction-ops\acquisition\batch-202612-indeed-oecd.log`;
+  `results/corpus_audits/governance_ladder_20261230T142248Z.json` (local).
+
 ## Spending on paid model calls
 
 | Entries | Charged |
