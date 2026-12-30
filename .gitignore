@@ -240,6 +240,8 @@ results/validation_packages/
 # The researcher's personal to-do list. Local only: it holds plans, budget and
 # open decisions that do not belong in a public repository.
 /TODO.md
+# The running hand-over note between AI assistants (AGENTS.md section 8): names what is held back.
+/docs/NOW.md
 
 # Machine-specific utility
 relocate-claude-to-D.ps1

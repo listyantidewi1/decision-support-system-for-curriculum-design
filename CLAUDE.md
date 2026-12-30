@@ -1,5 +1,12 @@
 # CLAUDE.md — read this before changing anything
 
+> **Several assistants take turns here** (Claude Code, Codex, Antigravity). `AGENTS.md` is
+> the short set of rules all of them follow, and `docs/NOW.md` (local) is the running note
+> that lets the next one continue. Claude too: read `docs/NOW.md` first, write the task into
+> it when you start and after every step (a usage limit gives no warning), and run
+> `scripts\where_are_we.py` when the note may be behind. A new rule goes in the files, not
+> only in Claude's own memory: the others cannot read that.
+>
 > **Picking this work up?** After this file, read `docs/HANDOFF.md` (where every
 > part stands, what is decided, what was in progress) and
 > `docs/experiments/EXPERIMENT_LOG.md` (every run, with its numbers).
@@ -223,6 +230,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_genuineness_check` | 7 | `.venv-ml` |
 | `test_dashboard_explanations` | 10 | `.venv-ml` |
 | `test_source_exclusions` | 10 | `.venv-ml` |
+| `test_agent_handoff` | 8 | `.venv-ml` |
 | `test_annotation_server` | 23 | **`.venv`** |
 
 **Five suites silently do not run at all** — they are pytest-style with no
@@ -596,7 +604,8 @@ Consequences: never read a difference between two runs below the top of the list
 effect of the setting that was changed, unless a stability check says how much the list
 moves by itself; and no statements were written for v20 and no draft 15 built, so the
 dashboards still show draft 14 from v19 (dictionary v2): she decided on 2026-12-12 to wait
-for the run on the pool rebuilt after the December round. Do not pay for statements of v20.
+for the next full run, on a pool that is rebuilt only AFTER `main_1200` is drawn
+(`gold_standard.sample` paragraph above). Do not pay for statements of v20.
 
 **How much the list moves by itself is measured, and the difference between v19 and v20 is
 inside it** (`competency/stability.py`, `stability-v1`, EXP-072, 2026-12-12, at her word). The

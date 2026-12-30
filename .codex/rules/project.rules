@@ -1,0 +1,6 @@
+# Codex asks before these, also where the user's own rules allow them: the strictest rule wins.
+# Loaded only when the project is trusted in Codex. Why: AGENTS.md sections 4 to 6.
+prefix_rule(pattern=["git", "push"], decision="prompt", justification="Only when the researcher said yes in this conversation; it restarts the annotators' page.")
+prefix_rule(pattern=["git", "commit"], decision="prompt", justification="Only when the researcher said yes to this change.")
+prefix_rule(pattern=["git", "add"], decision="prompt", justification="Several changed files must never be staged (AGENTS.md section 6).")
+prefix_rule(pattern=["git", ["reset", "restore", "checkout", "stash", "clean", "rebase", "merge", "pull"]], decision="prompt", justification="Can destroy unpublished work that exists nowhere else (AGENTS.md section 6).")

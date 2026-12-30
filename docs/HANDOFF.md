@@ -1,12 +1,13 @@
 # Handover — where the project stands and how to continue
 
 Written for whoever picks this work up next: a person, or an AI assistant with
-no memory of the earlier sessions. Read this, then `CLAUDE.md` (the rules and
+no memory of the earlier sessions. An assistant starts with `AGENTS.md` and `docs/NOW.md`
+(the running note of what is being done today; local). Then read this, then `CLAUDE.md` (the rules and
 traps of the repository), then `TODO.md` if it is present (the researcher's own
 task list; it is local and not in git). For auditors: `docs/AUDIT_TRAIL.md` (what was done, who
 decided it, and what of the independent audit was fixed or is still open).
 
-Last updated: **2026-12-17**. Update the date and the "state" tables whenever a
+Last updated: **2026-12-31**. Update the date and the "state" tables whenever a
 piece of work lands.
 
 ## 1. What this is
@@ -29,9 +30,11 @@ software-engineering (RPL) curriculum of Indonesian vocational schools (SMK).
 study. Every run so far is DEVELOPMENT, REHEARSAL or ENGINEERING; see
 `docs/experiments/EXPERIMENT_LOG.md`.
 
-What the researcher is doing now (as of 2026-11-19): practice run of the
-annotation page; recruiting the three annotators; opening the Fly.io and
-Streamlit Community Cloud accounts so the page can go online.
+As of 2026-12-31 the pilot is under way: three experts are annotating the 100
+sentences on the hosted page, and its go/no-go rule is frozen. What follows, in this
+order: `docs/RUNBOOK_after_annotation.md` when all three have finished, calibration, the
+decision on the main sample, the draw of `main_1200`, and only then a new sentence pool
+and the next full run (`CLAUDE.md` section 4, "`gold_standard.sample` re-draws the pilot").
 
 ## 3. State of each part
 
@@ -39,7 +42,7 @@ Streamlit Community Cloud accounts so the page can go online.
 |---|---|---|
 | Corpus collection | `acquisition/` | Running monthly. One command: `python -m acquisition.monthly status` / `run` (preview) / `run --go` (collects). December round nearly done (EXP-065): Glints s1 to s4 and Indeed ASEAN collected (last on 2026-12-17). **Jobstreet answered the probe with HTTP 403 four times, twice on 2026-12-17, once on 2026-12-18 and once on 2026-12-23 (EXP-065, EXP-086, EXP-089, EXP-090), and she CLOSED the December round without it on 2026-12-23** ("close the december round without it"): the roster holds the source back with `paused_until` 2027-01-01 (a new field of `acquisition.monthly`: state "paused by decision", nothing fetched), and it is tried again in the January round; never get round a refusal. Indeed OECD collected 2026-12-30 (253 queries, 0 failed, 19,810 unique records; EXP-092): the December round is complete. Ladder `20261230T142248Z`: N_eligible 102,371 (Indonesia 6,395, ASEAN 16,268, OECD 79,708). Corpus profile rebuilt 2026-12-30 at her word (254,092 postings). **The sentence pool is NOT rebuilt and must not be before `main_1200` is drawn** (`PREREG_gold_enlargement_order.md` §6, `split_spec_v1.md` Part 2 item 1; fingerprint `9061b3b07b7d971c`): **her decision of 2026-12-31: the next full run WAITS for the main draw** ("yeah wait for the main sample draw"); the pool is rebuilt after that draw, and no separate pool file is built for the chain. **Never run `--go` as a side effect.** |
 | Corpus governance, ladder | `governance/`, `preprocess_jobs_pipeline.py` | In use. Eligibility rules `tabel-3.9-v1.1` since 2026-12-16 (EXP-080); the first ladder with them is `20261216T171618Z`: N_eligible 89,619; Indonesia 6,376 against a floor of 10,000 (6,497 under v1.0 on 12 December: the new rules took 187 out and 42 in, the round added 24). The sentence pool and the corpus profile still rest on earlier ladders. |
-| Sentence pool, samples | `gold_standard/pool.py`, `sample.py` | Pool 662,248 sentences. `pilot_100` and `practice_10` drawn. `main_1200` NOT drawn (wait for the December round). |
+| Sentence pool, samples | `gold_standard/pool.py`, `sample.py` | Pool 662,248 sentences. `pilot_100` and `practice_10` drawn. `main_1200` NOT drawn: it waits for the pilot, the calibration and the researcher's go decision; until it is drawn the pool must not be rebuilt. |
 | Annotation page + collector | `gold_standard/app.py`, `annotation_server/` | Online: the page on Streamlit Community Cloud (redeploys from `main`), the collector on Fly (`rpl-annotation-collector`, Singapore). Practice under way (AI done; AV restarting after the reset of 2026-12-11); pilot not started. The local stack (`run_annotation_stack.ps1`, Task Scheduler) is for dry runs. |
 | After annotation | `gold_standard/after_annotation.py`, `gate.py`, `calibration.py`, `adjudicate.py`, `materialise.py` | Built and rehearsed. Runbook: `docs/RUNBOOK_after_annotation.md`. |
 | Splits and sealed test | `gold_standard/split.py`, `seal.py` | Built, heavily tested. Not run on real data (no main sample yet). Opening the sealed test follows `test-opening-v1` (2026-12-16): once, for the selected configuration and the comparators declared beforehand. |
@@ -100,7 +103,7 @@ Full text in `CLAUDE.md`; the ones with consequences that cannot be undone:
 6. No paid model call without the researcher's go-ahead and a hard spending cap.
 7. Commit and push only when the researcher says so. Before a push, `git log origin/main..main` must hold only what she approved: a push sends every local commit, also those of the other session (rule 9).
 8. Every experiment is logged in `docs/experiments/EXPERIMENT_LOG.md` the day it runs.
-9. **Two Claude sessions work in this folder (since 2026-12-11).** The manuscripts (`docs/manuscripts/`, local) are written by a Claude Desktop session, named "Skill extraction" in `ListAgents`; code, tests, runs, data, the registry and the library `docs/articles/` belong to the Claude Code session. Both write to this file, to `TODO.md` and to the experiment log: re-read before writing, never rewrite the other's lines, and claim the next EXP number by message before using it. Either commits only at her word, by pathspec, announced to the other first, with the commit id sent after. A number reaches a manuscript only from a log entry; no engineering-run number fills a result placeholder. What a manuscript still needs from code is listed in `docs/manuscripts/NUMBERS_NEEDED_2026-12-11.md`. Something the manuscripts depend on changed? Send that session a message and leave a dated `BRIEFING_*.md` in `docs/manuscripts/`, with the EXP id and the article sentences it touches at the top. The taxonomy stages of article C that are not in the plan (S3 to S8, the release package, back-testing, time to entry, M1 to M3) are not built until she decides.
+9. **Several assistants work in this folder, one at a time for code (since 2026-12-31: Claude Code, Codex, Antigravity; rules in `AGENTS.md`); the manuscripts have a session of their own (since 2026-12-11).** The manuscripts (`docs/manuscripts/`, local) are written by a Claude Desktop session, named "Skill extraction" in `ListAgents`; code, tests, runs, data, the registry and the library `docs/articles/` belong to the Claude Code session. Both write to this file, to `TODO.md` and to the experiment log: re-read before writing, never rewrite the other's lines, and claim the next EXP number by message before using it. Either commits only at her word, by pathspec, announced to the other first, with the commit id sent after. A number reaches a manuscript only from a log entry; no engineering-run number fills a result placeholder. What a manuscript still needs from code is listed in `docs/manuscripts/NUMBERS_NEEDED_2026-12-11.md`. Something the manuscripts depend on changed? Send that session a message and leave a dated `BRIEFING_*.md` in `docs/manuscripts/`, with the EXP id and the article sentences it touches at the top. The taxonomy stages of article C that are not in the plan (S3 to S8, the release package, back-testing, time to entry, M1 to M3) are not built until she decides.
 
 ## 6. Work in progress (session of 2026-11-19, evening)
 

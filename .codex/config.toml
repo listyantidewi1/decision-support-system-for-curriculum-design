@@ -1,0 +1,4 @@
+# Codex settings for this project only (loaded when the project is trusted in Codex).
+# The model must be one the ChatGPT sign-in offers: `codex debug models` lists them (checked 2026-12-31).
+model = "gpt-6.3-astra"
+model_reasoning_effort = "medium"
