@@ -215,6 +215,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_annotation_help` | 5 | `.venv-ml` |
 | `test_annotation_consistency` | 7 | `.venv-ml` |
 | `test_span_checks` | 7 | `.venv-ml` |
+| `test_save_sync` | 10 | `.venv-ml` |
 | `test_visual_guide` | 10 | `.venv-ml` |
 | `test_lexicon_versions` | 18 | `.venv-ml` |
 | `test_corpus_profile` | 15 | `.venv-ml` |
@@ -307,6 +308,12 @@ already (`annotation_server/auth.py:7-8`). The app now refuses when a collector
 is configured but no token is present; offline/local mode (no `GS_API_URL`) is
 unchanged. Never set `GS_API_TOKEN` on the service: it makes every annotator
 authenticate as one identity and UPSERT over each other, with no error anywhere.
+A save sends the collector only the sentences the visit changed (`gold_standard/save_sync.py`,
+`save-sync-v1`, 2026-12-30): the page copies what the collector holds when a visit loads its
+answers and compares with that copy. Before, the copy started empty, so the first save of every
+visit sent all earlier sentences again and a second tab could write an older copy over newer
+answers. Do not go back to a copy that starts empty; `tests/test_save_sync.py` renders the real
+page against an in-memory collector and holds it.
 
 **Synthetic IAA numbers reached the real evidence directory once, and the route
 was structural.** `gold_standard/iaa.py` took `--ann-dir` for *input* while

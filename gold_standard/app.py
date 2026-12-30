@@ -188,6 +188,7 @@ if str(REPO_ROOT) not in sys.path:
 from gold_standard.spans import trim_span                     # noqa: E402
 from gold_standard import consistency as has5_check            # noqa: E402
 from gold_standard import span_checks, visual_guide            # noqa: E402
+from gold_standard import save_sync                           # noqa: E402
 
 
 def tokenize(text: str) -> list[tuple[str, int, int]]:
@@ -314,23 +315,22 @@ def load_ann(split: str, code: str) -> dict:
 
 
 def save_ann(split: str, code: str, data: dict) -> None:
-    """Local mode writes the whole file; API mode upserts only the sentences that
-    changed, so a refresh or a second tab cannot clobber earlier work."""
+    """Local mode writes the whole file; API mode upserts only the sentences this visit
+    changed (gold_standard/save_sync.py), so a refresh or a second tab cannot clobber
+    earlier work. The copy to compare with is taken when the visit loads its answers."""
     if api_enabled():
-        for sid, rec in data.items():
-            if sid == "_meta" or not isinstance(rec, dict):
-                continue
-            if st.session_state.get("_synced", {}).get(sid) != rec:
-                # quote(): EVERY real sentence_id contains "#" (format
-                # "<posting_id>#<nnn>"), and an unescaped "#" in a URL
-                # starts a FRAGMENT — the server would receive only the
-                # posting_id, so the 2 sentences drawn from one posting
-                # would silently overwrite each other and every saved id
-                # would lose its suffix. safe="" so the "#" and "/" are
-                # both encoded.
-                _api("PUT", f"/annotations/{quote(sid, safe='')}", json=rec)
-                st.session_state.setdefault("_synced", {})[sid] = json.loads(
-                    json.dumps(rec))          # deep copy for later comparison
+        synced = st.session_state.setdefault("_synced", {})
+        for sid in save_sync.changed(data, synced):
+            rec = data[sid]
+            # quote(): EVERY real sentence_id contains "#" (format
+            # "<posting_id>#<nnn>"), and an unescaped "#" in a URL
+            # starts a FRAGMENT — the server would receive only the
+            # posting_id, so the 2 sentences drawn from one posting
+            # would silently overwrite each other and every saved id
+            # would lose its suffix. safe="" so the "#" and "/" are
+            # both encoded.
+            _api("PUT", f"/annotations/{quote(sid, safe='')}", json=rec)
+            synced[sid] = save_sync.copy_of(rec)      # marked as sent only after success
         return
     ANN_DIR.mkdir(parents=True, exist_ok=True)
     data["_meta"] = {"annotator": code, "split": split,
@@ -482,6 +482,10 @@ if sample.empty:
 if "ann" not in st.session_state or st.session_state.get("ann_code") != code:
     st.session_state.ann = load_ann(split, code)
     st.session_state.ann_code = code
+    # What the collector holds at the start of this visit: a save sends only the
+    # sentences that differ from it (save-sync-v1; local mode does not use it).
+    st.session_state["_synced"] = (save_sync.snapshot(st.session_state.ann)
+                                   if api_enabled() else {})
     st.session_state.idx = 0
 ann = st.session_state.ann
 st.session_state.setdefault("pills_nonce", 0)
