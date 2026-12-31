@@ -5,10 +5,14 @@ earlier sentences again (EXP-091: bursts of up to 100 saves, 28 seconds, in the 
 trail), and a second tab holding an older copy would have written it over newer answers.
 
 The page tests render the real gold_standard/app.py in COLLECTOR mode against a collector
-that lives in this file's memory: `requests.request` and `requests.get` are replaced for the
+that lives in this file's memory: `requests.Session.request` and `requests.get` are replaced for the
 length of a test, the address ends in ".invalid", the sentences and ids are invented, and
 the token is the word "test-token". Nothing is sent anywhere and
 DATA/gold_standard/annotations/ must not change.
+
+Since 2026-12-31 (page-speed-v1) they also hold that the page asks who the token belongs to
+once per visit, not on every click, and keeps one connection open. That one test uses a real
+server on 127.0.0.1.
 
 Run:  .venv-ml\\Scripts\\python.exe tests\\test_save_sync.py
 """
@@ -121,7 +125,9 @@ class _Collector:
     def __init__(self, stored: dict):
         self.store = copy.deepcopy(stored)
         self.puts: list[str] = []
+        self.calls: list[str] = []
         self.fail_next_put = False
+        self.refuse_token = False
 
     def rows(self) -> list[dict]:
         return [{"sample_order": n + 1, "sentence_id": IDS[n], "posting_id": IDS[n].split("#")[0],
@@ -133,6 +139,9 @@ class _Collector:
         assert url.startswith(URL), url
         assert kw.get("headers", {}).get("Authorization") == "Bearer test-token"
         path = url[len(URL):]
+        self.calls.append(f"{method} /{path.split('/')[1]}")
+        if self.refuse_token:
+            raise ConnectionError("401 unknown token (made up by the test)")
         if method == "GET" and path == "/me":
             return _Answer({"annotator": "AV", "split": "practice_10", "admin": False})
         if method == "GET" and path == "/annotations":
@@ -168,14 +177,16 @@ class _Visit:
         if os.environ.get("GS_API_TOKEN"):
             raise Skip("GS_API_TOKEN is set: never run the page with it")
         self._requests = requests
-        self._old = (requests.request, requests.get, os.environ.get("GS_API_URL"))
+        self._old = (requests.Session.request, requests.get, os.environ.get("GS_API_URL"))
         self._before = _snapshot()
-        requests.request, requests.get = self.collector.request, self.collector.get
+        requests.Session.request = lambda _s, method, url, **kw: self.collector.request(
+            method, url, **kw)
+        requests.get = self.collector.get
         os.environ["GS_API_URL"] = URL
         return self
 
     def __exit__(self, *exc):
-        self._requests.request, self._requests.get = self._old[0], self._old[1]
+        self._requests.Session.request, self._requests.get = self._old[0], self._old[1]
         if self._old[2] is None:
             os.environ.pop("GS_API_URL", None)
         else:
@@ -183,16 +194,23 @@ class _Visit:
         assert _snapshot() == self._before, "the page test changed DATA/gold_standard/annotations/"
         return False
 
-    def tab(self):
+    def tab(self, go_to_first: bool = True):
         """A new visit: the page loads the annotator's answers from the collector."""
         from streamlit.testing.v1 import AppTest
         at = AppTest.from_file(str(APP), default_timeout=60)
         at.query_params["token"] = "test-token"
         at.run()
         assert not at.exception, at.exception
-        assert any(h.value == f"Kalimat 1 dari {len(TEXTS)}" for h in at.subheader), \
-            [h.value for h in at.subheader]
+        last = max((n for n, s in enumerate(IDS) if s in self.collector.store), default=0)
+        assert _on(at, last + 1), [h.value for h in at.subheader]    # where the work stopped
+        if go_to_first and last:
+            at.number_input[0].set_value(1).run()
+            assert _on(at, 1) and not at.exception
         return at
+
+
+def _on(at, n: int) -> bool:
+    return any(h.value == f"Kalimat {n} dari {len(TEXTS)}" for h in at.subheader)
 
 
 def _snapshot() -> dict:
@@ -282,12 +300,171 @@ def test_a_save_that_failed_goes_again_with_the_next_save():
         at.radio(key=f"has5::AV::{IDS[0]}").set_value("TIDAK").run()
         v.collector.fail_next_put = True
         _click(at, "💾 Simpan kalimat")
-        assert at.exception, "the page hid a save that did not arrive"
+        assert not at.exception, at.exception             # a message, not a stack trace
+        assert _not_saved(at), "the page hid a save that did not arrive"
+        assert not at.success, [s.value for s in at.success]
         assert v.collector.puts == [] and v.collector.store[IDS[0]]["has_5tag"] == "YA"
         _click(at, "💾 Simpan kalimat")                   # the collector answers again
         assert not at.exception, at.exception
         assert v.collector.puts == [IDS[0]], v.collector.puts
         assert v.collector.store[IDS[0]]["has_5tag"] == "TIDAK"
+
+
+def _not_saved(at) -> bool:
+    return any("belum tersimpan" in e.value for e in at.error)
+
+
+def test_a_failed_save_keeps_the_sentence_open_and_the_answers_on_screen():
+    for leave in ("next", "jump"):
+        with _Visit(_stored_five()) as v:
+            at = v.tab()
+            at.radio(key=f"has5::AV::{IDS[0]}").set_value("TIDAK").run()
+            v.collector.fail_next_put = True
+            if leave == "next":
+                _click(at, "Berikutnya ⟶")
+            else:
+                at.number_input[0].set_value(3).run()
+            assert _not_saved(at) and at.session_state["idx"] == 0
+            assert at.session_state["ann"][IDS[0]]["has_5tag"] == "TIDAK"
+            _click(at, "Coba lagi")
+            assert not at.exception and not _not_saved(at)
+            if leave == "next":                          # still here, with the answer as given
+                assert at.radio(key=f"has5::AV::{IDS[0]}").value == "TIDAK"
+                _click(at, "Berikutnya ⟶")
+            assert v.collector.puts == [IDS[0]], v.collector.puts
+            assert v.collector.store[IDS[0]]["has_5tag"] == "TIDAK"
+            assert at.session_state["idx"] == (1 if leave == "next" else 2)
+
+
+def test_a_span_whose_save_failed_is_not_added_twice():
+    with _Visit(_stored_five()) as v:
+        at = v.tab()
+        n = at.session_state["pills_nonce"]
+        at.session_state[f"pills::{IDS[0]}::{n}"] = [1, 2]
+        at.selectbox(key=f"label::{n}").set_value("KN")
+        at.selectbox(key=f"conf::{n}").set_value(4).run()
+        v.collector.fail_next_put = True
+        _click(at, "➕ Tambah span")
+        assert _not_saved(at)
+        _click(at, "Coba lagi")
+        assert not at.session_state[f"pills::{IDS[0]}::{n + 1}"]        # nothing left selected
+        _click(at, "💾 Simpan kalimat")
+        assert not at.exception, at.exception
+        assert [s["label"] for s in v.collector.store[IDS[0]]["spans"]] == ["SH", "KN"]
+
+
+def test_a_visit_opens_on_the_last_sentence_that_has_an_answer():
+    with _Visit(_stored_five()) as v:
+        at = v.tab(go_to_first=False)
+        assert _on(at, 5) and at.number_input[0].value == 5
+        assert at.radio(key=f"has5::AV::{IDS[4]}").value == "YA"       # with the stored answer
+        _click(at, "Berikutnya ⟶")
+        assert _on(at, 6)
+        _click(at, "⟵ Sebelumnya")
+        _click(at, "⟵ Sebelumnya")
+        assert _on(at, 4) and v.collector.puts == []       # moving about is free afterwards
+    with _Visit({}) as v:
+        assert _on(v.tab(), 1)                             # nothing answered yet: sentence 1
+    with _Visit({IDS[-1]: _record(6)}) as v:
+        assert _on(v.tab(go_to_first=False), len(IDS))     # the last one of all
+
+
+# ------------------------------------------------------------------ page-speed-v1
+def test_the_page_asks_who_the_token_is_once_per_visit():
+    with _Visit(_stored_five()) as v:
+        at = v.tab()
+        assert v.collector.calls == ["GET /me", "GET /annotations"], v.collector.calls
+        v.collector.calls.clear()
+        at.radio(key=f"has5::AV::{IDS[0]}").set_value("TIDAK").run()
+        assert v.collector.calls == [], v.collector.calls       # an answer: no call at all
+        _click(at, "Berikutnya ⟶")
+        assert v.collector.calls == ["PUT /annotations"], v.collector.calls
+        v.tab()                                                  # another visit asks for itself
+        assert v.collector.calls.count("GET /me") == 1
+
+
+def test_an_access_check_that_failed_is_asked_again_and_a_new_token_too():
+    from streamlit.testing.v1 import AppTest
+    with _Visit(_stored_five()) as v:
+        v.collector.refuse_token = True
+        at = AppTest.from_file(str(APP), default_timeout=60)
+        at.query_params["token"] = "test-token"
+        at.run()
+        assert at.error and not at.subheader                     # refused: no sentence is shown
+        v.collector.refuse_token = False
+        at.run()
+        assert not at.error and at.subheader
+        at.session_state["_who"] = ("another-token", {"annotator": "AI", "split": "pilot_100"})
+        at.run()                                                 # kept for another token: not used
+        assert v.collector.calls.count("GET /me") == 3
+        assert at.session_state["ann_code"] == "AV"
+
+
+def test_one_connection_is_kept_and_a_dropped_one_loses_no_save():
+    """The real `requests` against a real server on this computer, which closes the
+    connection in the middle of the first save without an answer."""
+    import json
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    try:
+        from streamlit.testing.v1 import AppTest
+    except ImportError as e:
+        raise Skip(str(e))
+    if os.environ.get("GS_API_TOKEN"):
+        raise Skip("GS_API_TOKEN is set: never run the page with it")
+    col, peers, drop = _Collector(_stored_five()), [], [True]
+
+    class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *a):
+            pass
+
+        def _do(self):
+            peers.append((self.command, self.path.split("/")[1], self.client_address[1]))
+            body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.command == "PUT" and drop:
+                drop.pop()
+                self.close_connection = True
+                return
+            if self.path == "/sentences":
+                out = {"rows": col.rows()}
+            else:
+                out = col.request(self.command, URL + self.path, json=json.loads(body or "null"),
+                                  headers={"Authorization": self.headers["Authorization"]}).json()
+            raw = json.dumps(out).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+        do_GET = do_PUT = _do
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    old, before = os.environ.get("GS_API_URL"), _snapshot()
+    os.environ["GS_API_URL"] = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        at = AppTest.from_file(str(APP), default_timeout=60)
+        at.query_params["token"] = "test-token"
+        at.run()
+        assert not at.exception and not at.error, (at.exception, at.error)
+        for k in (0, 1, 3):
+            at.number_input[0].set_value(k + 1).run()
+            at.radio(key=f"has5::AV::{IDS[k]}").set_value("TIDAK").run()
+            _click(at, "💾 Simpan kalimat")
+            assert not at.exception and not at.error, (at.exception, at.error)
+        assert col.puts == [IDS[0], IDS[1], IDS[3]], col.puts
+        me, first = [p for c, w, p in peers if w == "me"], [p for c, w, p in peers if c == "PUT"]
+        assert len(me) == 1 and first[0] == me[0], peers          # the kept connection ...
+        assert len(first) == 4 and len(set(first[1:])) == 1, peers    # ... and one new one after
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        os.environ.pop("GS_API_URL", None)
+        if old is not None:
+            os.environ["GS_API_URL"] = old
+    assert _snapshot() == before
 
 
 def _run_standalone() -> None:

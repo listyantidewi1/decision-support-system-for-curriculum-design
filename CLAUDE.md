@@ -222,7 +222,7 @@ Current, passing, and the part of the repo you can trust:
 | `test_annotation_help` | 5 | `.venv-ml` |
 | `test_annotation_consistency` | 7 | `.venv-ml` |
 | `test_span_checks` | 7 | `.venv-ml` |
-| `test_save_sync` | 10 | `.venv-ml` |
+| `test_save_sync` | 16 | `.venv-ml` |
 | `test_visual_guide` | 10 | `.venv-ml` |
 | `test_lexicon_versions` | 18 | `.venv-ml` |
 | `test_corpus_profile` | 15 | `.venv-ml` |
@@ -321,7 +321,11 @@ A save sends the collector only the sentences the visit changed (`gold_standard/
 answers and compares with that copy. Before, the copy started empty, so the first save of every
 visit sent all earlier sentences again and a second tab could write an older copy over newer
 answers. Do not go back to a copy that starts empty; `tests/test_save_sync.py` renders the real
-page against an in-memory collector and holds it.
+page against an in-memory collector and holds it. Since 2026-12-31 (`page-speed-v1`, at her word)
+the page asks the collector who the token is ONCE per visit and keeps one connection open: before,
+every click waited for that question on a new connection. Streamlit reruns the whole file on every
+click, so never put a call to the collector where a plain click reaches it. A visit opens on the
+last sentence of the list that has an answer, not on sentence 1.
 
 **Synthetic IAA numbers reached the real evidence directory once, and the route
 was structural.** `gold_standard/iaa.py` took `--ann-dir` for *input* while

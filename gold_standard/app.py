@@ -225,10 +225,25 @@ def api_enabled() -> bool:
     return bool(API_URL and _api_token())
 
 
+def _http():
+    """One connection per visit, kept open between calls (page-speed-v1, 2026-12-31). A new
+    connection for every call was most of the wait after each click. A kept connection can
+    have been closed by the other side, so a call that got no answer is sent once more; that
+    is safe because every call here reads, or writes one sentence's whole record again."""
+    if "_http" not in st.session_state:
+        import requests
+        from requests.adapters import HTTPAdapter
+        from urllib3.util.retry import Retry
+        s = requests.Session()
+        s.mount(API_URL, HTTPAdapter(max_retries=Retry(
+            total=1, backoff_factor=0, respect_retry_after_header=False)))
+        st.session_state["_http"] = s
+    return st.session_state["_http"]
+
+
 def _api(method: str, path: str, **kw):
-    import requests
-    r = requests.request(method, f"{API_URL}{path}", timeout=20,
-                         headers={"Authorization": f"Bearer {_api_token()}"}, **kw)
+    r = _http().request(method, f"{API_URL}{path}", timeout=20,
+                        headers={"Authorization": f"Bearer {_api_token()}"}, **kw)
     r.raise_for_status()
     return r.json()
 
@@ -253,8 +268,18 @@ def sentences_from_api(api_url: str, token: str) -> pd.DataFrame:
 
 def api_whoami() -> dict:
     """Resolve the token to (annotator, split) server-side. The client never
-    chooses its own identity, so one annotator cannot open another's workspace."""
-    return _api("GET", "/me")
+    chooses its own identity, so one annotator cannot open another's workspace.
+
+    Asked once per visit and token (page-speed-v1). Until 2026-12-31 it was asked on every
+    click, before anything could be drawn. The collector still checks the token on every
+    save and every read, so nothing rests on this copy but what the page shows. An answer
+    that failed is not kept."""
+    token = _api_token()
+    kept = st.session_state.get("_who")
+    if not kept or kept[0] != token:
+        kept = (token, _api("GET", "/me"))
+        st.session_state["_who"] = kept
+    return kept[1]
 
 
 def render_admin() -> None:
@@ -329,7 +354,18 @@ def save_ann(split: str, code: str, data: dict) -> None:
             # would silently overwrite each other and every saved id
             # would lose its suffix. safe="" so the "#" and "/" are
             # both encoded.
-            _api("PUT", f"/annotations/{quote(sid, safe='')}", json=rec)
+            try:
+                _api("PUT", f"/annotations/{quote(sid, safe='')}", json=rec)
+            except Exception as exc:                  # noqa: BLE001
+                # Stop here: the page must neither say "tersimpan" nor leave the sentence.
+                # The sentence is not marked as sent, so the next save sends it again.
+                st.error("Jawaban Anda belum tersimpan karena server anotasi tidak dapat "
+                         "dihubungi. Mohon jangan menutup atau memuat ulang halaman ini. "
+                         "Silakan tunggu sebentar, tekan Coba lagi, lalu simpan kembali. "
+                         "Bila masalah berlanjut, mohon hubungi peneliti.")
+                st.button("Coba lagi", key="retry_save")      # any press draws the page again
+                st.caption(f"Keterangan teknis: {type(exc).__name__}")
+                st.stop()
             synced[sid] = save_sync.copy_of(rec)      # marked as sent only after success
         return
     ANN_DIR.mkdir(parents=True, exist_ok=True)
@@ -486,7 +522,12 @@ if "ann" not in st.session_state or st.session_state.get("ann_code") != code:
     # sentences that differ from it (save-sync-v1; local mode does not use it).
     st.session_state["_synced"] = (save_sync.snapshot(st.session_state.ann)
                                    if api_enabled() else {})
-    st.session_state.idx = 0
+    # Open where the annotator stopped: the last sentence of the list that has an answer
+    # (the researcher, 2026-12-31; until then every visit opened on sentence 1). "Last" is
+    # by the order of the list: the collector does not send the page any save times.
+    st.session_state.idx = max(
+        (n for n, s in enumerate(sample["sentence_id"])
+         if (st.session_state.ann.get(s) or {}).get("relevance")), default=0)
 ann = st.session_state.ann
 st.session_state.setdefault("pills_nonce", 0)
 
@@ -506,6 +547,10 @@ def persist_sid(psid: str) -> None:
     agreement) and routes the sentence to adjudication."""
     r = st.session_state.get(f"rel::{code}::{psid}")
     if not r:
+        # After a save that failed, the answers are in `ann` but their fields may be gone
+        # from the screen: send what is still unsent before the sentence is left.
+        if api_enabled():
+            save_ann(split, code, ann)
         return
     rec = ann.setdefault(psid, {})
     rec["relevance"] = r
@@ -700,8 +745,10 @@ if st.button("➕ Tambah span", disabled=add_disabled, type="primary"):
     cur["flag"] = st.session_state.get(f"sflag::{code}::{sid}", "")
     cur["note"] = (st.session_state.get(f"snote::{code}::{sid}") or "").strip()
     ann[sid] = cur
+    # Fresh chips and span widgets, set before the save: if the save fails, the span is in
+    # the list already and must not stay selected, or a second press would add it twice.
+    st.session_state.pills_nonce += 1
     save_ann(split, code, ann)
-    st.session_state.pills_nonce += 1        # fresh chips + span widgets
     st.rerun()
 if rel == "RELEVANT" and sel and label == "":
     st.caption("Silakan pilih label terlebih dahulu untuk menambahkan span.")
